@@ -11,13 +11,11 @@ on:
       - boefjes/**
       - octopoes/**
       - .github/workflows/boefjes_container_image.yml
-      - ".github/actions/generate-deb-sbom/**"
   pull_request:
     paths:
       - boefjes/**
       - octopoes/**
       - .github/workflows/boefjes_container_image.yml
-      - ".github/actions/generate-deb-sbom/**"
 
 jobs:
   create_container_image:
