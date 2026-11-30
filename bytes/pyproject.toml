@@ -27,7 +27,7 @@ dependencies = [
     "pydantic-settings>=2.14.2,<3",
     "python-multipart>=0.0.31",
     "httpx>=0.28.1,<0.29",
-    "opentelemetry-api",
+    "opentelemetry-api>=1.45.2",
     "opentelemetry-exporter-otlp-proto-common",
     "opentelemetry-instrumentation-asgi",
     "opentelemetry-proto",
