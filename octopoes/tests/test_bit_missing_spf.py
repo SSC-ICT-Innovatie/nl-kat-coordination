@@ -1,7 +1,10 @@
+import pytest
+from bits.missing_spf.bit import BIT
 from bits.missing_spf.missing_spf import run
+from bits.spf_discovery.spf_discovery import run as discover_spf
 
 from octopoes.models import Reference
-from octopoes.models.ooi.dns.records import NXDOMAIN
+from octopoes.models.ooi.dns.records import NXDOMAIN, DNSTXTRecord
 from octopoes.models.ooi.dns.zone import Hostname
 from octopoes.models.ooi.email_security import DNSSPFRecord
 from octopoes.models.ooi.findings import Finding, KATFindingType
@@ -24,10 +27,7 @@ def test_missing_spf_yields_finding_when_no_record():
 
 def test_missing_spf_no_finding_when_record_present():
     hostname = Hostname(name="example.com", network=NETWORK)
-    # DNSSPFRecord requires a dns_txt_record reference; use a synthetic one
-    spf = DNSSPFRecord(
-        dns_txt_record=Reference.from_str("DNSTXTRecord|internet|example.com|v=spf1 ~all"), value="v=spf1 ~all"
-    )
+    spf = DNSTXTRecord(hostname=hostname.reference, value="v=spf1 ~all")
 
     results = list(run(hostname, [spf], {}))
 
@@ -49,3 +49,42 @@ def test_missing_spf_no_finding_when_nxdomain():
     results = list(run(hostname, [nxdomain], {}))
 
     assert results == []
+
+
+def test_missing_spf_bit_consumes_txt_records_directly():
+    assert any(p.ooi_type is DNSTXTRecord and p.relation_path == "hostname" for p in BIT.parameters)
+
+
+@pytest.mark.parametrize("value", ["v=spf1", "V=SPF1 -all", "v=spf1 ip4:1.2.3.4 -all"])
+def test_missing_spf_recognizes_version(value):
+    hostname = Hostname(name="example.com", network=NETWORK)
+    txt = DNSTXTRecord(hostname=hostname.reference, value=value)
+    assert list(run(hostname, [txt], {})) == []
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "v=spf1 ip6: 2001::/48 ~all",
+        "v=spf1 ip6:2001::/48~all",
+        "v=spf1 ip4: 1.2.3.4 -all",
+        "v=spf1 a mx ip4:1.2.3.4 ip6:2001:23:22::/48 ip6: 2001::/48~all",
+    ],
+)
+def test_malformed_spf_is_invalid_not_missing(value):
+    hostname = Hostname(name="example.com", network=NETWORK)
+    txt = DNSTXTRecord(hostname=hostname.reference, value=value)
+    unrelated = DNSTXTRecord(hostname=hostname.reference, value="google-site-verification=abc")
+
+    discovery_results = list(discover_spf(txt, [], {}))
+    assert KATFindingType(id="KAT-INVALID-SPF") in discovery_results
+    assert any(isinstance(result, Finding) for result in discovery_results)
+    assert not any(isinstance(result, DNSSPFRecord) for result in discovery_results)
+    assert list(run(hostname, [unrelated, txt], {})) == []
+
+
+@pytest.mark.parametrize("value", ["google-site-verification=abc", "v=spf10 -all", "v=spf1mx -all"])
+def test_unrelated_txt_does_not_suppress_missing_spf(value):
+    hostname = Hostname(name="example.com", network=NETWORK)
+    txt = DNSTXTRecord(hostname=hostname.reference, value=value)
+    assert KATFindingType(id="KAT-NO-SPF") in list(run(hostname, [txt], {}))
