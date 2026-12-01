@@ -6,7 +6,7 @@ on:
     branches:
       - "main"
     paths:
-      - "packaging"
+      - "packaging/**"
       - ".github/workflows/build-debian-docker-image.yml"
       - ".github/actions/generate-deb-sbom/**"
   pull_request:
