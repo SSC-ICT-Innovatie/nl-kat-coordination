@@ -1,6 +1,7 @@
 import os
 
 import pytest
+from sqlalchemy import text
 
 from boefjes.worker.models import Boefje, Normalizer, Organisation
 
@@ -225,7 +226,7 @@ def test_cannot_create_boefje_with_invalid_schema(test_client, organisation):
 def test_schema_is_taken_from_disk(test_client, organisation, session):
     # creates a database record of dns-records
     test_client.patch(f"/v1/organisations/{organisation.id}/plugins/dns-records", json={"enabled": True})
-    session.execute("UPDATE boefje set schema = null where plugin_id = 'dns-records'")
+    session.execute(text("UPDATE boefje set schema = null where plugin_id = 'dns-records'"))
     session.commit()
 
     response = test_client.get(f"/v1/organisations/{organisation.id}/plugins/dns-records").json()

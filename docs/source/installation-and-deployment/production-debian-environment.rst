@@ -176,7 +176,7 @@ Insert this password into the connection string for the KAT-alogus DB in ``/etc/
 
 .. code-block:: sh
 
-    KATALOGUS_DB_URI=postgresql://katalogus:<password>@localhost/katalogus_db
+    KATALOGUS_DB_URI=postgresql+psycopg2://katalogus:<password>@localhost/katalogus_db
 
 Create a new database and user for KAT-alogus:
 
@@ -201,7 +201,7 @@ example:
 
 .. code-block:: sh
 
-    BYTES_DB_URI=postgresql://bytes:<password>@localhost/bytes_db
+    BYTES_DB_URI=postgresql+psycopg2://bytes:<password>@localhost/bytes_db
 
 Create a new database and user for Bytes:
 
@@ -225,7 +225,7 @@ the connection string for the Mula DB in ``/etc/kat/mula.conf``. For example:
 
 .. code-block:: sh
 
-    SCHEDULER_DB_URI=postgresql://mula:<password>@localhost/mula_db
+    SCHEDULER_DB_URI=postgresql+psycopg2://mula:<password>@localhost/mula_db
 
 Create a new database and user for Mula:
 
