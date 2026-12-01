@@ -11,7 +11,6 @@ on:
       - boefjes/boefjes/plugins/**
       - boefjes/images/**
       - .github/workflows/containerized_boefjes.yml
-      - ".github/actions/generate-deb-sbom/**"
   pull_request:
     paths:
       - boefjes/boefjes/plugins/kat_nmap_tcp/**
@@ -25,7 +24,6 @@ on:
       - boefjes/boefjes/plugins/kat_webpage_capture/**
       - boefjes/images/**
       - .github/workflows/containerized_boefjes.yml
-      - ".github/actions/generate-deb-sbom/**"
 
 jobs:
   build_containerized_boefjes:
