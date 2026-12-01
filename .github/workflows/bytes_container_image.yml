@@ -10,12 +10,10 @@ on:
     paths:
       - bytes/**
       - .github/workflows/bytes_container_image.yml
-      - ".github/actions/generate-deb-sbom/**"
   pull_request:
     paths:
       - bytes/**
       - .github/workflows/bytes_container_image.yml
-      - ".github/actions/generate-deb-sbom/**"
 
 jobs:
   create_container_image:
