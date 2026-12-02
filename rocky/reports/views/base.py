@@ -40,7 +40,7 @@ from reports.report_types.helpers import (
 )
 from reports.report_types.multi_organization_report.report import MultiOrganizationReport
 from reports.utils import JSONEncoder, debug_json_keys
-from rocky.views.mixins import AddDashboardItemFormMixin, ObservedAtMixin, OOIList
+from rocky.views.mixins import AddDashboardItemFormMixin, ObservedAtMixin, OOIList, SingleOOIMixin
 from rocky.views.ooi_view import BaseOOIListView, OOIFilterView
 from rocky.views.scheduler import SchedulerView
 
@@ -549,7 +549,7 @@ class SaveReportView(BaseReportView, SchedulerView, FormView):
         )
 
 
-class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboardItemFormMixin):
+class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
     """
     This will display reports using report_id from reports history.
     Will fetch Report OOI and recreate report with data saved in bytes.
@@ -604,7 +604,7 @@ class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboa
             return self.octopoes_api_connector.get(Reference.from_str(ooi_pk), valid_time=self.custom_observed_at)
 
         return self.octopoes_api_connector.get_report(
-            Reference.from_str(self.request.GET.get("report_id")), valid_time=self.custom_observed_at
+            Reference.from_str(self.ooi_id), valid_time=self.custom_observed_at
         )
 
     def get_recipe_ooi(self, recipe_id: str) -> ReportRecipe | None:
@@ -753,7 +753,11 @@ class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboa
         context["report_download_json_url"] = url_with_querystring(
             reverse(
                 "view_report",
-                kwargs={"organization_code": self.organization.code, "temporal_context": self.observed_at},
+                kwargs={
+                    "organization_code": self.organization.code,
+                    "temporal_context": self.observed_at,
+                    "ooi": self.ooi_id,
+                },
             ),
             True,
             **dict(json="true", **self.request.GET),
@@ -761,7 +765,11 @@ class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboa
         context["report_download_pdf_url"] = url_with_querystring(
             reverse(
                 "view_report_pdf",
-                kwargs={"organization_code": self.organization.code, "temporal_context": self.observed_at},
+                kwargs={
+                    "organization_code": self.organization.code,
+                    "temporal_context": self.observed_at,
+                    "ooi": self.ooi_id,
+                },
             ),
             True,
             **self.request.GET,

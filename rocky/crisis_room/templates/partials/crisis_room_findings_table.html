@@ -90,7 +90,7 @@
                             <div class="horizontal-view toolbar">
                                 <div class="button-container">
                                     <a class="button"
-                                       href="{% app_url "view_report" organization_code=dashboard_item.data.report.organization_code %}?report_id={{ dashboard_item.data.report.primary_key }}#findings-table">
+                                       href="{% app_url "view_report" organization_code=dashboard_item.data.report.organization_code ooi=dashboard_item.data.report.primary_key %}#findings-table">
                                         {% translate "View findings report" %}
                                     </a>
                                     <a class="button ghost"

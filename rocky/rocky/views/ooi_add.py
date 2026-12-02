@@ -13,6 +13,7 @@ from octopoes.models.ooi.question import Question
 from octopoes.models.ooi.reports import AssetReport, BaseReport, HydratedReport, Report, ReportData
 from octopoes.models.ooi.web import ImageMetadata
 from octopoes.models.types import type_by_name
+from rocky.views.mixins import ObservedAtMixin
 from rocky.views.ooi_view import BaseOOIFormView
 
 EXCLUDE_OOI_TYPES = [
@@ -30,7 +31,7 @@ def ooi_type_input_choices():
 SUBNET_OOI_TYPES = {"IPV4NetBlock", "IPV6NetBlock"}
 
 
-class OOIAddTypeSelectView(OrganizationView, TemplateView):
+class OOIAddTypeSelectView(ObservedAtMixin, OrganizationView, TemplateView):
     template_name = "oois/ooi_add_type_select.html"
 
     def get(self, request, *args, **kwargs):
@@ -39,10 +40,7 @@ class OOIAddTypeSelectView(OrganizationView, TemplateView):
                 return redirect(
                     reverse(
                         "ooi_add_subnet",
-                        kwargs={
-                            "organization_code": self.organization.code,
-                            "temporal_context": self.kwargs.get("temporal_context"),
-                        },
+                        kwargs={"organization_code": self.organization.code, "temporal_context": self.temporal_context},
                     )
                 )
             return redirect(
@@ -50,7 +48,7 @@ class OOIAddTypeSelectView(OrganizationView, TemplateView):
                     "ooi_add",
                     kwargs={
                         "organization_code": self.organization.code,
-                        "temporal_context": self.kwargs.get("temporal_context"),
+                        "temporal_context": self.temporal_context,
                         "ooi_type": request.GET["add_ooi_type"],
                     },
                 )
@@ -61,21 +59,23 @@ class OOIAddTypeSelectView(OrganizationView, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
-        temporal_context = self.kwargs.get("temporal_context")
         context["ooi_types"] = ooi_type_input_choices()
-        context["paste_objects_url"] = reverse("paste_objects", kwargs={"organization_code": self.organization.code})
+        context["paste_objects_url"] = reverse(
+            "paste_objects",
+            kwargs={"organization_code": self.organization.code, "temporal_context": self.temporal_context},
+        )
         context["breadcrumbs"] = [
             {
                 "url": reverse(
                     "ooi_list",
-                    kwargs={"organization_code": self.organization.code, "temporal_context": temporal_context},
+                    kwargs={"organization_code": self.organization.code, "temporal_context": self.temporal_context},
                 ),
                 "text": _("Objects"),
             },
             {
                 "url": reverse(
                     "ooi_add_type_select",
-                    kwargs={"organization_code": self.organization.code, "temporal_context": temporal_context},
+                    kwargs={"organization_code": self.organization.code, "temporal_context": self.temporal_context},
                 ),
                 "text": _("Type select"),
             },
