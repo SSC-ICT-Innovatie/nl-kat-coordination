@@ -4,7 +4,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import AmqpDsn, AnyHttpUrl, DirectoryPath, Field, FilePath, PostgresDsn
+from pydantic import AmqpDsn, AnyHttpUrl, DirectoryPath, Field, FilePath, PostgresDsn, field_validator
 from pydantic_settings import BaseSettings, EnvSettingsSource, PydanticBaseSettingsSource, SettingsConfigDict
 
 from bytes.models import EncryptionMiddleware, HashingAlgorithm, HashingRepositoryReference
@@ -68,7 +68,7 @@ class Settings(BaseSettings):
     log_cfg: FilePath = Field(BASE_DIR / "dev.logging.conf", description="Path to the logging configuration file")
 
     db_uri: PostgresDsn = Field(
-        ..., examples=["postgresql://xx:xx@host:5432/bytes"], description="Bytes Postgres DB URI"
+        ..., examples=["postgresql+psycopg2://xx:xx@host:5432/bytes"], description="Bytes Postgres DB URI"
     )
     data_dir: DirectoryPath = Field(
         "/data",
@@ -159,6 +159,15 @@ class Settings(BaseSettings):
     ) -> tuple[PydanticBaseSettingsSource, ...]:
         backwards_compatible_settings = BackwardsCompatibleEnvSettings(settings_cls)
         return env_settings, init_settings, file_secret_settings, backwards_compatible_settings
+
+    @field_validator("db_uri")
+    @classmethod
+    def default_to_psycopg2(cls, db_uri: PostgresDsn) -> PostgresDsn:
+        # SQLAlchemy 2.1 maps a bare postgresql:// to psycopg (v3), which we don't ship. Existing installations
+        # have postgresql:// in their configuration, so pin the driver we do ship instead of breaking on upgrade.
+        if db_uri.scheme == "postgresql":
+            return PostgresDsn(str(db_uri).replace("postgresql://", "postgresql+psycopg2://", 1))
+        return db_uri
 
 
 @cache

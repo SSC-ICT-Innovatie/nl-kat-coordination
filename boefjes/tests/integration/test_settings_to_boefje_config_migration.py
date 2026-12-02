@@ -26,7 +26,8 @@ def migration_6f99834a4a5a() -> Session:
         ("dev1", "Test 1 "),
         ("dev2", "Test 2 "),
     ]))}"""  # noqa: S608
-    session.get_bind().execute(text(query))
+    with session.get_bind().begin() as connection:
+        connection.execute(text(query))
 
     encrypter = create_encrypter()
     entries = [
@@ -36,18 +37,21 @@ def migration_6f99834a4a5a() -> Session:
     ]
     query = f"INSERT INTO settings (id, values, plugin_id, organisation_pk) values {','.join(map(str, entries))}"  # noqa: S608
 
-    engine.execute(text(query))
+    with engine.begin() as connection:
+        connection.execute(text(query))
 
     entries = [(1, "dns-records", True, 1), (2, "nmap-udp", True, 1)]
     query = f"INSERT INTO plugin_state (id, plugin_id, enabled, organisation_pk) values {','.join(map(str, entries))}"  # noqa: S608
-    engine.execute(text(query))
+    with engine.begin() as connection:
+        connection.execute(text(query))
 
     yield session
     session.commit()
 
     alembic.config.main(argv=["--config", "/app/boefjes/boefjes/alembic.ini", "upgrade", "head"])
 
-    engine.execute(";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables]))
+    with engine.begin() as connection:
+        connection.execute(text(";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables])))
 
 
 def test_fail_on_wrong_plugin_ids(migration_6f99834a4a5a):
