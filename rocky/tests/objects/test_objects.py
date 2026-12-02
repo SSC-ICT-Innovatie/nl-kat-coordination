@@ -1,7 +1,7 @@
 import csv
+import datetime
 import io
 import json
-from datetime import UTC, datetime
 
 import pytest
 from django.urls import resolve, reverse
@@ -492,8 +492,8 @@ def test_delete_perms_object_list_clients(rf, client_member, mock_organization_v
     assertNotContains(response, "Delete")
 
 
-HISTORIC_MOMENT = datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
-FUTURE_MOMENT = datetime.now(UTC) + datetime.timedelta(days=1)
+HISTORIC_MOMENT = datetime.datetime(2026, 1, 2, 3, 4, 5, tzinfo=datetime.UTC)
+FUTURE_MOMENT = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=1)
 
 
 def test_set_clearance_level_at_a_historic_time(rf, client_member, mock_organization_view_octopoes, url_kwargs):
