@@ -3,6 +3,7 @@ import os
 import alembic.config
 import pytest
 from psycopg2.extras import execute_values
+from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
 from boefjes.sql.db import SQL_BASE, get_engine
@@ -43,8 +44,7 @@ def migration_f9de6eb7824b(local_repository) -> Session:
             oci_image, oci_arguments, version) values %s"""
 
     connection = session.connection()
-    with connection.begin():
-        execute_values(connection.connection.cursor(), query, entries)
+    execute_values(connection.connection.cursor(), query, entries)
 
     session.commit()
 
@@ -53,12 +53,13 @@ def migration_f9de6eb7824b(local_repository) -> Session:
 
     alembic.config.main(argv=["--config", "/app/boefjes/boefjes/alembic.ini", "upgrade", "head"])
 
-    engine.execute(";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables]))
+    with engine.begin() as connection:
+        connection.execute(text(";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables])))
 
 
 def test_fail_on_wrong_plugin_ids(migration_f9de6eb7824b):
     session = migration_f9de6eb7824b
-    assert session.execute("SELECT * from boefje").fetchall() == [
+    assert session.execute(text("SELECT * from boefje")).fetchall() == [
         (
             1,
             "dns-records",
@@ -176,7 +177,7 @@ def test_fail_on_wrong_plugin_ids(migration_f9de6eb7824b):
         "required": [],
     }
 
-    assert session.execute("SELECT * from boefje").fetchall() == [
+    assert session.execute(text("SELECT * from boefje")).fetchall() == [
         (
             1,
             "dns-records",
