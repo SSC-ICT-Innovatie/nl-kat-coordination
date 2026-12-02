@@ -60,7 +60,9 @@ class PasteObjects(OrganizationPermissionRequiredMixin, OrganizationView, FormVi
         return self.may_update_clearance_level and self.organization_member.has_perm("tools.can_set_clearance_level")
 
     def get_success_url(self):
-        return reverse_lazy("ooi_list", kwargs={"organization_code": self.organization.code})
+        return reverse_lazy(
+            "ooi_list", kwargs={"organization_code": self.organization.code, "temporal_context": self.temporal_context}
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -68,9 +70,18 @@ class PasteObjects(OrganizationPermissionRequiredMixin, OrganizationView, FormVi
         context["parsed"] = kwargs.get("parsed")
         context["errors"] = kwargs.get("errors", {})
         context["breadcrumbs"] = [
-            {"url": reverse("ooi_list", kwargs={"organization_code": self.organization.code}), "text": _("Objects")},
             {
-                "url": reverse("paste_objects", kwargs={"organization_code": self.organization.code}),
+                "url": reverse(
+                    "ooi_list",
+                    kwargs={"organization_code": self.organization.code, "temporal_context": self.temporal_context},
+                ),
+                "text": _("Objects"),
+            },
+            {
+                "url": reverse(
+                    "paste_objects",
+                    kwargs={"organization_code": self.organization.code, "temporal_context": self.temporal_context},
+                ),
                 "text": _("Paste objects"),
             },
         ]
