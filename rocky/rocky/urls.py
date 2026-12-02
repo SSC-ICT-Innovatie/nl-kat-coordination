@@ -15,6 +15,7 @@ from rocky.views.health import GlobalHealthChecks, GlobalHealthView, Health, Hea
 from rocky.views.indemnification_add import IndemnificationAddView
 from rocky.views.landing_page import LandingPageView
 from rocky.views.ooi_add import OOIAddTypeSelectView, OOIAddView
+from rocky.views.ooi_add_subnet import SubnetAddView
 from rocky.views.ooi_delete import OOIDeleteView
 from rocky.views.ooi_detail import OOIDetailView
 from rocky.views.ooi_detail_related_object import OOIRelatedObjectAddView
@@ -35,6 +36,7 @@ from rocky.views.organization_member_add import (
 from rocky.views.organization_member_edit import OrganizationMemberEditView
 from rocky.views.organization_member_list import OrganizationMemberListView
 from rocky.views.organization_settings import OrganizationSettingsView
+from rocky.views.paste_objects import PasteObjects
 from rocky.views.privacy_statement import PrivacyStatementView
 from rocky.views.scan_profile import ScanProfileDetailView
 from rocky.views.scans import ScanListView
@@ -124,6 +126,7 @@ urlpatterns += i18n_patterns(
     path("<organization_code>/objects/add/", OOIAddTypeSelectView.as_view(), name="ooi_add_type_select"),
     path("<organization_code>/objects/add-related/", OOIRelatedObjectAddView.as_view(), name="ooi_add_related"),
     path("<organization_code>/objects/add/<ooi_type>/", OOIAddView.as_view(), name="ooi_add"),
+    path("<organization_code>/objects/add-subnet/", SubnetAddView.as_view(), name="ooi_add_subnet"),
     path("<organization_code>/objects/edit/", OOIEditView.as_view(), name="ooi_edit"),
     path("<organization_code>/objects/delete/", OOIDeleteView.as_view(), name="ooi_delete"),
     path("<organization_code>/objects/detail/", OOIDetailView.as_view(), name="ooi_detail"),
@@ -131,6 +134,7 @@ urlpatterns += i18n_patterns(
     path("<organization_code>/objects/scan-profile/", ScanProfileDetailView.as_view(), name="scan_profile_detail"),
     path("<organization_code>/objects/scans/", ScanListView.as_view(), name="scan_list"),
     path("<organization_code>/objects/upload/csv/", UploadCSV.as_view(), name="upload_csv"),
+    path("<organization_code>/objects/paste/", PasteObjects.as_view(), name="paste_objects"),
     path("<organization_code>/objects/upload/raw/", UploadRaw.as_view(), name="upload_raw"),
     path("<organization_code>/objects/upload/raw/<mime_type>", UploadRaw.as_view(), name="upload_raw_typed"),
     path("<organization_code>/tasks/", BoefjesTaskListView.as_view(), name="task_list"),
