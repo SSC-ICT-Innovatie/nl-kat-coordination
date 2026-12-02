@@ -177,7 +177,6 @@ urlpatterns += i18n_patterns(
         name="upload_raw_typed",
     ),
     path("<organization_code>/<tc:temporal_context>/objects/paste/", PasteObjects.as_view(), name="paste_objects"),
-    path("<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>", OOIDetailView.as_view(), name="ooi_detail"),
     path(
         "<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/add-related/",
         OOIRelatedObjectAddView.as_view(),
@@ -192,6 +191,7 @@ urlpatterns += i18n_patterns(
         ScanProfileDetailView.as_view(),
         name="scan_profile_detail",
     ),
+    path("<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>", OOIDetailView.as_view(), name="ooi_detail"),
     path("<organization_code>/tasks/", BoefjesTaskListView.as_view(), name="task_list"),
     path("<organization_code>/tasks/boefjes", BoefjesTaskListView.as_view(), name="boefjes_task_list"),
     path("<organization_code>/tasks/boefjes/<task_id>", BoefjeTaskDetailView.as_view(), name="boefje_task_view"),
