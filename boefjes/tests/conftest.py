@@ -12,6 +12,7 @@ import alembic.config
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
+from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
 from boefjes.clients.bytes_client import BytesAPIClient
@@ -240,7 +241,8 @@ def session():
     yield session
 
     session.commit()
-    engine.execute(";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables]))
+    with engine.begin() as connection:
+        connection.execute(text(";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables])))
 
 
 @pytest.fixture

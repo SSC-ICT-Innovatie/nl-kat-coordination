@@ -28,7 +28,8 @@ def migration_197672984df0() -> Session:
 
     alembic.config.main(argv=["--config", "/app/boefjes/boefjes/alembic.ini", "upgrade", "head"])
 
-    engine.execute(";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables]))
+    with engine.begin() as connection:
+        connection.execute(text(";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables])))
 
 
 def test_setting_to_settings_json(migration_197672984df0):
@@ -39,12 +40,14 @@ def test_setting_to_settings_json(migration_197672984df0):
          ("dev2", "Test 2 "),
           ("dev3", "Test 3 "),
     ]))}"""  # noqa: S608
-    session.get_bind().execute(text(query))
+    with session.get_bind().begin() as connection:
+        connection.execute(text(query))
 
     encrypter = create_encrypter()
     entries = _collect_entries(encrypter)
     query = f"INSERT INTO setting (key, value, organisation_pk, plugin_id) values {','.join(map(str, entries))}"  # noqa: S608
-    session.get_bind().execute(text(query))
+    with session.get_bind().begin() as connection:
+        connection.execute(text(query))
 
     alembic.config.main(argv=["--config", "/app/boefjes/boefjes/alembic.ini", "upgrade", "cd34fdfafdaf"])
 
