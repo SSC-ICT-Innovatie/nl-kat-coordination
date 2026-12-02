@@ -4,7 +4,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import AnyHttpUrl, Field, FilePath, IPvAnyAddress, PostgresDsn, conint
+from pydantic import AnyHttpUrl, Field, FilePath, IPvAnyAddress, PostgresDsn, conint, field_validator
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 from pydantic_settings.sources import EnvSettingsSource
 
@@ -78,7 +78,7 @@ class Settings(BaseSettings):
 
     katalogus_db_uri: PostgresDsn = Field(
         ...,
-        examples=["postgresql://xx:xx@host:5432/katalogus"],
+        examples=["postgresql+psycopg2://xx:xx@host:5432/katalogus"],
         description="Katalogus Postgres DB URI",
         validation_alias="KATALOGUS_DB_URI",
     )
@@ -152,6 +152,15 @@ class Settings(BaseSettings):
     ) -> tuple[PydanticBaseSettingsSource, ...]:
         backwards_compatible_settings = BackwardsCompatibleEnvSettings(settings_cls)
         return env_settings, init_settings, file_secret_settings, backwards_compatible_settings
+
+    @field_validator("katalogus_db_uri")
+    @classmethod
+    def default_to_psycopg2(cls, db_uri: PostgresDsn) -> PostgresDsn:
+        # SQLAlchemy 2.1 maps a bare postgresql:// to psycopg (v3), which we don't ship. Existing installations
+        # have postgresql:// in their configuration, so pin the driver we do ship instead of breaking on upgrade.
+        if db_uri.scheme == "postgresql":
+            return PostgresDsn(str(db_uri).replace("postgresql://", "postgresql+psycopg2://", 1))
+        return db_uri
 
 
 # Do not initialize the settings module when compiling environment docs

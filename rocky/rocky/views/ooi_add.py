@@ -63,6 +63,7 @@ class OOIAddTypeSelectView(OrganizationView, TemplateView):
 
         temporal_context = self.kwargs.get("temporal_context")
         context["ooi_types"] = ooi_type_input_choices()
+        context["paste_objects_url"] = reverse("paste_objects", kwargs={"organization_code": self.organization.code})
         context["breadcrumbs"] = [
             {
                 "url": reverse(

@@ -37,6 +37,7 @@ from rocky.views.organization_member_add import (
 from rocky.views.organization_member_edit import OrganizationMemberEditView
 from rocky.views.organization_member_list import OrganizationMemberListView
 from rocky.views.organization_settings import OrganizationSettingsView
+from rocky.views.paste_objects import PasteObjects
 from rocky.views.privacy_statement import PrivacyStatementView
 from rocky.views.scan_profile import ScanProfileDetailView
 from rocky.views.scans import ScanListView
@@ -175,6 +176,7 @@ urlpatterns += i18n_patterns(
         UploadRaw.as_view(),
         name="upload_raw_typed",
     ),
+    path("<organization_code>/<tc:temporal_context>/objects/paste/", PasteObjects.as_view(), name="paste_objects"),
     path("<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>", OOIDetailView.as_view(), name="ooi_detail"),
     path(
         "<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/add-related/",

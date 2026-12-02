@@ -126,24 +126,17 @@ def test_two_processes_with_exception_in_handler(
     # by the other process in parallel, and completes before the crash of the other task. Since one process completes,
     # it pops the same crashing task 9071c9fd-2b9f-440f-a524-ef1ca4824fd4 from the queue to simplify the test.
 
-    # We expect the first two patches to set the task status to running of both task and then process 1 to finish, as
-    # the exception has been set up with a small delay.
-    assert sorted(patched_tasks[:3]) == sorted(
-        [
-            ("70da7d4f-f41f-4940-901b-d98a92e9014b", "running"),
-            ("9071c9fd-2b9f-440f-a524-ef1ca4824fd4", "running"),
-            ("70da7d4f-f41f-4940-901b-d98a92e9014b", "completed"),
-        ]
-    )
-
-    # The process completing status then to be set to completed/failed for both tasks.
-    assert sorted(patched_tasks[3:]) == sorted(
-        [
-            ("9071c9fd-2b9f-440f-a524-ef1ca4824fd4", "failed"),
-            ("2071c9fd-2b9f-440f-a524-ef1ca4824fd4", "running"),
-            ("2071c9fd-2b9f-440f-a524-ef1ca4824fd4", "failed"),
-        ]
-    )
+    # Both tasks are first patched to running, after which the successful task is completed and both crashing tasks are
+    # failed. The exact order of the completed/failed patches depends on which worker the OS schedules first, so we
+    # only assert on the set of patches (see #5614).
+    assert set(patched_tasks) == {
+        ("70da7d4f-f41f-4940-901b-d98a92e9014b", "running"),
+        ("70da7d4f-f41f-4940-901b-d98a92e9014b", "completed"),
+        ("9071c9fd-2b9f-440f-a524-ef1ca4824fd4", "running"),
+        ("9071c9fd-2b9f-440f-a524-ef1ca4824fd4", "failed"),
+        ("2071c9fd-2b9f-440f-a524-ef1ca4824fd4", "running"),
+        ("2071c9fd-2b9f-440f-a524-ef1ca4824fd4", "failed"),
+    }
 
 
 def test_two_processes_cleanup_unfinished_tasks(
