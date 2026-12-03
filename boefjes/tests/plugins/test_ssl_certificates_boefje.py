@@ -16,12 +16,19 @@ MIIFKjCCBBKgAwIBAgISBIEgUTAliVGEWSjvwigTdO8TMA0GCSqGSIb3DQEBCwUA
 
 
 def _meta(ip: str, port: int = 443, service_name: str = "https", input_type: str = "HostnameIPService") -> dict:
-    input_: dict = {
-        "object_type": input_type,
-        "ip_service": {"service": {"name": service_name}, "ip_port": {"address": {"address": ip}, "port": port}},
-    }
-    if input_type != "IPService":
-        input_["hostname"] = {"name": "example.com"}
+    if input_type == "IPService":
+        # A bare IPService input is the service object itself, flat.
+        input_: dict = {
+            "object_type": input_type,
+            "service": {"name": service_name},
+            "ip_port": {"address": {"address": ip}, "port": port},
+        }
+    else:
+        input_ = {
+            "object_type": input_type,
+            "ip_service": {"service": {"name": service_name}, "ip_port": {"address": {"address": ip}, "port": port}},
+            "hostname": {"name": "example.com"},
+        }
     return {"arguments": {"input": input_, "oci_arguments": ["s_client", "-prexit", "-showcerts"]}}
 
 
