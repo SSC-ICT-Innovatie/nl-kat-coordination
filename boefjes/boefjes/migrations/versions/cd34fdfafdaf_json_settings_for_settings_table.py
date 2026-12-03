@@ -97,21 +97,20 @@ def downgrade() -> None:
 def downgrade_encrypted_settings(conn: Connection) -> None:
     encrypter = create_encrypter()
 
-    with conn.begin():
-        res = conn.execute("SELECT values, plugin_id, organisation_pk from settings")
+    res = conn.exec_driver_sql("SELECT values, plugin_id, organisation_pk from settings")
 
-        results = []
-        for result in res.fetchall():
-            decoded_values = json.loads(encrypter.decode(result[0]))
+    results = []
+    for result in res.fetchall():
+        decoded_values = json.loads(encrypter.decode(result[0]))
 
-            for key, value in decoded_values.items():
-                results.append((key, encrypter.encode(value), result[1], result[2]))
+        for key, value in decoded_values.items():
+            results.append((key, encrypter.encode(value), result[1], result[2]))
 
-        for result in results:
-            conn.execute(
-                "INSERT INTO setting (key, value, plugin_id, organisation_pk) VALUES (%s, %s, %s, %s)",
-                [result[0], result[1], result[2], result[3]],
-            )
+    for result in results:
+        conn.exec_driver_sql(
+            "INSERT INTO setting (key, value, plugin_id, organisation_pk) VALUES (%s, %s, %s, %s)",
+            (result[0], result[1], result[2], result[3]),
+        )
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import AmqpDsn, AnyHttpUrl, Field, PostgresDsn, fields
+from pydantic import AmqpDsn, AnyHttpUrl, Field, PostgresDsn, field_validator, fields
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 BASE_DIR: Path = Path(__file__).parent.parent.parent.resolve()
@@ -160,7 +160,7 @@ class Settings(BaseSettings):
     # Database settings
     db_uri: PostgresDsn = Field(
         ...,
-        json_schema_extra={"example": "postgresql://xx:xx@host:5432/scheduler"},
+        json_schema_extra={"example": "postgresql+psycopg2://xx:xx@host:5432/scheduler"},
         description="Scheduler Postgres DB URI",
     )
     db_connection_pool_size: int = Field(25, description="Database connection pool size")
@@ -181,3 +181,12 @@ class Settings(BaseSettings):
             file_secret_settings,
             BackwardsCompatibleEnvSettings(settings_cls),
         )
+
+    @field_validator("db_uri")
+    @classmethod
+    def default_to_psycopg2(cls, db_uri: PostgresDsn) -> PostgresDsn:
+        # SQLAlchemy 2.1 maps a bare postgresql:// to psycopg (v3), which we don't ship. Existing installations
+        # have postgresql:// in their configuration, so pin the driver we do ship instead of breaking on upgrade.
+        if db_uri.scheme == "postgresql":
+            return PostgresDsn(str(db_uri).replace("postgresql://", "postgresql+psycopg2://", 1))
+        return db_uri

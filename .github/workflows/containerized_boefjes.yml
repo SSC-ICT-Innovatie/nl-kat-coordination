@@ -89,6 +89,8 @@ jobs:
           tags: localhost:5000/openkat/boefje-base:latest
           cache-from: type=gha,scope=boefje-base
           cache-to: type=gha,scope=boefje-base,mode=max
+          sbom: false
+          provenance: false
 
       - name: Docker meta
         id: meta
@@ -123,3 +125,5 @@ jobs:
             openkat/boefje-base:latest=docker-image://localhost:5000/openkat/boefje-base:latest
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,scope=${{ matrix.image }},mode=max
+          sbom: true
+          provenance: mode=max
