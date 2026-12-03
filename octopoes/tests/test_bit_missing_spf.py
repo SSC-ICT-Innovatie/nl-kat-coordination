@@ -88,3 +88,17 @@ def test_unrelated_txt_does_not_suppress_missing_spf(value):
     hostname = Hostname(name="example.com", network=NETWORK)
     txt = DNSTXTRecord(hostname=hostname.reference, value=value)
     assert KATFindingType(id="KAT-NO-SPF") in list(run(hostname, [txt], {}))
+
+
+def test_missing_spf_no_finding_with_only_parsed_spf_record():
+    # Origins created before the switch to DNSTXTRecord parameters only carry DNSSPFRecord parameters
+    hostname = Hostname(name="example.com", network=NETWORK)
+    spf = DNSSPFRecord(
+        dns_txt_record=Reference.from_str("DNSTXTRecord|internet|example.com|v=spf1 ~all"), value="v=spf1 ~all"
+    )
+
+    assert list(run(hostname, [spf], {})) == []
+
+
+def test_missing_spf_bit_keeps_spf_record_parameter_for_existing_origins():
+    assert any(p.ooi_type is DNSSPFRecord and p.relation_path == "dns_txt_record.hostname" for p in BIT.parameters)
