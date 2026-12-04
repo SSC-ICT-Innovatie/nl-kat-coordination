@@ -4,6 +4,8 @@ import subprocess
 from os import getenv
 
 SCAN_TIMEOUT = 1800
+# wpscan exits 5 when the target has at least one vulnerability: a result, not an error.
+WPSCAN_EXIT_VULNERABLE = 5
 
 
 def run(boefje_meta: dict) -> list[tuple[set, bytes | str]]:
@@ -34,6 +36,10 @@ def run(boefje_meta: dict) -> list[tuple[set, bytes | str]]:
         output = subprocess.run(["/usr/local/bin/wpscan"] + argv, capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return [({"error/timeout"}, f"wpscan timed out for {url} after {timeout} seconds")]
-    output.check_returncode()
+    if output.returncode not in (0, WPSCAN_EXIT_VULNERABLE):
+        # Not check_returncode(): its message carries the full command line, API token included,
+        # and ends up in the stored raw output of the failed task.
+        detail = (output.stderr or output.stdout).decode(errors="replace").strip()[-1000:]
+        raise RuntimeError(f"wpscan exited with code {output.returncode} for {url}: {detail}")
 
     return [({"openkat/wp-scan"}, output.stdout.decode())]
