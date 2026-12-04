@@ -40,7 +40,7 @@ from reports.report_types.helpers import (
 )
 from reports.report_types.multi_organization_report.report import MultiOrganizationReport
 from reports.utils import JSONEncoder, debug_json_keys
-from rocky.views.mixins import AddDashboardItemFormMixin, ObservedAtMixin, OOIList
+from rocky.views.mixins import AddDashboardItemFormMixin, ObservedAtMixin, OOIList, SingleOOIMixin
 from rocky.views.ooi_view import BaseOOIListView, OOIFilterView
 from rocky.views.scheduler import SchedulerView
 
@@ -56,7 +56,7 @@ def get_selection(request: HttpRequest, pre_selection: Mapping[str, str | Sequen
 logger = structlog.get_logger(__name__)
 
 
-class ReportBreadcrumbs(OrganizationView, BreadcrumbsMixin):
+class ReportBreadcrumbs(ObservedAtMixin, OrganizationView, BreadcrumbsMixin):
     breadcrumbs_step: int = 1
 
     def setup(self, request, *args, **kwargs):
@@ -64,14 +64,14 @@ class ReportBreadcrumbs(OrganizationView, BreadcrumbsMixin):
         self.breadcrumbs = self.build_breadcrumbs()
 
     def get_kwargs(self):
-        return {"organization_code": self.organization.code}
+        return {"organization_code": self.organization.code, "temporal_context": self.temporal_context}
 
     def is_valid_breadcrumbs(self):
         return self.breadcrumbs_step < len(self.breadcrumbs)
 
     def build_breadcrumbs(self) -> list[Breadcrumb]:
-        kwargs = self.get_kwargs()
         selection = get_selection(self.request)
+        kwargs = self.get_kwargs()
 
         return [{"url": reverse("reports", kwargs=kwargs) + selection, "text": _("Reports")}]
 
@@ -311,7 +311,7 @@ class BaseReportView(OOIFilterView, ReportBreadcrumbs):
             api_connector=self.octopoes_api_connector,
             bytes_client=self.bytes_client,
             ooi=report_recipe,
-            observed_at=datetime.now(UTC),
+            observed_at=self.observed_at,
         )
         logger.info("ReportRecipe created", event_code=800091, report_recipe=report_recipe)
         return report_recipe
@@ -541,10 +541,15 @@ class SaveReportView(BaseReportView, SchedulerView, FormView):
 
         self.create_report_schedule(report_recipe, start_datetime)
 
-        return redirect(reverse("scheduled_reports", kwargs={"organization_code": self.organization.code}))
+        return redirect(
+            reverse(
+                "scheduled_reports",
+                kwargs={"organization_code": self.organization.code, "temporal_context": self.temporal_context},
+            )
+        )
 
 
-class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboardItemFormMixin):
+class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
     """
     This will display reports using report_id from reports history.
     Will fetch Report OOI and recreate report with data saved in bytes.
@@ -599,7 +604,7 @@ class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboa
             return self.octopoes_api_connector.get(Reference.from_str(ooi_pk), valid_time=self.custom_observed_at)
 
         return self.octopoes_api_connector.get_report(
-            Reference.from_str(self.request.GET.get("report_id")), valid_time=self.custom_observed_at
+            Reference.from_str(self.ooi_id), valid_time=self.custom_observed_at
         )
 
     def get_recipe_ooi(self, recipe_id: str) -> ReportRecipe | None:
@@ -746,12 +751,28 @@ class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboa
         context["report_types"] = self.report_types
         context["plugins"] = self.plugins
         context["report_download_json_url"] = url_with_querystring(
-            reverse("view_report", kwargs={"organization_code": self.organization.code}),
+            reverse(
+                "view_report",
+                kwargs={
+                    "organization_code": self.organization.code,
+                    "temporal_context": self.observed_at,
+                    "ooi": self.ooi_id,
+                },
+            ),
             True,
             **dict(json="true", **self.request.GET),
         )
         context["report_download_pdf_url"] = url_with_querystring(
-            reverse("view_report_pdf", kwargs={"organization_code": self.organization.code}), True, **self.request.GET
+            reverse(
+                "view_report_pdf",
+                kwargs={
+                    "organization_code": self.organization.code,
+                    "temporal_context": self.observed_at,
+                    "ooi": self.ooi_id,
+                },
+            ),
+            True,
+            **self.request.GET,
         )
 
         return context
