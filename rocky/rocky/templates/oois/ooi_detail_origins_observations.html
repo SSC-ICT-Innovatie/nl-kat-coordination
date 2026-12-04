@@ -12,9 +12,10 @@
                     <tr>
                         <th>{% translate "Boefje" %}</th>
                         <th>{% translate "Source" %}</th>
-                        <th>{% translate "Task ID" %}</th>
+                        <th>{% translate "Task" %}</th>
                         <th>{% translate "When" %}</th>
                         <th>{% translate "Normalizer" %}</th>
+                        <th>{% translate "Reschedule" %}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -40,7 +41,7 @@
                             </td>
                             <td>
                                 {% if observation.normalizer.raw_data.boefje_meta.id %}
-                                    <a href="{% url 'bytes_raw' organization_code=organization.code boefje_meta_id=observation.normalizer.raw_data.boefje_meta.id %}">{{ observation.normalizer.raw_data.boefje_meta.id }}</a>
+                                    <a href="{% url 'boefjes_task_list' organization_code=organization.code %}?task_id={{ observation.normalizer.raw_data.boefje_meta.id }}">{% translate "Origin boefje task" %}</a>
                                 {% else %}
                                     {% translate "No Raw file could be found, this might point to an error in OpenKAT" %}
                                 {% endif %}
@@ -56,6 +57,11 @@
                                     <a href="{% url 'normalizer_detail' organization_code=organization.code plugin_id=observation.normalizer.normalizer.id %}"
                                        title="{{ observation.normalizer.normalizer.id }}">{{ observation.normalizer.normalizer.id }}</a>
                                 {% endif %}
+                            </td>
+                            <td>
+                                {% url 'task_list' organization_code=organization.code as taskurl %}
+                                {% include "partials/single_action_form.html" with btn_text=_("Reschedule") btn_class="ghost" btn_icon="icon ti-refresh" action="reschedule_task" key="task_id" url=taskurl value=observation.normalizer.raw_data.boefje_meta.id %}
+
                             </td>
                             <td class="actions sticky-cell">
                                 <button type="button"
@@ -86,6 +92,9 @@
                                            href="{% url 'bytes_raw' organization_code=organization.code boefje_meta_id=observation.normalizer.raw_data.boefje_meta.id %}"><span class="icon ti-download"></span>{% translate "Download meta and raw data" %}</a>
                                         <a class="button ghost"
                                            href="{% url 'boefjes_task_list' organization_code=organization.code %}?task_id={{ observation.normalizer.raw_data.boefje_meta.id }}"><span class="icon search"></span>{% translate "Origin boefje task" %}</a>
+                                        {% url 'task_list' organization_code=organization.code as taskurl %}
+                                        {% include "partials/single_action_form.html" with btn_text=_("Reschedule") btn_class="ghost" btn_icon="icon ti-refresh" action="reschedule_task" key="task_id" url=taskurl value=observation.normalizer.raw_data.boefje_meta.id %}
+
                                         <a class="button ghost"
                                            href="{% url 'normalizers_task_list' organization_code=organization.code %}?ooi_id={{ observation.origin.source }}&amp;plugin_id={{ observation.normalizer.normalizer.id }}"><span class="icon search"></span>{% translate "See all similar tasks" %}</a>
                                     </div>
