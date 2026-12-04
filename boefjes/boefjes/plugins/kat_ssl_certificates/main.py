@@ -11,16 +11,18 @@ def run(boefje_meta: dict) -> list[tuple[set, bytes | str]]:
     input_ = boefje_meta["arguments"]["input"]
 
     if input_["object_type"] == "IPService":
-        # A bare IPService: connect without a server name. The presentation
-        # is valid for the null server name only.
+        # A bare IPService:  the input is the service itself. Connect without
+        # a server name. The presentation is valid for the null server name only.
+        ip_service = input_
         hostname = None
     else:
         # Website (legacy) and HostnameIPService inputs carry a hostname:
         # connect for that server name.
+        ip_service = input_["ip_service"]
         hostname = input_["hostname"]["name"]
 
-    ip_address = input_["ip_service"]["ip_port"]["address"]["address"]
-    port = int(input_["ip_service"]["ip_port"]["port"])
+    ip_address = ip_service["ip_port"]["address"]["address"]
+    port = int(ip_service["ip_port"]["port"])
 
     # openssl s_client -host takes the bare address: bracketed IPv6 makes
     # BIO_lookup_ex fail with "Name or service not known" (verified against
