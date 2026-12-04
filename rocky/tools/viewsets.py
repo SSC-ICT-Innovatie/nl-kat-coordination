@@ -1,5 +1,6 @@
 from django.conf import settings
-from katalogus.client import get_katalogus_client
+from httpx import HTTPStatusError, codes
+from katalogus.client import KATalogusNotAllowedError, get_katalogus_client
 from katalogus.exceptions import KATalogusException
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -16,6 +17,16 @@ from tools.permissions import CanRecalculateBits, CanSetKatalogusSettings
 from tools.serializers import OrganizationSerializer, OrganizationSerializerReadOnlyCode, ToOrganizationSerializer
 
 logger = get_logger(__name__)
+
+
+def _is_katalogus_not_found(error: Exception) -> bool:
+    # The KAT-alogus client raises the same error for 403 and 404, so look at the response that caused it
+    cause = error.__cause__
+    return (
+        isinstance(error, KATalogusNotAllowedError)
+        and isinstance(cause, HTTPStatusError)
+        and cause.response.status_code == codes.NOT_FOUND
+    )
 
 
 class OrganizationViewSet(viewsets.ModelViewSet):
@@ -54,12 +65,17 @@ class OrganizationViewSet(viewsets.ModelViewSet):
         try:
             katalogus_client.delete_organization(instance.code)
         except Exception as e:
-            try:
-                octopoes_client.create_node()
-            except Exception as second_exception:
-                raise OctopoesException("Failed creating organization in Octopoes") from second_exception
+            if _is_katalogus_not_found(e):
+                # A previous delete removed the KAT-alogus organization but failed afterwards. Continue, so the
+                # organization can still be deleted, like an already deleted Octopoes node above.
+                logger.info("KAT-alogus organization already deleted, continuing", organization_code=instance.code)
+            else:
+                try:
+                    octopoes_client.create_node()
+                except Exception as second_exception:
+                    raise OctopoesException("Failed creating organization in Octopoes") from second_exception
 
-            raise KATalogusException("Failed deleting organization in the Katalogus") from e
+                raise KATalogusException("Failed deleting organization in the Katalogus") from e
 
         return super().destroy(request, *args, **kwargs)
 
