@@ -5,19 +5,25 @@ from django.conf import settings
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.contrib.sessions.models import Session
-from django.db.models.signals import post_delete, post_save, pre_save
+from django.db.models.signals import post_delete, post_save, pre_delete, pre_save
 from django.dispatch import receiver
 from django_otp.models import Device
 from httpx import HTTPError
-from katalogus.client import KATalogusClient, get_katalogus_client
+from katalogus.client import KATalogusClient, get_katalogus_client, is_not_found
 from katalogus.exceptions import KATalogusDownException, KATalogusException, KATalogusUnhealthyException
 from structlog import get_logger
 from tools.models import Organization
 
 from octopoes.api.models import Declaration
 from octopoes.connector.octopoes import OctopoesAPIConnector
+from octopoes.models.exception import ObjectNotFoundException
 from octopoes.models.ooi.network import Network
-from rocky.exceptions import OctopoesDownException, OctopoesException, OctopoesUnhealthyException
+from rocky.exceptions import (
+    OctopoesDownException,
+    OctopoesException,
+    OctopoesUnhealthyException,
+    OrganizationNotDeletedError,
+)
 
 logger = get_logger(__name__)
 
@@ -176,6 +182,74 @@ def organization_post_save(sender, instance, created, *args, **kwargs):
         octopoes_client.save_declaration(Declaration(ooi=Network(name="internet"), valid_time=valid_time))
     except Exception:
         logger.exception("Could not seed internet for organization %s", sender)
+
+
+def delete_organization_services(organization: Organization) -> None:
+    """Delete the organization's Octopoes node and KAT-alogus organization. Views call this before deleting the
+    organization itself, see organization_pre_delete.
+
+    A service that no longer has the organization counts as deleted, so a delete that failed halfway can be retried.
+    If the KAT-alogus delete fails, the Octopoes node is created again."""
+    katalogus_client = _get_healthy_katalogus()
+    octopoes_client = _get_healthy_octopoes(organization.code)
+
+    try:
+        octopoes_client.delete_node()
+    except ObjectNotFoundException as e:
+        if e.value == "Node not found":
+            logger.info("Octopoes node already deleted, continuing", organization_code=organization.code)
+        else:
+            raise OctopoesException("Failed deleting organization in Octopoes") from e
+    except Exception as e:
+        raise OctopoesException("Failed deleting organization in Octopoes") from e
+
+    try:
+        katalogus_client.delete_organization(organization.code)
+    except Exception as e:
+        if is_not_found(e):
+            logger.info("KAT-alogus organization already deleted, continuing", organization_code=organization.code)
+        else:
+            try:
+                octopoes_client.create_node()
+            except Exception as second_exception:
+                raise OctopoesException("Failed creating organization in Octopoes") from second_exception
+
+            raise KATalogusException("Failed deleting organization in the Katalogus") from e
+
+
+@receiver(pre_delete, sender=Organization)
+def organization_pre_delete(sender, instance, *args, **kwargs):
+    """Only delete an organization once Octopoes and the KAT-alogus confirm that it is gone there (#5663).
+
+    Deleting the organization in those services is up to the caller, see delete_organization_services. Only a
+    confirmed 404 counts: if a service still has the organization, or does not answer, the delete is cancelled, so it
+    cannot leave the organization's data behind in that service."""
+    katalogus_client = _get_healthy_katalogus()
+    octopoes_client = _get_healthy_octopoes(instance.code)
+
+    try:
+        octopoes_client.health()
+    except ObjectNotFoundException as e:
+        if e.value != "Node not found":
+            raise OrganizationNotDeletedError(
+                f"Could not confirm that organization {instance.code} is deleted in Octopoes"
+            ) from e
+    except Exception as e:
+        raise OrganizationNotDeletedError(
+            f"Could not confirm that organization {instance.code} is deleted in Octopoes"
+        ) from e
+    else:
+        raise OrganizationNotDeletedError(f"Organization {instance.code} still exists in Octopoes")
+
+    try:
+        deleted = katalogus_client.organization_deleted(instance.code)
+    except Exception as e:
+        raise OrganizationNotDeletedError(
+            f"Could not confirm that organization {instance.code} is deleted in the KAT-alogus"
+        ) from e
+
+    if not deleted:
+        raise OrganizationNotDeletedError(f"Organization {instance.code} still exists in the KAT-alogus")
 
 
 def _get_healthy_katalogus() -> KATalogusClient:

@@ -30,6 +30,8 @@ from pytest_drf.util import pluralized, url_for
 from pytest_lambda import lambda_fixture, static_fixture
 from tools.models import Organization
 
+from octopoes.models.exception import ObjectNotFoundException
+
 pytestmark = pytest.mark.django_db
 
 
@@ -41,6 +43,23 @@ def katalogus_delete_error(status_code: int) -> KATalogusNotAllowedError:
         return error
 
     raise AssertionError(f"verify_response did not raise KATalogusNotAllowedError for {status_code}")
+
+
+@pytest.fixture
+def octopoes_node_gone(mock_models_octopoes):
+    """Octopoes answers 404 "Node not found" for the organization, as it does once its node is deleted. Deleting the
+    organization in Rocky is refused until it does (organization_pre_delete, #5663)."""
+    octopoes = mock_models_octopoes.return_value
+    octopoes.health.side_effect = ObjectNotFoundException("Node not found")
+    return octopoes
+
+
+@pytest.fixture
+def katalogus_organization_gone(mocker):
+    """The KAT-alogus confirms with a 404 that the organization is gone (organization_pre_delete, #5663)."""
+    katalogus = mocker.patch("katalogus.client.KATalogusClient").return_value
+    katalogus.organization_deleted.return_value = True
+    return katalogus
 
 
 def express_organization(organization: Organization) -> dict[str, Any]:
@@ -214,8 +233,8 @@ class TestOrganizationViewSet(ViewSetTest):
         )
 
         @pytest.fixture(autouse=True)
-        def mock_katalogus(self, mocker):
-            mocker.patch("katalogus.client.KATalogusClient")
+        def mock_services(self, katalogus_organization_gone, octopoes_node_gone):
+            pass
 
         def test_it_deletes_organization(self, initial_ids, organization, log_output):
             expected = initial_ids - {organization.id}
@@ -267,14 +286,8 @@ class TestOrganizationViewSet(ViewSetTest):
         )
 
         @pytest.fixture(autouse=True)
-        def mock_services(self, mocker):
-            from octopoes.models.exception import ObjectNotFoundException
-
-            mocker.patch("katalogus.client.KATalogusClient")
-            mocker.patch("rocky.signals.OctopoesAPIConnector.root_health")
-            mocker.patch(
-                "rocky.signals.OctopoesAPIConnector.delete_node", side_effect=ObjectNotFoundException("Node not found")
-            )
+        def mock_services(self, katalogus_organization_gone, octopoes_node_gone):
+            octopoes_node_gone.delete_node.side_effect = ObjectNotFoundException("Node not found")
 
         def test_it_deletes_organization(self, initial_ids, organization):
             expected = initial_ids - {organization.id}
@@ -299,8 +312,8 @@ class TestOrganizationViewSet(ViewSetTest):
         )
 
         @pytest.fixture(autouse=True)
-        def mock_katalogus(self, mocker):
-            mocker.patch("katalogus.client.KATalogusClient")
+        def mock_services(self, katalogus_organization_gone, octopoes_node_gone):
+            pass
 
         def test_it_deletes_organization_and_dashboards(self, initial_ids, initial_dashboard_ids, organization):
             assert initial_dashboard_ids
@@ -318,16 +331,40 @@ class TestOrganizationViewSet(ViewSetTest):
         )
 
         @pytest.fixture(autouse=True)
-        def mock_services(self, mocker):
+        def mock_services(self, mocker, octopoes_node_gone):
             mocker.patch("katalogus.client.KATalogusClient.health")
             mocker.patch(
                 "katalogus.client.KATalogusClient.delete_organization",
                 side_effect=katalogus_delete_error(codes.NOT_FOUND),
             )
-            mocker.patch("rocky.signals.OctopoesAPIConnector")
+            mocker.patch("katalogus.client.KATalogusClient.organization_deleted", return_value=True)
 
         def test_it_deletes_organization(self, initial_ids, organization):
             assert set(Organization.objects.values_list("id", flat=True)) == initial_ids - {organization.id}
+
+    class TestDestroyRefusedWhileOctopoesNodeExists(UsesDeleteMethod, UsesDetailEndpoint, Returns500):
+        """The organization is only deleted in Rocky once Octopoes confirms that its node is gone (#5663)."""
+
+        @pytest.fixture(autouse=True)
+        def mock_services(self, katalogus_organization_gone, mock_models_octopoes):
+            # delete_node "succeeds", but the node is still there afterwards
+            pass
+
+        def test_it_returns_error(self, json, organization):
+            expected = {
+                "type": "server_error",
+                "errors": [
+                    {
+                        "code": "error",
+                        "detail": f"Organization {organization.code} still exists in Octopoes",
+                        "attr": None,
+                    }
+                ],
+            }
+            assert json == expected
+
+        def test_it_keeps_organization(self, organization):
+            assert Organization.objects.filter(id=organization.id).exists()
 
     class TestDestroyKatalogusForbidden(UsesDeleteMethod, UsesDetailEndpoint, Returns500):
         @pytest.fixture(autouse=True)

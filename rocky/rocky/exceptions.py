@@ -5,6 +5,10 @@ class RockyError(Exception):
     pass
 
 
+class OrganizationNotDeletedError(RockyError):
+    """The organization still exists, or may still exist, in Octopoes or the KAT-alogus."""
+
+
 class IndemnificationNotPresentException(Exception):
     pass
 
