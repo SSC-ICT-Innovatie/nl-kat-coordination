@@ -1,22 +1,28 @@
 import subprocess
+from os import getenv
 
-BOEFJE_TIMEOUT_SECONDS = 30
+# Can be overridden through the plugin settings, see schema.json. A hard
+# wall-clock budget, so a target that black-holes the connection cannot
+# stall the worker indefinitely.
+TIMEOUT = 30
 
 
 def run(boefje_meta: dict) -> list[tuple[set, bytes | str]]:
     input_ = boefje_meta["arguments"]["input"]
 
     if input_["object_type"] == "IPService":
-        # A bare IPService: connect without a server name. The presentation
-        # is valid for the null server name only.
+        # A bare IPService:  the input is the service itself. Connect without
+        # a server name. The presentation is valid for the null server name only.
+        ip_service = input_
         hostname = None
     else:
         # Website (legacy) and HostnameIPService inputs carry a hostname:
         # connect for that server name.
+        ip_service = input_["ip_service"]
         hostname = input_["hostname"]["name"]
 
-    ip_address = input_["ip_service"]["ip_port"]["address"]["address"]
-    port = int(input_["ip_service"]["ip_port"]["port"])
+    ip_address = ip_service["ip_port"]["address"]["address"]
+    port = int(ip_service["ip_port"]["port"])
 
     # openssl s_client -host takes the bare address: bracketed IPv6 makes
     # BIO_lookup_ex fail with "Name or service not known" (verified against
@@ -46,11 +52,12 @@ def run(boefje_meta: dict) -> list[tuple[set, bytes | str]]:
     # The timeout catches silent blackholes (no SYN-ACK, no response at
     # all): without it, s_client hangs forever and the worker never
     # completes.
+    timeout = int(getenv("TIMEOUT", str(TIMEOUT)))
     try:
-        output = subprocess.run(cmd, capture_output=True, timeout=BOEFJE_TIMEOUT_SECONDS)
+        output = subprocess.run(cmd, capture_output=True, timeout=timeout)
     except subprocess.TimeoutExpired as e:
         partial = (e.stdout or b"").decode(errors="replace")
-        message = f"TLS handshake with {host}:{port} timed out after {BOEFJE_TIMEOUT_SECONDS}s"
+        message = f"TLS handshake with {host}:{port} timed out after {timeout}s"
         return [({"error/timeout"}, f"{message}\n{partial}".strip())]
 
     if b"-----BEGIN CERTIFICATE-----" not in output.stdout:

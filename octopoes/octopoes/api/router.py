@@ -34,7 +34,7 @@ from octopoes.models.tree import ReferenceTree
 from octopoes.models.types import type_by_name
 from octopoes.repositories.origin_repository import XTDBOriginRepository
 from octopoes.xtdb.client import Operation, OperationType, XTDBSession
-from octopoes.xtdb.exceptions import XTDBException
+from octopoes.xtdb.exceptions import NodeNotFound, XTDBException
 from octopoes.xtdb.query import Aliased
 from octopoes.xtdb.query import Query as XTDBQuery
 
@@ -515,6 +515,10 @@ def delete_node(xtdb_session_: XTDBSession = Depends(xtdb_session)) -> None:
     try:
         xtdb_session_.client.delete_node()
         xtdb_session_.commit()
+    except NodeNotFound:
+        # NodeNotFound is an XTDBException: let the app's handler answer 404 "Node not found", which Rocky treats as
+        # an already deleted node, instead of a 500.
+        raise
     except XTDBException as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Deleting node failed") from e
 

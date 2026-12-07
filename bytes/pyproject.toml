@@ -15,7 +15,7 @@ dependencies = [
     "pydantic>=2.14.3,<3",
     "pynacl>=1.5.0,<2",
     "rfc3161ng>=2.1.3,<3",
-    "sqlalchemy>=1.4.48,<2",
+    "sqlalchemy>=2.1.9,<3",
     "uvicorn>=0.29.0,<0.30",
     "opentelemetry-sdk",
     "opentelemetry-exporter-otlp-proto-grpc",
@@ -27,7 +27,7 @@ dependencies = [
     "pydantic-settings>=2.14.2,<3",
     "python-multipart>=0.0.31",
     "httpx>=0.28.1,<0.29",
-    "opentelemetry-api",
+    "opentelemetry-api>=1.45.2",
     "opentelemetry-exporter-otlp-proto-common",
     "opentelemetry-instrumentation-asgi",
     "opentelemetry-proto",
@@ -50,6 +50,7 @@ dependencies = [
     "multidict>=6.91",
     "anyio>=4.14.2",
     "certifi>=2026.10.19",
+    "protobuf>=7.36.2",
 ]
 
 [tool.uv]

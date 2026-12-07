@@ -17,7 +17,7 @@ dependencies = [
     "python-dotenv>=1.0.0,<2",
     "django-password-validators>=1.7.1,<2",
     "django-csp~=4.0",
-    "djangorestframework>=3.18.2,<4",
+    "djangorestframework>=3.18.3,<4",
     "django-tagulous>=2.2.2,<3",
     "drf-standardized-errors>=0.14.1,<0.15",
     "django-weasyprint>=2.4.0,<3",
@@ -61,6 +61,7 @@ dependencies = [
     "soupsieve>=2.10,<3; python_full_version < '3.11.5'",
     "anyio>=4.14.2",
     "certifi>=2026.10.19",
+    "protobuf==6.32.1",
 ]
 
 [dependency-groups]
