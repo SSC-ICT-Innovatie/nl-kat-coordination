@@ -137,6 +137,18 @@ class BoefjeScheduler(Scheduler):
             task_ids = [str(item.id) for item in items]
             self.ctx.datastores.task_store.cancel_tasks(self.scheduler_id, task_ids)
 
+            # Disable all schedules for this ooi, so we do not keep
+            # rescheduling tasks for an ooi that no longer exists (#5667).
+            schedules, _, _ = self.ctx.datastores.schedule_store.get_schedules(
+                scheduler_id=self.scheduler_id,
+                filters=filters.FilterRequest(
+                    filters=[filters.Filter(column="data", field="input_ooi", operator="eq", value=ooi.primary_key)]
+                ),
+            )
+            for schedule in schedules:
+                schedule.enabled = False
+                self.ctx.datastores.schedule_store.update_schedule(schedule)
+
             return
 
         # What available boefjes do we have for this ooi?

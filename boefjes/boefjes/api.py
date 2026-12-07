@@ -50,7 +50,7 @@ class TaskIn(BaseModel):
 
 
 def get_scheduler_client(plugin_service=Depends(get_plugin_service)):
-    return SchedulerAPIClient(plugin_service, str(settings.scheduler_api))
+    return SchedulerAPIClient(plugin_service, str(settings.scheduler_api), bytes_api_client=bytes_api_client)
 
 
 def get_bytes_client():

@@ -1631,6 +1631,50 @@ class ScanProfileMutationTestCase(BoefjeSchedulerBaseTestCase):
         task_db = self.mock_ctx.datastores.task_store.get_task(item.id)
         self.assertEqual(task_db.status, models.TaskStatus.CANCELLED)
 
+    def test_process_mutations_delete_disables_schedule(self):
+        """When an OOI is deleted, the schedule for that ooi should be
+        disabled, so no new tasks are scheduled for it (#5667)."""
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        boefje = PluginFactory(scan_level=0, consumes=[ooi.object_type])
+
+        mutation1 = models.ScanProfileMutation(
+            operation=models.MutationOperationType.CREATE,
+            primary_key=ooi.primary_key,
+            value=ooi,
+            client_id=self.organisation.id,
+        ).model_dump_json()
+
+        # Mocks
+        self.mock_get_boefjes_for_ooi.return_value = [boefje]
+
+        # Act
+        self.scheduler.process_mutations(mutation1)
+
+        # Assert: schedule should be created for this ooi
+        item = self.scheduler.queue.peek(0)
+        task_pq = models.BoefjeTask(**item.data)
+        schedule = self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(task_pq.hash)
+        self.assertIsNotNone(schedule)
+        self.assertTrue(schedule.enabled)
+
+        # Arrange
+        mutation2 = models.ScanProfileMutation(
+            operation=models.MutationOperationType.DELETE,
+            primary_key=ooi.primary_key,
+            value=ooi,
+            client_id=self.organisation.id,
+        ).model_dump_json()
+
+        # Act
+        self.scheduler.process_mutations(mutation2)
+
+        # Assert: schedule should be disabled, but not deleted
+        schedule = self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(task_pq.hash)
+        self.assertIsNotNone(schedule)
+        self.assertFalse(schedule.enabled)
+
     def test_process_mutations_op_create_run_on_create(self):
         """When a boefje has the run_on contains the setting create,
         and we receive a create mutation, it should:

@@ -314,6 +314,48 @@ class RawFileReceivedTestCase(NormalizerSchedulerBaseTestCase):
         # Task should not be on priority queue
         self.assertEqual(0, self.scheduler.queue.qsize())
 
+    def test_process_raw_data_deschedule(self):
+        """A deschedule mimetype should delete the schedule for the job and
+        cancel its pending tasks, so they do not pop later and error on the
+        deleted input object (#5667)."""
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        boefje = BoefjeFactory()
+        boefje_task = models.BoefjeTask(boefje=boefje, input_ooi=ooi.primary_key, organization=self.organisation.id)
+
+        # A pending task and a schedule for this job
+        task = functions.create_task(
+            scheduler_id=self.scheduler.scheduler_id, data=boefje_task, organisation=self.organisation.id
+        )
+        self.mock_ctx.datastores.task_store.create_task(task)
+
+        self.mock_ctx.datastores.schedule_store.create_schedule(
+            models.Schedule(
+                scheduler_id=self.scheduler.scheduler_id,
+                organisation=self.organisation.id,
+                hash=boefje_task.hash,
+                data=boefje_task.model_dump(),
+                deadline_at=datetime.datetime.now() + datetime.timedelta(days=1),
+            )
+        )
+
+        boefje_meta = BoefjeMetaFactory(boefje=boefje, input_ooi=ooi.primary_key, organization=self.organisation.id)
+
+        raw_data_event = models.RawDataReceivedEvent(
+            raw_data=RawDataFactory(boefje_meta=boefje_meta, mime_types=[{"value": "openkat/deschedule"}]),
+            organization=self.organisation.id,
+            created_at=datetime.datetime.now(),
+        ).model_dump_json()
+
+        # Act
+        self.scheduler.process_raw_data(raw_data_event)
+
+        # Assert: schedule is deleted and the pending task is cancelled
+        self.assertIsNone(self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(boefje_task.hash))
+        task_db = self.mock_ctx.datastores.task_store.get_task(task.id)
+        self.assertEqual(models.TaskStatus.CANCELLED, task_db.status)
+
     def test_process_raw_data_queue_full(self):
         events = []
         for _ in range(0, 2):

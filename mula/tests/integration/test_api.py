@@ -1233,3 +1233,37 @@ class APIScheduleEndpointTestCase(APITemplateTestCase):
         response_get_task = self.client.get(f"/tasks/{response_post.json().get('id')}")
         self.assertEqual(200, response_get_task.status_code)
         self.assertIsNone(response_get_task.json().get("schedule_id"))
+
+    def test_deschedule_schedule(self):
+        """Descheduling a hash should delete the schedule and cancel its
+        pending tasks (#5667)."""
+        # Arrange: a schedule and a pending task sharing the same hash
+        item = functions.create_task(self.scheduler.scheduler_id, self.organisation.id)
+        schedule = self.mock_ctx.datastores.schedule_store.create_schedule(
+            models.Schedule(
+                scheduler_id=self.scheduler.scheduler_id,
+                organisation=self.organisation.id,
+                hash=item.hash,
+                data=item.data,
+                deadline_at=datetime.now(UTC) + timedelta(days=1),
+            )
+        )
+        self.mock_ctx.datastores.task_store.create_task(item)
+
+        self.assertIsNotNone(self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(item.hash))
+        self.assertEqual(self.mock_ctx.datastores.task_store.get_task(item.id).status, models.TaskStatus.PENDING)
+
+        # Act
+        response = self.client.post("/schedules/deschedule", json={"hash": item.hash})
+
+        # Assert: schedule is deleted, pending task is cancelled
+        self.assertEqual(204, response.status_code)
+        self.assertIsNone(self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(item.hash))
+        self.assertEqual(self.mock_ctx.datastores.task_store.get_task(item.id).status, models.TaskStatus.CANCELLED)
+        self.assertIsNotNone(schedule)
+
+    def test_deschedule_schedule_idempotent(self):
+        """Descheduling an already descheduled hash should be a no-op
+        (#5667)."""
+        response = self.client.post("/schedules/deschedule", json={"hash": "0" * 32})
+        self.assertEqual(204, response.status_code)

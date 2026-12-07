@@ -71,6 +71,17 @@ class ScheduleAPI:
             description="Search schedules",
         )
 
+        self.api.add_api_route(
+            path="/schedules/deschedule",
+            endpoint=self.deschedule,
+            methods=["POST"],
+            status_code=204,
+            description=(
+                "Deschedule the schedule for a given task hash: delete the schedule (if any) and cancel its "
+                "pending tasks. Idempotent: descheduling an already descheduled hash is a no-op."
+            ),
+        )
+
     def get_paged(
         self,
         request: fastapi.Request,
@@ -211,4 +222,20 @@ class ScheduleAPI:
 
     def delete(self, schedule_id: uuid.UUID) -> None:
         self.ctx.datastores.schedule_store.delete_schedule(schedule_id)
+        return None
+
+    def deschedule(self, deschedule: schemas.ScheduleDeschedule) -> None:
+        """Deschedule the schedule for a given task hash. The schedule (if
+        any) is deleted and its pending tasks are cancelled. Idempotent, so
+        it is safe to call for an already descheduled job (#5667)."""
+        schedule = self.ctx.datastores.schedule_store.get_schedule_by_hash(deschedule.hash)
+        if schedule is not None:
+            self.ctx.datastores.schedule_store.delete_schedule(schedule.id)
+
+        pending_tasks = self.ctx.datastores.task_store.get_tasks_by_hash(deschedule.hash)
+        for pending_task in pending_tasks or []:
+            if pending_task.status not in (models.TaskStatus.PENDING, models.TaskStatus.QUEUED):
+                continue
+            self.ctx.datastores.task_store.cancel_tasks(pending_task.scheduler_id, [str(pending_task.id)])
+
         return None
