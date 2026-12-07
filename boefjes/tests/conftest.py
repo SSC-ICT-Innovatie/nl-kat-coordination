@@ -2,7 +2,7 @@ import base64
 import multiprocessing
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from ipaddress import ip_address
 from pathlib import Path
 from typing import Any, Literal
@@ -12,6 +12,7 @@ import alembic.config
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import TypeAdapter
+from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 
 from boefjes.clients.bytes_client import BytesAPIClient
@@ -226,7 +227,7 @@ def manager(item_handler: MockHandler, tmp_path: Path) -> SchedulerWorkerManager
 
 @pytest.fixture
 def api(tmp_path):
-    from boefjes.api import app
+    from boefjes.api import app  # noqa: PLC0415
 
     return TestClient(app)
 
@@ -240,7 +241,8 @@ def session():
     yield session
 
     session.commit()
-    engine.execute(";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables]))
+    with engine.begin() as connection:
+        connection.execute(text(";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables])))
 
 
 @pytest.fixture
@@ -358,7 +360,7 @@ def bytes_client(request) -> BytesAPIClient:
 
 @pytest.fixture
 def valid_time():
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def seed_system(

@@ -2,9 +2,11 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
+from crisis_room.models import Dashboard
 from django.contrib.auth.models import Permission
 from django.urls import reverse
-from httpx import HTTPError
+from httpx import HTTPError, Request, Response, codes
+from katalogus.client import KATalogusNotAllowedError, verify_response
 from pytest_assert_utils import assert_model_attrs
 from pytest_common_subject import precondition_fixture
 from pytest_drf import (
@@ -29,6 +31,16 @@ from pytest_lambda import lambda_fixture, static_fixture
 from tools.models import Organization
 
 pytestmark = pytest.mark.django_db
+
+
+def katalogus_delete_error(status_code: int) -> KATalogusNotAllowedError:
+    """The error the KAT-alogus client raises for a DELETE that gets this status code."""
+    try:
+        verify_response(Response(status_code, request=Request("DELETE", "http://katalogus/v1/organisations/test1")))
+    except KATalogusNotAllowedError as error:
+        return error
+
+    raise AssertionError(f"verify_response did not raise KATalogusNotAllowedError for {status_code}")
 
 
 def express_organization(organization: Organization) -> dict[str, Any]:
@@ -268,6 +280,74 @@ class TestOrganizationViewSet(ViewSetTest):
             expected = initial_ids - {organization.id}
             actual = set(Organization.objects.values_list("id", flat=True))
             assert actual == expected
+
+    class TestDestroyWithDashboard(UsesDeleteMethod, UsesDetailEndpoint, Returns204):
+        """An organization without tags can be deleted before its dashboards, because the foreign key is nullable.
+        The dashboard's delete log line then looked up the deleted organization and failed the delete (#5420)."""
+
+        organization = lambda_fixture(lambda organizations: organizations[1])
+
+        initial_ids = precondition_fixture(
+            lambda mock_models_katalogus, mock_models_octopoes, organizations: set(
+                Organization.objects.values_list("id", flat=True)
+            ),
+            async_=False,
+        )
+        initial_dashboard_ids = precondition_fixture(
+            lambda organization: set(Dashboard.objects.filter(organization=organization).values_list("id", flat=True)),
+            async_=False,
+        )
+
+        @pytest.fixture(autouse=True)
+        def mock_katalogus(self, mocker):
+            mocker.patch("katalogus.client.KATalogusClient")
+
+        def test_it_deletes_organization_and_dashboards(self, initial_ids, initial_dashboard_ids, organization):
+            assert initial_dashboard_ids
+            assert set(Organization.objects.values_list("id", flat=True)) == initial_ids - {organization.id}
+            assert not Dashboard.objects.filter(id__in=initial_dashboard_ids).exists()
+
+    class TestDestroyKatalogusOrganizationAlreadyDeleted(UsesDeleteMethod, UsesDetailEndpoint, Returns204):
+        """A delete that failed after the KAT-alogus organization was removed must not block a retry (#5420)."""
+
+        initial_ids = precondition_fixture(
+            lambda mock_models_katalogus, mock_models_octopoes, organizations: set(
+                Organization.objects.values_list("id", flat=True)
+            ),
+            async_=False,
+        )
+
+        @pytest.fixture(autouse=True)
+        def mock_services(self, mocker):
+            mocker.patch("katalogus.client.KATalogusClient.health")
+            mocker.patch(
+                "katalogus.client.KATalogusClient.delete_organization",
+                side_effect=katalogus_delete_error(codes.NOT_FOUND),
+            )
+            mocker.patch("rocky.signals.OctopoesAPIConnector")
+
+        def test_it_deletes_organization(self, initial_ids, organization):
+            assert set(Organization.objects.values_list("id", flat=True)) == initial_ids - {organization.id}
+
+    class TestDestroyKatalogusForbidden(UsesDeleteMethod, UsesDetailEndpoint, Returns500):
+        @pytest.fixture(autouse=True)
+        def mock_services(self, mocker):
+            mocker.patch("katalogus.client.KATalogusClient.health")
+            mocker.patch(
+                "katalogus.client.KATalogusClient.delete_organization",
+                side_effect=katalogus_delete_error(codes.FORBIDDEN),
+            )
+            mocker.patch("rocky.signals.OctopoesAPIConnector")
+
+        def test_it_returns_error(self, json):
+            expected = {
+                "type": "server_error",
+                "errors": [{"code": "error", "detail": "Failed deleting organization in the Katalogus", "attr": None}],
+            }
+            assert json == expected
+
+        def test_it_keeps_organization(self, organization):
+            assert Organization.objects.filter(id=organization.id).exists()
 
     class TestListNoPermission(UsesGetMethod, UsesListEndpoint, Returns403):
         client = lambda_fixture("drf_redteam_client")

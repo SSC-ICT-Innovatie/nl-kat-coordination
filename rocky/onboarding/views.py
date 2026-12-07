@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from account.forms import OnboardingOrganizationUpdateForm, OrganizationForm
@@ -28,7 +28,7 @@ from octopoes.models import OOI
 from octopoes.models.ooi.dns.zone import Hostname
 from octopoes.models.ooi.network import Network
 from octopoes.models.ooi.web import URL
-from onboarding.forms import OnboardingCreateObjectURLForm, OnboardingSetClearanceLevelForm
+from onboarding.forms import OnboardingCreateObjectURLForm, OnboardingSetClearanceLevelForm, OrganizationSelectForm
 from onboarding.view_helpers import (
     DNS_REPORT_LEAST_CLEARANCE_LEVEL,
     ONBOARDING_PERMISSIONS,
@@ -89,10 +89,14 @@ class OnboardingOrganizationSetupView(PermissionRequiredMixin, IntroductionRegis
     permission_required = "tools.add_organization"
 
     def get(self, request, *args, **kwargs):
-        if member := OrganizationMember.objects.filter(user=self.request.user).first():
-            return redirect(
-                reverse("step_2b_organization_update", kwargs={"organization_code": member.organization.code})
-            )
+        if not request.GET.get("new"):
+            members = OrganizationMember.objects.filter(user=self.request.user, blocked=False)
+            if members.count() > 1:
+                return redirect(reverse("step_2a_organization_select"))
+            if member := members.first():
+                return redirect(
+                    reverse("step_2b_organization_update", kwargs={"organization_code": member.organization.code})
+                )
         return super().get(request, *args, **kwargs)
 
     def post(self, request, *args, **kwargs):
@@ -123,6 +127,33 @@ class OnboardingOrganizationSetupView(PermissionRequiredMixin, IntroductionRegis
     def add_success_notification(self, org_name):
         success_message = _("{org_name} successfully created.").format(org_name=org_name)
         messages.add_message(self.request, messages.SUCCESS, success_message)
+
+
+class OnboardingOrganizationSelectView(PermissionRequiredMixin, IntroductionRegistrationStepsMixin, FormView):
+    """
+    Step 2a (alternative): Select an existing organization to onboard into,
+    instead of creating a new one. Shown when the user is already a member of
+    one or more organizations.
+    """
+
+    template_name = "step_2a_organization_select.html"
+    form_class = OrganizationSelectForm
+    current_step = 2
+    permission_required = "tools.add_organizationmember"
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["organizations"] = Organization.objects.filter(members__user=self.request.user, members__blocked=False)
+        return kwargs
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["may_create_organization"] = self.request.user.has_perm("tools.add_organization")
+        return context
+
+    def form_valid(self, form):
+        organization = form.cleaned_data["organization"]
+        return redirect(reverse("step_2b_organization_update", kwargs={"organization_code": organization.code}))
 
 
 class OnboardingOrganizationUpdateView(
@@ -205,7 +236,7 @@ class OnboardingSetupScanOOIAddView(
     def get_or_create_url_object(self, url: str) -> OOI:
         network = Network(name="internet")
         url = URL(network=network.reference, raw=url, user_id=self.request.user.id)
-        observed_at = datetime.now(timezone.utc)
+        observed_at = datetime.now(UTC)
         url_ooi, _ = get_or_create_ooi(self.octopoes_api_connector, self.bytes_client, url, observed_at)
         return url_ooi
 
@@ -314,12 +345,10 @@ class OnboardingSetupScanSelectPluginsView(
     plugins: ReportPlugins = DNSReport.plugins
 
     def get_plugins(self) -> dict[str, list[Plugin]]:
-        all_plugins = {}
-        for required_optional, plugin_ids in self.plugins.items():
-            plugins = self.katalogus_client.get_plugins(ids=[plugin_id for plugin_id in plugin_ids])  # type: ignore
-            all_plugins[required_optional] = plugins
-
-        return all_plugins
+        return {
+            "required": self.katalogus_client.get_plugins(ids=list(self.plugins["required"])),
+            "optional": self.katalogus_client.get_plugins(ids=list(self.plugins["optional"])),
+        }
 
     def post(self, request, *args, **kwargs):
         selected_plugins = request.POST.getlist("plugin", [])
@@ -388,7 +417,7 @@ class OnboardingCreateReportRecipe(
         parent_report_type = self.get_parent_report_type()
         report_recipe = self.create_report_recipe(report_name_format, parent_report_type, None)
 
-        self.create_report_schedule(report_recipe, datetime.now(timezone.utc) + timedelta(minutes=2))
+        self.create_report_schedule(report_recipe, datetime.now(UTC) + timedelta(minutes=2))
         run_findings_dashboard(self.organization)
 
         return redirect(
