@@ -87,9 +87,26 @@ def test_wpscan_boefje_returns_the_scan_output(mocker, monkeypatch, returncode):
     assert main.run(boefje_meta) == [({"openkat/wp-scan"}, stdout.decode())]
 
 
-def test_wpscan_boefje_fails_with_wpscans_reason_and_without_the_api_token(mocker, monkeypatch):
-    """The error ends up in the stored raw output of the failed task, so it must not contain the token."""
+def test_wpscan_boefje_deschedules_when_the_site_is_not_wordpress(mocker, monkeypatch):
+    """wpscan itself found no WordPress on the site: stop scheduling it instead of failing on every run."""
     stdout = json.dumps({"scan_aborted": "The remote website is up, but does not seem to be running WordPress."})
+    _wpscan_exits(mocker, monkeypatch, 4, stdout.encode())
+
+    assert main.run(boefje_meta) == [
+        (
+            {"openkat/deschedule"},
+            "The remote website is up, but does not seem to be running WordPress. (https://example.com)",
+        )
+    ]
+
+
+def test_wpscan_boefje_fails_with_wpscans_reason_and_without_the_api_token(mocker, monkeypatch):
+    """The error ends up in the stored raw output of the failed task, so it must not contain the token.
+
+    A site that seems to be down also exits 4, but can be temporary, so it stays an error and is not descheduled."""
+    stdout = json.dumps(
+        {"scan_aborted": "The url supplied 'https://example.com' seems to be down (Could not resolve hostname)"}
+    )
     wpscan = _wpscan_exits(mocker, monkeypatch, 4, stdout.encode())
 
     with pytest.raises(RuntimeError) as error:
@@ -97,6 +114,14 @@ def test_wpscan_boefje_fails_with_wpscans_reason_and_without_the_api_token(mocke
 
     assert API_TOKEN in wpscan.call_args.args[0], "the token is passed to wpscan on the command line"
     assert "exited with code 4" in str(error.value)
-    assert "does not seem to be running WordPress" in str(error.value)
+    assert "seems to be down" in str(error.value)
     assert API_TOKEN not in str(error.value)
     assert API_TOKEN not in repr(error.value)
+
+
+@pytest.mark.parametrize("stdout", [b"", b"not json", b"[]", b'{"scan_aborted": null}'])
+def test_wpscan_boefje_fails_when_the_error_output_is_not_wpscans_json(mocker, monkeypatch, stdout):
+    _wpscan_exits(mocker, monkeypatch, 4, stdout, stderr=b"wpscan: something unexpected")
+
+    with pytest.raises(RuntimeError, match="exited with code 4"):
+        main.run(boefje_meta)
