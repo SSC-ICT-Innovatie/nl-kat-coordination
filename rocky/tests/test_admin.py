@@ -1,7 +1,10 @@
 from unittest.mock import patch
 
+import pytest
 from account.models import AuthToken
 from admin_auto_tests.test_model import ModelAdminTestCase
+from crisis_room.models import Dashboard
+from django.urls import reverse
 from model_mommy import mommy, random_gen
 from tools.models import Organization
 
@@ -48,3 +51,17 @@ class AuthTokenAdminTestCase(ModelAdminTestCase):
         else:
             instance = mommy.prepare(model, **field_values, _save_related=True)
         return instance
+
+
+@pytest.mark.django_db
+def test_admin_deletes_organization_with_dashboard(
+    admin_client, organization, mock_models_katalogus, mock_models_octopoes
+):
+    # Deleting an organization in the admin ended in a 500 when it had a dashboard (#5420)
+    assert Dashboard.objects.filter(organization=organization).exists()
+
+    response = admin_client.post(reverse("admin:tools_organization_delete", args=[organization.pk]), {"post": "yes"})
+
+    assert response.status_code == 302
+    assert not Organization.objects.filter(pk=organization.pk).exists()
+    assert not Dashboard.objects.filter(organization_id=organization.pk).exists()
