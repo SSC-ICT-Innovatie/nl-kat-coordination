@@ -181,7 +181,7 @@ requires-dist = [
     { name = "dnspython", specifier = ">=2.9.0,<3" },
     { name = "docker", specifier = ">=7.1.0,<8" },
     { name = "fastapi-slim", specifier = ">=0.115.2" },
-    { name = "filelock", specifier = ">=4.2.1" },
+    { name = "filelock", specifier = ">=4.3.0" },
     { name = "forcediphttpsadapter", specifier = "==1.1.0" },
     { name = "httpx", specifier = ">=0.28.1,<0.29" },
     { name = "idna", specifier = ">=3.15" },
