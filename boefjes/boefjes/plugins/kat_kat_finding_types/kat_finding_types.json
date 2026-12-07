@@ -266,7 +266,6 @@
   "KAT-EXPOSED-SOFTWARE": {
     "name": "Administrative software identified",
     "description": "This software is often used for administrative purposes and should not be exposed to the Internet. This could be an easy entry point into your organisations environment.",
-    "source": "Check your OpenKAT install on what software was identified.",
     "risk": "critical",
     "impact": "Impact depends on the identified software.",
     "recommendation": "Move the software to a more secure location and/or make it only accessible through a VPN."
@@ -274,7 +273,6 @@
   "KAT-VERIFIED-VULNERABILITY": {
     "name": "BinaryEdge verified vulnerability",
     "description": "A verified vulnerability is found by BinaryEdge.",
-    "source": "Check your OpenKAT install on what software was identified.",
     "risk": "critical",
     "impact": "Impact depends on the identified software.",
     "recommendation": "Inspect the software version, determine if additional measures need to be taken and install updates to reduce the attack surface."
@@ -290,7 +288,6 @@
   "KAT-10-OR-MORE-NEW-PORTS-OPEN": {
     "name": "10 or more new open ports identified",
     "description": "A lot of ports are open which were not open a week ago.",
-    "source": "Check your OpenKAT install on which ports are identified.",
     "risk": "critical",
     "impact": "Impact depends on the services reachable through these open ports.",
     "recommendation": "Validate the presence of all identified open ports. Close ports if they are not required."
@@ -338,7 +335,6 @@
   "KAT-SOFTWARE-UPDATE-AVAILABLE": {
     "name": "Outdate software identified",
     "description": "There is a newer version for this software.",
-    "source": "Check your OpenKAT install on what software was identified.",
     "risk": "recommendation",
     "impact": "Impact depends on what was identified.",
     "recommendation": "Install the updates for the software to reduce potential attack vectors."
@@ -659,7 +655,6 @@
     "name": "Software version not found",
     "description": "The version of the software is not found.",
     "risk": "recommendation",
-    "source": "Check the version of the host manually.",
     "impact": "Unknown. The server may or may not be vulnerable. OpenKAT is not able to determine the version.",
     "recommendation": "Verify manually if the software is up to date as OpenKAT is not able to determine the software version ."
   },
@@ -667,7 +662,6 @@
     "name": "Name servers unreachable or non-existent",
     "description": "The nameservers for this object are configured but cannot be reached or are non existent.",
     "risk": "recommendation",
-    "source": "Check the nameservers of the host or iprange manually.",
     "impact": "No resolving can be done for this IP or host. This might cause problems for mailservers or slow down connections.",
     "recommendation": "Verify that the listed nameservers are reachable and have valid hostnames."
   },
