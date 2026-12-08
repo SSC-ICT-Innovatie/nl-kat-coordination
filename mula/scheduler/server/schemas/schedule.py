@@ -38,7 +38,7 @@ class SchedulePatch(BaseModel):
 
 class ScheduleDeschedule(BaseModel):
     """Request to deschedule the schedule for a given task hash: the
-    schedule (if any) is deleted and its pending tasks are cancelled. See
+    schedule (if any) is disabled and its pending tasks are cancelled. See
     issue #5667."""
 
     model_config = ConfigDict(extra="forbid")

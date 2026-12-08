@@ -77,7 +77,7 @@ class ScheduleAPI:
             methods=["POST"],
             status_code=204,
             description=(
-                "Deschedule the schedule for a given task hash: delete the schedule (if any) and cancel its "
+                "Deschedule the schedule for a given task hash: disable the schedule (if any) and cancel its "
                 "pending tasks. Idempotent: descheduling an already descheduled hash is a no-op."
             ),
         )
@@ -226,11 +226,15 @@ class ScheduleAPI:
 
     def deschedule(self, deschedule: schemas.ScheduleDeschedule) -> None:
         """Deschedule the schedule for a given task hash. The schedule (if
-        any) is deleted and its pending tasks are cancelled. Idempotent, so
-        it is safe to call for an already descheduled job (#5667)."""
+        any) is disabled and its pending tasks are cancelled. We disable
+        instead of delete, as the schedule might still be responsible for
+        historic tasks that were formed from it while the OOI existed
+        (#5667). Idempotent, so it is safe to call for an already
+        descheduled job."""
         schedule = self.ctx.datastores.schedule_store.get_schedule_by_hash(deschedule.hash)
-        if schedule is not None:
-            self.ctx.datastores.schedule_store.delete_schedule(schedule.id)
+        if schedule is not None and schedule.enabled:
+            schedule.enabled = False
+            self.ctx.datastores.schedule_store.update_schedule(schedule)
 
         self.ctx.datastores.task_store.cancel_tasks_by_hash(deschedule.hash)
 
