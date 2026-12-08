@@ -198,3 +198,46 @@ class AllNormalizersTaskListView(AllTaskListView):
 class AllReportsTaskListView(AllTaskListView):
     template_name = "tasks/reports.html"
     task_type = "report"
+
+
+class AllBoefjeSchedulesListview(UnboundSchedulerView, ListView):
+    paginator_class = RockyPaginator
+    paginate_by = 150
+    context_object_name = "schedules_list"
+    template_name = "tasks/schedules.html"
+    task_type = "boefje"
+
+    def get_queryset(self):
+        return self.get_schedules_list()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["schedule_filter_form"] = self.get_schedules_filter_form()
+        context["active_filters_counter"] = self.count_active_task_filters()
+        context["breadcrumbs"] = [{"url": reverse("all_schedules_list"), "text": _("Schedules")}]
+
+        return context
+
+
+class BoefjeSchedulesListview(SchedulerView, ListView):
+    paginator_class = RockyPaginator
+    paginate_by = 150
+    context_object_name = "schedules_list"
+    template_name = "tasks/schedules.html"
+    task_type = "boefje"
+
+    def get_queryset(self):
+        return self.get_schedules_list()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["task_filter_form"] = self.get_schedules_filter_form()
+        context["active_filters_counter"] = self.count_active_task_filters()
+        context["breadcrumbs"] = [
+            {
+                "url": reverse("schedules_list", kwargs={"organization_code": self.organization.code}),
+                "text": _("Schedules"),
+            }
+        ]
+
+        return context

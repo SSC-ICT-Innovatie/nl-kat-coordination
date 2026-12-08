@@ -21,6 +21,7 @@ from octopoes.models.ooi.reports import ReportRecipe
 from rocky.scheduler import Boefje as SchedulerBoefje
 from rocky.scheduler import (
     BoefjeTask,
+    LazyScheduleList,
     LazyTaskList,
     NormalizerTask,
     RawData,
@@ -48,7 +49,9 @@ def get_date_time(date: str | None) -> datetime | None:
 class UnboundSchedulerView(UnboundOrganizationView):
     task_type: str
     task_filter_form = TaskFilterForm
-    _form_instance = None
+    schedules_filter_form = TaskFilterForm
+    _task_form_instance = None
+    _schedules_form_instance = None
 
     report_schedule_form_start_date_choice = ReportScheduleStartDateChoiceForm  # today or different date
     report_schedule_form_start_date_time_recurrence = ReportScheduleStartDateForm  # date, time and recurrence
@@ -151,6 +154,46 @@ class UnboundSchedulerView(UnboundOrganizationView):
 
         return {"scheduler_id": self.scheduler_id, "filters": filters, **formdata}
 
+    def get_schedules_filter_form_data(self) -> dict[str, Any]:
+        form = self.get_task_filter_form()
+        form.is_valid()
+        return {k: v for k, v in form.cleaned_data.items() if v}
+
+    def _build_schedules_filters(self, formdata: dict[str, Any], filters: dict[str, Any]) -> dict[str, Any]:
+        filters["filters"]["and"].append({"column": "scheduler_id", "operator": "eq", "value": self.scheduler_id})
+
+        plugin_id = formdata.get("plugin_id", self.plugin.id if hasattr(self, "plugin") else None)
+        if plugin_id:
+            if formdata.get("plugin_id", False):
+                del formdata["plugin_id"]
+            if self.task_type == "boefje":
+                filters["filters"]["and"].append(self.get_plugin_specific_tasks_for_boefjes(plugin_id))
+
+        ooi_id = formdata.get("ooi_id")
+        if ooi_id:
+            del formdata["ooi_id"]
+            filters["filters"]["and"].append(self.get_ooi_specific_tasks(ooi_id))
+
+        ooi_search = formdata.get("ooi_search")
+        if ooi_search:
+            del formdata["ooi_search"]
+            filters["filters"]["and"].append(self.get_ooi_search_specific_tasks(ooi_search))
+
+        task_id = formdata.get("task_id")
+        if task_id:
+            del formdata["task_id"]
+            filters["filters"]["and"].append(self.get_specific_tasks_by_id(task_id))
+
+        return filters
+
+    def get_schedules_filters(self) -> dict[str, Any]:
+        formdata = self.get_schedules_filter_form_data()
+
+        filters = self._init_filters(formdata)
+        filters = self._build_schedules_filters(formdata, filters)
+
+        return {"filters": filters, **formdata}
+
     def count_active_task_filters(self, subtract=None):
         if not subtract:
             subtract = ("observed_at",)
@@ -168,9 +211,18 @@ class UnboundSchedulerView(UnboundOrganizationView):
         return {}
 
     def get_task_filter_form(self) -> TaskFilterForm:
-        if not self._form_instance:
-            self._form_instance = self.task_filter_form(self.request.GET, organizations=self.get_user_organizations())
-        return self._form_instance
+        if not self._task_form_instance:
+            self._task_form_instance = self.task_filter_form(
+                self.request.GET, organizations=self.get_user_organizations()
+            )
+        return self._task_form_instance
+
+    def get_schedules_filter_form(self) -> TaskFilterForm:
+        if not self._schedules_form_instance:
+            self._schedules_form_instance = self.schedules_filter_form(
+                self.request.GET, organizations=self.get_user_organizations()
+            )
+        return self._schedules_form_instance
 
     def get_task_list(self) -> LazyTaskList | list[Any]:
         try:
@@ -233,6 +285,13 @@ class UnboundSchedulerView(UnboundOrganizationView):
 
         except SchedulerTaskNotFound:
             raise Http404()
+
+    def get_schedules_list(self) -> LazyScheduleList | list[Any]:
+        try:
+            return LazyScheduleList(self.scheduler_client, **self.get_schedules_filters())
+        except SchedulerError as error:
+            messages.error(self.request, error.message)
+        return []
 
     def get_schedule_details(self, schedule_id: str) -> ScheduleResponse:
         try:
@@ -331,9 +390,9 @@ class SchedulerView(UnboundSchedulerView, OctopoesView):
         self.scheduler_client.organization_code = self.organization.code
 
     def get_task_filter_form(self) -> TaskFilterForm:
-        if not self._form_instance:
-            self._form_instance = self.task_filter_form(self.request.GET)
-        return self._form_instance
+        if not self._task_form_instance:
+            self._task_form_instance = self.task_filter_form(self.request.GET)
+        return self._task_form_instance
 
     def _init_filters(self, formdata: dict[str, Any]) -> dict[str, Any]:
         return {"filters": {"and": [self.get_organization_specific_tasks()]}}
