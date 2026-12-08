@@ -107,6 +107,16 @@ def test_delete_node(httpx_mock):
     assert response.status_code == 200
 
 
+def test_delete_missing_node(httpx_mock):
+    # Rocky treats a 404 "Node not found" as an already deleted node, so a failed organization delete can be retried
+    httpx_mock.add_response(
+        method="POST", url="http://xtdb:3000/_xtdb/delete-node", json={"error": "Node not found"}, status_code=404
+    )
+    response = client.delete("/_dev/node")
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Node not found"}
+
+
 def test_count_findings_by_severity(httpx_mock, patch_pika, caplog, valid_time):
     logger = logging.getLogger("octopoes")
     logger.propagate = True

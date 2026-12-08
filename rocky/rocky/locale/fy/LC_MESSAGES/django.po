@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-05 12:02+0000\n"
+"POT-Creation-Date: 2026-11-25 19:00+0000\n"
 "PO-Revision-Date: 2026-11-18 16:51+0000\n"
 "Last-Translator: Wim Benes <fryskefirefox@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Frisian <https://hosted.weblate.org/projects/openkat/nl-kat-"
@@ -375,6 +375,7 @@ msgstr "Soarte fan lid"
 
 #: account/templates/account_detail.html
 #: crisis_room/templates/partials/crisis_room_findings_table.html
+#: onboarding/forms.py onboarding/templates/step_2a_organization_select.html
 #: rocky/templates/tasks/normalizers.html
 msgid "Organization"
 msgstr "Organisaasje"
@@ -2373,6 +2374,18 @@ msgid ""
 msgstr ""
 "It onboarding DNS-rapport hat in hostname nedich, gjin IP-adres of localhost."
 
+#: onboarding/forms.py
+msgid "--- Select an organization ---"
+msgstr ""
+
+#: onboarding/forms.py
+msgid "Please select an organization to proceed."
+msgstr ""
+
+#: onboarding/forms.py
+msgid "explanation-organization-select"
+msgstr ""
+
 #: onboarding/templates/partials/onboarding_header.html
 msgid "Onboarding"
 msgstr "Onboarding"
@@ -2451,6 +2464,28 @@ msgstr "Gean fierder nei OpenKAT"
 msgid "Let's get started"
 msgstr "Begjin hjir"
 
+#: onboarding/templates/step_2a_organization_select.html
+msgid "Select an organization"
+msgstr ""
+
+#: onboarding/templates/step_2a_organization_select.html
+msgid ""
+"You are already a member of one or more organizations. Select an existing "
+"organization to continue the onboarding in."
+msgstr ""
+
+#: onboarding/templates/step_2a_organization_select.html
+#: onboarding/templates/step_2b_organization_update.html
+#: onboarding/templates/step_3_indemnification_setup.html
+#: onboarding/templates/step_4_trusted_acknowledge_clearance_level.html
+#: onboarding/templates/step_7_clearance_level_introduction.html
+msgid "Continue"
+msgstr "Trochgean"
+
+#: onboarding/templates/step_2a_organization_select.html
+msgid "Or create a new organization"
+msgstr ""
+
 #: onboarding/templates/step_2a_organization_setup.html
 #: onboarding/templates/step_2b_organization_update.html
 #: rocky/templates/organizations/organization_add.html
@@ -2471,16 +2506,13 @@ msgstr "Organisaasjedetails"
 msgid "Submit"
 msgstr "Yntsjinje"
 
+#: onboarding/templates/step_2a_organization_setup.html
+msgid "Or select an existing organization"
+msgstr ""
+
 #: onboarding/templates/step_2b_organization_update.html
 msgid "Submit changes"
 msgstr "Wizigingen bewarje"
-
-#: onboarding/templates/step_2b_organization_update.html
-#: onboarding/templates/step_3_indemnification_setup.html
-#: onboarding/templates/step_4_trusted_acknowledge_clearance_level.html
-#: onboarding/templates/step_7_clearance_level_introduction.html
-msgid "Continue"
-msgstr "Trochgean"
 
 #: onboarding/templates/step_3_indemnification_setup.html
 msgid "Indemnification setup"
@@ -7692,7 +7724,8 @@ msgstr ""
 
 #: rocky/templates/paste_objects.html
 msgid "A value starting with http:// or https:// is added as a URL."
-msgstr "In wearde dy’t begjint mei http:// of https:// wurdt as in URL tafoege."
+msgstr ""
+"In wearde dy’t begjint mei http:// of https:// wurdt as in URL tafoege."
 
 #: rocky/templates/paste_objects.html
 msgid "A subnet in CIDR notation (e.g. 192.0.2.0/24) is added as a netblock."
@@ -7705,7 +7738,8 @@ msgstr "In IPv4- of IPv6-adres wurdt as in IP-adres tafoege."
 
 #: rocky/templates/paste_objects.html
 msgid "Anything else must be a valid hostname and is added as a hostname."
-msgstr "Al it oare moat in falide hostnamme wêze en wurdt as hostnamme tafoege."
+msgstr ""
+"Al it oare moat in falide hostnamme wêze en wurdt as hostnamme tafoege."
 
 #: rocky/templates/paste_objects.html
 msgid "These lines could not be interpreted and will not be added:"
@@ -8616,8 +8650,8 @@ msgid ""
 "Could not declare clearance level L%(level)s: indemnification not present at "
 "%(org)s."
 msgstr ""
-"Kin it frijwarringsnivo L%(level)s net tawize: frijwarring net oanwêzich op %"
-"(org)s."
+"Kin it frijwarringsnivo L%(level)s net tawize: frijwarring net oanwêzich op "
+"%(org)s."
 
 #: rocky/views/paste_objects.py
 #, python-format
