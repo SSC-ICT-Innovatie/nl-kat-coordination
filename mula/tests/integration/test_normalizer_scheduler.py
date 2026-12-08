@@ -315,7 +315,7 @@ class RawFileReceivedTestCase(NormalizerSchedulerBaseTestCase):
         self.assertEqual(0, self.scheduler.queue.qsize())
 
     def test_process_raw_data_deschedule(self):
-        """A deschedule mimetype should delete the schedule for the job and
+        """A deschedule mimetype should disable the schedule for the job and
         cancel its pending tasks, so they do not pop later and error on the
         deleted input object (#5667)."""
         # Arrange
@@ -351,8 +351,11 @@ class RawFileReceivedTestCase(NormalizerSchedulerBaseTestCase):
         # Act
         self.scheduler.process_raw_data(raw_data_event)
 
-        # Assert: schedule is deleted and the pending task is cancelled
-        self.assertIsNone(self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(boefje_task.hash))
+        # Assert: schedule is disabled (not deleted, so it keeps its historic
+        # tasks) and the pending task is cancelled
+        descheduled_schedule = self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(boefje_task.hash)
+        self.assertIsNotNone(descheduled_schedule)
+        self.assertFalse(descheduled_schedule.enabled)
         task_db = self.mock_ctx.datastores.task_store.get_task(task.id)
         self.assertEqual(models.TaskStatus.CANCELLED, task_db.status)
 
