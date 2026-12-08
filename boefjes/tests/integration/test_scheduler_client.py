@@ -10,6 +10,16 @@ from octopoes.models.exception import ObjectNotFoundException
 from tests.loading import get_dummy_data
 
 TASK_ID = "70da7d4f-f41f-4940-901b-d98a92e9014b"
+# Real task hashes are 32-character hex strings (see BoefjeTask.hash), and
+# the deschedule endpoint enforces max_length=32 on them.
+TASK_HASH = "70da7d4ff41f4940901bd98a92e9014b"
+
+
+def _pop_response() -> bytes:
+    """The dummy pop response, with a realistic 32-character task hash."""
+    response = json.loads(get_dummy_data("scheduler/pop_response_boefje.json"))
+    response["results"][0]["hash"] = TASK_HASH
+    return json.dumps(response).encode()
 
 
 def _mock_session(requests: list) -> httpx.Client:
@@ -17,7 +27,7 @@ def _mock_session(requests: list) -> httpx.Client:
         requests.append((request.method, request.url.path, json.loads(request.content) if request.content else None))
 
         if request.method == "POST" and request.url.path == "/schedulers/boefje/pop":
-            return httpx.Response(200, content=get_dummy_data("scheduler/pop_response_boefje.json"))
+            return httpx.Response(200, content=_pop_response())
 
         return httpx.Response(200, json={})
 
@@ -62,16 +72,18 @@ def test_pop_items_deschedules_task_for_deleted_ooi():
         {"openkat/deschedule"},
     )
 
-    # The job is descheduled, just to be sure
-    assert ("POST", "/schedules/deschedule", {"hash": TASK_ID}) in requests
+    # The job is descheduled, just to be sure: the request carries the
+    # 32-character task hash the deschedule endpoint validates
+    assert ("POST", "/schedules/deschedule", {"hash": TASK_HASH}) in requests
 
     # The task is completed instead of failed
     assert ("PATCH", f"/tasks/{TASK_ID}", {"status": "completed"}) in requests
 
 
-def test_pop_items_fails_task_when_plugin_cannot_be_resolved():
+def test_pop_items_fails_task_when_environment_validation_fails():
     """A task that cannot be hydrated for any other reason than a deleted
-    OOI (e.g. the plugin is gone) keeps the error state (#5667)."""
+    OOI (here: the boefje environment does not validate against its schema)
+    keeps the error state (#5667)."""
     requests: list = []
     bytes_api_client = mock.MagicMock()
     client = _create_client(requests, bytes_api_client)

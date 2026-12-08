@@ -1663,7 +1663,7 @@ class ScanProfileMutationTestCase(BoefjeSchedulerBaseTestCase):
         mutation2 = models.ScanProfileMutation(
             operation=models.MutationOperationType.DELETE,
             primary_key=ooi.primary_key,
-            value=ooi,
+            value=None,
             client_id=self.organisation.id,
         ).model_dump_json()
 
@@ -1674,6 +1674,51 @@ class ScanProfileMutationTestCase(BoefjeSchedulerBaseTestCase):
         schedule = self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(task_pq.hash)
         self.assertIsNotNone(schedule)
         self.assertFalse(schedule.enabled)
+
+    def test_process_mutations_delete_without_value(self):
+        """Octopoes publishes delete mutations without a value. The schedule of
+        the deleted OOI must still be disabled and its queued task cancelled,
+        in the organisation the OOI was deleted in only (#5667)."""
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        boefje = PluginFactory(scan_level=0, consumes=[ooi.object_type])
+        other_organisation = OrganisationFactory()
+        self.mock_get_boefjes_for_ooi.return_value = [boefje]
+
+        for organisation in (self.organisation, other_organisation):
+            self.scheduler.process_mutations(
+                models.ScanProfileMutation(
+                    operation=models.MutationOperationType.CREATE,
+                    primary_key=ooi.primary_key,
+                    value=ooi,
+                    client_id=organisation.id,
+                ).model_dump_json()
+            )
+
+        queued, _ = self.mock_ctx.datastores.pq_store.get_items(self.scheduler.scheduler_id, None)
+        items = {item.organisation: item for item in queued}
+        self.assertEqual(set(items), {self.organisation.id, other_organisation.id})
+
+        # Act: the shape octopoes/events/manager.py publishes for a delete
+        self.scheduler.process_mutations(
+            models.ScanProfileMutation(
+                operation=models.MutationOperationType.DELETE,
+                primary_key=ooi.primary_key,
+                value=None,
+                client_id=self.organisation.id,
+            ).model_dump_json()
+        )
+
+        # Assert: the organisation the OOI was deleted in
+        own = items[self.organisation.id]
+        self.assertEqual(self.mock_ctx.datastores.task_store.get_task(own.id).status, models.TaskStatus.CANCELLED)
+        self.assertFalse(self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(own.hash).enabled)
+
+        # Assert: the other organisation is untouched
+        other = items[other_organisation.id]
+        self.assertEqual(self.mock_ctx.datastores.task_store.get_task(other.id).status, models.TaskStatus.QUEUED)
+        self.assertTrue(self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(other.hash).enabled)
 
     def test_process_mutations_op_create_run_on_create(self):
         """When a boefje has the run_on contains the setting create,

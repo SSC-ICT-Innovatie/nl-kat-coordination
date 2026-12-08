@@ -117,18 +117,19 @@ class BoefjeScheduler(Scheduler):
             scheduler_id=self.scheduler_id,
         )
 
-        # There should be an OOI in value
-        ooi = mutation.value
-        if ooi is None:
-            self.logger.debug("Mutation value is None, skipping", scheduler_id=self.scheduler_id)
-            return
-
-        # When the mutation is a delete operation, we need to remove all tasks
+        # When the mutation is a delete operation, we need to remove all tasks.
+        # Octopoes publishes delete mutations without a value
+        # (octopoes/events/manager.py), so this must run before the value check.
+        # The same primary key can exist in other organisations: only touch
+        # the tasks and schedules of the organisation the OOI was deleted in.
         if mutation.operation == models.MutationOperationType.DELETE:
             items, _ = self.ctx.datastores.pq_store.get_items(
                 scheduler_id=self.scheduler_id,
                 filters=filters.FilterRequest(
-                    filters=[filters.Filter(column="data", field="input_ooi", operator="eq", value=ooi.primary_key)]
+                    filters=[
+                        filters.Filter(column="data", field="input_ooi", operator="eq", value=mutation.primary_key),
+                        filters.Filter(column="organisation", operator="eq", value=mutation.client_id),
+                    ]
                 ),
             )
 
@@ -141,14 +142,23 @@ class BoefjeScheduler(Scheduler):
             # rescheduling tasks for an ooi that no longer exists (#5667).
             schedules, _, _ = self.ctx.datastores.schedule_store.get_schedules(
                 scheduler_id=self.scheduler_id,
+                organisation=mutation.client_id,
                 filters=filters.FilterRequest(
-                    filters=[filters.Filter(column="data", field="input_ooi", operator="eq", value=ooi.primary_key)]
+                    filters=[
+                        filters.Filter(column="data", field="input_ooi", operator="eq", value=mutation.primary_key)
+                    ]
                 ),
             )
             for schedule in schedules:
                 schedule.enabled = False
                 self.ctx.datastores.schedule_store.update_schedule(schedule)
 
+            return
+
+        # There should be an OOI in value
+        ooi = mutation.value
+        if ooi is None:
+            self.logger.debug("Mutation value is None, skipping", scheduler_id=self.scheduler_id)
             return
 
         # What available boefjes do we have for this ooi?

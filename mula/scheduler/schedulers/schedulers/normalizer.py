@@ -101,11 +101,7 @@ class NormalizerScheduler(Scheduler):
             # Cancel any pending tasks for this job as well, so they do not
             # pop later and error on the (possibly deleted) input object
             # (#5667).
-            pending_tasks = self.ctx.datastores.task_store.get_tasks_by_hash(task.hash)
-            for pending_task in pending_tasks or []:
-                if pending_task.status not in (models.TaskStatus.PENDING, models.TaskStatus.QUEUED):
-                    continue
-                self.ctx.datastores.task_store.cancel_tasks(pending_task.scheduler_id, [str(pending_task.id)])
+            self.ctx.datastores.task_store.cancel_tasks_by_hash(task.hash)
             return
 
         # Check if the raw data doesn't contain an error mime-type,

@@ -232,10 +232,6 @@ class ScheduleAPI:
         if schedule is not None:
             self.ctx.datastores.schedule_store.delete_schedule(schedule.id)
 
-        pending_tasks = self.ctx.datastores.task_store.get_tasks_by_hash(deschedule.hash)
-        for pending_task in pending_tasks or []:
-            if pending_task.status not in (models.TaskStatus.PENDING, models.TaskStatus.QUEUED):
-                continue
-            self.ctx.datastores.task_store.cancel_tasks(pending_task.scheduler_id, [str(pending_task.id)])
+        self.ctx.datastores.task_store.cancel_tasks_by_hash(deschedule.hash)
 
         return None
