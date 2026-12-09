@@ -4,6 +4,7 @@ from concurrent import futures
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
+import httpx
 from httpx import HTTPStatusError, ReadTimeout
 from opentelemetry import trace
 from pydantic import ValidationError
@@ -328,6 +329,23 @@ class BoefjeScheduler(Scheduler):
                         organisation_id=org,
                     )
                     failed_orgs.add(org)
+                except (httpx.HTTPError, ValidationError) as error:
+                    # get_objects() is generator based: errors that occur
+                    # during its iteration (connection errors, error responses
+                    # after retries, deserialization errors) are raised here.
+                    # They must not propagate: an uncaught exception in this
+                    # loop thread stops the thread permanently, after which no
+                    # schedules are rescheduled anymore until the scheduler is
+                    # restarted. Marking the organisation as failed makes this
+                    # run skip it, so nothing gets disabled based on a failing
+                    # fetch either.
+                    self.logger.error(
+                        "Could not fetch objects from octopoes for rescheduling: %s",
+                        error,
+                        scheduler_id=self.scheduler_id,
+                        organisation_id=org,
+                    )
+                    failed_orgs.add(org)
 
             for schedule in schedules:
                 try:
@@ -391,6 +409,15 @@ class BoefjeScheduler(Scheduler):
                     if boefje_task.input_ooi:
                         # OOI still exists?
                         ooi = oois[boefje_task.organization][boefje_task.input_ooi]
+                        if not ooi:
+                            # The batch fetch above is the source of this
+                            # information, but it can silently omit objects
+                            # (e.g. due to replication or visibility lag in
+                            # octopoes). Before disabling the schedule based on
+                            # a single negative observation, verify the OOI
+                            # really does not exist anymore with an individual
+                            # lookup.
+                            ooi = self.ctx.services.octopoes.get_object(boefje_task.organization, boefje_task.input_ooi)
                         if not ooi:
                             self.logger.info(
                                 "OOI does not exist anymore, skipping and disabling schedule",
