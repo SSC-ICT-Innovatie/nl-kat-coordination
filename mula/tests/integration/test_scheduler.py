@@ -288,6 +288,35 @@ class SchedulerTestCase(unittest.TestCase):
 
         self.assertEqual(1, len(schedules))
 
+    def test_post_push_schedule_disabled_is_reenabled(self):
+        """When a new task is pushed for a disabled schedule, the schedule
+        should be re-enabled, so it keeps being rescheduled."""
+        # Arrange
+        first_item = functions.create_task(
+            scheduler_id=self.scheduler.scheduler_id, organisation=self.organisation.id, priority=1
+        )
+
+        schedule = models.Schedule(
+            scheduler_id=self.scheduler.scheduler_id,
+            organisation=self.organisation.id,
+            # The mock priority queue creates the hash from the data's id
+            hash=first_item.data["id"],
+            data=first_item.data,
+            enabled=False,
+        )
+        schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)
+        self.assertFalse(schedule_db.enabled)
+
+        # Act
+        self.scheduler.push_item_to_queue(first_item)
+
+        # Assert: schedule should be re-enabled and linked to the task
+        reenabled_schedule_db = self.mock_ctx.datastores.schedule_store.get_schedule(schedule_db.id)
+        self.assertTrue(reenabled_schedule_db.enabled)
+
+        task_db = self.mock_ctx.datastores.task_store.get_task(str(first_item.id))
+        self.assertEqual(task_db.schedule_id, schedule_db.id)
+
     def test_post_push_schedule_is_not_none(self):
         """When a schedule is provided, it should be used to set the deadline"""
         # Arrange
