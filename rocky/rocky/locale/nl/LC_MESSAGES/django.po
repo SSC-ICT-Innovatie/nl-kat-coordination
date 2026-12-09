@@ -17,7 +17,7 @@ msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-11-25 19:00+0000\n"
-"PO-Revision-Date: 2026-11-18 16:51+0000\n"
+"PO-Revision-Date: 2026-12-08 10:51+0000\n"
 "Last-Translator: Wim Benes <fryskefirefox@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Dutch <https://hosted.weblate.org/projects/openkat/nl-kat-"
 "coordination/nl/>\n"
@@ -26,7 +26,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 #: account/admin.py
 msgid "Permissions"
@@ -2385,11 +2385,11 @@ msgstr ""
 
 #: onboarding/forms.py
 msgid "--- Select an organization ---"
-msgstr ""
+msgstr "--- Selecteer een organisatie ---"
 
 #: onboarding/forms.py
 msgid "Please select an organization to proceed."
-msgstr ""
+msgstr "Selecteer een organisatie om door te gaan."
 
 #: onboarding/forms.py
 msgid "explanation-organization-select"
@@ -2475,13 +2475,15 @@ msgstr "Begin hier"
 
 #: onboarding/templates/step_2a_organization_select.html
 msgid "Select an organization"
-msgstr ""
+msgstr "Selecteer een organisatie"
 
 #: onboarding/templates/step_2a_organization_select.html
 msgid ""
 "You are already a member of one or more organizations. Select an existing "
 "organization to continue the onboarding in."
 msgstr ""
+"U bent al lid van een of meer organisaties. Selecteer een bestaande "
+"organisatie om met onboarding in door te gaan."
 
 #: onboarding/templates/step_2a_organization_select.html
 #: onboarding/templates/step_2b_organization_update.html
@@ -2493,7 +2495,7 @@ msgstr "Doorgaan"
 
 #: onboarding/templates/step_2a_organization_select.html
 msgid "Or create a new organization"
-msgstr ""
+msgstr "Of maak een nieuwe organisatie aan"
 
 #: onboarding/templates/step_2a_organization_setup.html
 #: onboarding/templates/step_2b_organization_update.html
@@ -2517,7 +2519,7 @@ msgstr "Indienen"
 
 #: onboarding/templates/step_2a_organization_setup.html
 msgid "Or select an existing organization"
-msgstr ""
+msgstr "Of selecteer een bestaande organisatie"
 
 #: onboarding/templates/step_2b_organization_update.html
 msgid "Submit changes"
