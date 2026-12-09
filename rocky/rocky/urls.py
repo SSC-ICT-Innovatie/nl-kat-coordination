@@ -42,9 +42,11 @@ from rocky.views.scan_profile import ScanProfileDetailView
 from rocky.views.scans import ScanListView
 from rocky.views.task_detail import BoefjeTaskDetailView, DownloadTaskDetail, NormalizerTaskJSONView
 from rocky.views.tasks import (
+    AllBoefjeSchedulesListview,
     AllBoefjesTaskListView,
     AllNormalizersTaskListView,
     AllReportsTaskListView,
+    BoefjeSchedulesListview,
     BoefjesTaskListView,
     NormalizersTaskListView,
     ReportsTaskListView,
@@ -80,6 +82,7 @@ urlpatterns += i18n_patterns(
     path("privacy-statement/", PrivacyStatementView.as_view(), name="privacy_statement"),
     path("health/v1/", GlobalHealthChecks.as_view(), name="global_health_beautified"),
     path("tasks/", AllBoefjesTaskListView.as_view(), name="all_task_list"),
+    path("schedules/", AllBoefjeSchedulesListview.as_view(), name="all_schedules_list"),
     path("tasks/boefjes", AllBoefjesTaskListView.as_view(), name="all_boefjes_task_list"),
     path("tasks/normalizers", AllNormalizersTaskListView.as_view(), name="all_normalizers_task_list"),
     path("tasks/reports", AllReportsTaskListView.as_view(), name="all_reports_task_list"),
@@ -146,6 +149,7 @@ urlpatterns += i18n_patterns(
         "<organization_code>/tasks/normalizers/<task_id>", NormalizerTaskJSONView.as_view(), name="normalizer_task_view"
     ),
     path("<organization_code>/tasks/<task_id>/download/", DownloadTaskDetail.as_view(), name="download_task_meta"),
+    path("<organization_code>/schedules/", BoefjeSchedulesListview.as_view(), name="schedules_list"),
     path("<organization_code>/bytes/<boefje_meta_id>/raw", BytesRawView.as_view(), name="bytes_raw"),
     path("<organization_code>/kat-alogus/", include("katalogus.urls"), name="katalogus"),
     path("<organization_code>/reports/", include("reports.urls"), name="reports"),

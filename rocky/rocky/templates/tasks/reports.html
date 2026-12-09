@@ -17,14 +17,14 @@
                     <h2>{% translate "Reports" %}</h2>
                     <p>{% translate "There are no tasks for reports." %}</p>
                 </div>
-                {% include "tasks/partials/task_filter.html" %}
+                {% include "tasks/partials/filter.html" %}
 
             {% else %}
                 <div>
                     <h2>{% translate "Reports" %}</h2>
                     <p>{% translate "List of tasks for reports." %}</p>
                     <div class="horizontal-scroll sticky-column">
-                        {% include "tasks/partials/task_filter.html" %}
+                        {% include "tasks/partials/filter.html" %}
 
                         <table class="nowrap">
                             <caption class="visually-hidden">{% translate "Reports:" %}</caption>

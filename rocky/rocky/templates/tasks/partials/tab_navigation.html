@@ -24,6 +24,13 @@
                     <a href="{% url 'all_reports_task_list' %}">{% translate "Reports" %}</a>
                 {% endif %}
             </li>
+            <li {% if view == "schedules_list" %}aria-current="page"{% endif %}>
+                {% if organization %}
+                    <a href="{% url 'schedules_list' organization.code %}">{% translate "Boefje schedules" %}</a>
+                {% else %}
+                    <a href="{% url 'all_schedules_list' %}">{% translate "Boefje schedules" %}</a>
+                {% endif %}
+            </li>
         </ul>
     </nav>
 </div>

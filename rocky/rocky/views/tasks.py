@@ -7,7 +7,6 @@ from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from django.views.generic.list import ListView
 from httpx import HTTPError
-from tools.forms.scheduler import TaskFilterForm
 
 from rocky.paginator import RockyPaginator
 from rocky.scheduler import LazyTaskList, SchedulerError, scheduler_client
@@ -31,6 +30,7 @@ class TaskListView(SchedulerView, SchedulerListView, PageActionsView):
     paginator_class = RockyPaginator
     paginate_by = 150
     context_object_name = "task_list"
+    filter_form_name = "task"
 
     def get_queryset(self):
         return self.get_task_list()
@@ -44,7 +44,7 @@ class TaskListView(SchedulerView, SchedulerListView, PageActionsView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["task_filter_form"] = self.get_task_filter_form()
+        context["filter_form"] = self.get_filter_form(self.filter_form_name)
         context["active_filters_counter"] = self.count_active_task_filters()
         first_page = True
 
@@ -116,9 +116,11 @@ class NormalizersTaskListView(TaskListView):
 class ReportsTaskListView(TaskListView):
     template_name = "tasks/reports.html"
     task_type = "report"
+    filter_form_name = "report"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        context["filter_form"] = self.get_filter_form(self.filter_form_name)
         context["breadcrumbs"] = [
             {"url": reverse("task_list", kwargs={"organization_code": self.organization.code}), "text": _("Tasks")},
             {
@@ -134,18 +136,14 @@ class AllTaskListView(UnboundSchedulerView, SchedulerListView, PageActionsView):
     paginate_by = 150
     context_object_name = "task_list"
     client = scheduler_client(None)
-    task_filter_form = TaskFilterForm
+    filter_form_name = "task"
 
     def get_organizations_filter(self) -> dict[str, dict[str, list[dict[str, str | list[str]]]]]:
         if self.request.user.has_perm("tools.can_access_all_organizations"):
             # We don't need to add a filter if the user can access all organizations
             return {}
 
-        return {
-            "filters": {
-                "filters": [{"column": "organisation", "operator": "in", "value": self.get_user_organizations()}]
-            }
-        }
+        return {"filters": {"filters": [self.get_organization_specific_filter()]}}
 
     def get_queryset(self):
         form_data = self.get_task_filters()
@@ -164,7 +162,7 @@ class AllTaskListView(UnboundSchedulerView, SchedulerListView, PageActionsView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["task_filter_form"] = self.get_task_filter_form()
+        context["filter_form"] = self.get_filter_form(self.filter_form_name)
         context["active_filters_counter"] = self.count_active_task_filters()
         first_page = True
 
@@ -180,7 +178,7 @@ class AllTaskListView(UnboundSchedulerView, SchedulerListView, PageActionsView):
                 if not self.request.user.has_perm("tools.can_access_all_organizations")
                 else None
             )
-            context["stats"] = self.client.get_combined_schedulers_stats(self.get_task_type(), task_organizations)
+            context["stats"] = self.client.get_combined_schedulers_stats(self.task_type, task_organizations)
         context["breadcrumbs"] = [{"url": reverse("all_task_list", kwargs={}), "text": _("All Tasks")}]
         return context
 
@@ -198,3 +196,49 @@ class AllNormalizersTaskListView(AllTaskListView):
 class AllReportsTaskListView(AllTaskListView):
     template_name = "tasks/reports.html"
     task_type = "report"
+    filter_form_name = "report"
+
+
+class AllBoefjeSchedulesListview(UnboundSchedulerView, ListView):
+    paginator_class = RockyPaginator
+    paginate_by = 150
+    context_object_name = "schedules_list"
+    template_name = "tasks/schedules.html"
+    task_type = "boefje"
+    filter_form_name = "schedules"
+
+    def get_queryset(self):
+        return self.get_schedules_list()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["filter_form"] = self.get_filter_form(self.filter_form_name)
+        context["active_filters_counter"] = self.count_active_task_filters()
+        context["breadcrumbs"] = [{"url": reverse("all_schedules_list"), "text": _("Schedules")}]
+
+        return context
+
+
+class BoefjeSchedulesListview(SchedulerView, ListView):
+    paginator_class = RockyPaginator
+    paginate_by = 150
+    context_object_name = "schedules_list"
+    template_name = "tasks/schedules.html"
+    task_type = "boefje"
+    filter_form_name = "schedules"
+
+    def get_queryset(self):
+        return self.get_schedules_list()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["filter_form"] = self.get_filter_form(self.filter_form_name)
+        context["active_filters_counter"] = self.count_active_task_filters()
+        context["breadcrumbs"] = [
+            {
+                "url": reverse("schedules_list", kwargs={"organization_code": self.organization.code}),
+                "text": _("Schedules"),
+            }
+        ]
+
+        return context

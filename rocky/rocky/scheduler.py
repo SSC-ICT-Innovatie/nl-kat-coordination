@@ -232,18 +232,20 @@ class PaginatedSchedulesResponse(BaseModel):
     results: list[ScheduleResponse]
 
 
-class LazyTaskList:
+class LazyList:
     HARD_LIMIT = 500
+    FETCHMETHOD = "list_tasks"
 
     def __init__(self, scheduler_client: SchedulerClient, **kwargs: Any):
         self.scheduler_client = scheduler_client
         self.kwargs = kwargs
         self._count: int | None = None
+        self.method = getattr(self.scheduler_client, self.FETCHMETHOD)
 
     @cached_property
     def count(self) -> int:
         if self._count is None:
-            self._count = self.scheduler_client.list_tasks(limit=0, **self.kwargs).count
+            self._count = self.method(limit=0, **self.kwargs).count
         return self._count
 
     def __len__(self):
@@ -252,20 +254,28 @@ class LazyTaskList:
     def __getitem__(self, key: slice | int) -> list[Task]:
         if isinstance(key, slice):
             offset = key.start or 0
-            limit = min(LazyTaskList.HARD_LIMIT, key.stop - offset or key.stop or LazyTaskList.HARD_LIMIT)
+            limit = min(self.HARD_LIMIT, key.stop - offset or key.stop or self.HARD_LIMIT)
 
         elif isinstance(key, int):
             offset = key
             limit = 1
         else:
-            raise TypeError("Invalid slice argument type.")
+            raise TypeError("Invalid slice argument type for paginated list.")
 
         logger.debug("Getting max %s lazy items at offset %s with filter %s", limit, offset, self.kwargs)
-        res = self.scheduler_client.list_tasks(limit=limit, offset=offset, **self.kwargs)
+        res = self.method(limit=limit, offset=offset, **self.kwargs)
 
         self._count = res.count
 
         return res.results
+
+
+class LazyTaskList(LazyList):
+    FETCHMETHOD = "list_tasks"
+
+
+class LazyScheduleList(LazyList):
+    FETCHMETHOD = "post_schedule_search"
 
 
 class SchedulerError(Exception):
@@ -333,10 +343,17 @@ class SchedulerClient:
         except ConnectError:
             raise SchedulerConnectError()
 
-    def post_schedule_search(self, filters: dict[str, list[dict[str, Any]]]) -> PaginatedSchedulesResponse:
+    def post_schedule_search(
+        self, filters: dict[str, list[dict[str, Any]]] | None = None, **kwargs
+    ) -> PaginatedSchedulesResponse:
         try:
-            filters["filters"].append({"column": "organisation", "operator": "eq", "value": self.organization_code})
-            res = self._client.post("/schedules/search", json=filters)
+            kwargs = {k: v for k, v in kwargs.items() if v is not None}  # filter Nones from kwargs
+            kwargs["allow_partial_count"] = True
+            if not filters:
+                filters = {"filters": []}
+            if self.organization_code:
+                filters["filters"].append({"column": "organisation", "operator": "eq", "value": self.organization_code})
+            res = self._client.post("/schedules/search", json=filters, params=kwargs)
             res.raise_for_status()
             return PaginatedSchedulesResponse.model_validate_json(res.content)
         except ConnectError:

@@ -6,7 +6,7 @@
         <p>{% translate "There are no tasks for" %} {{ plugin.name }}.</p>
     {% else %}
         <p>{% translate "List of tasks for" %} {{ plugin.name }}:</p>
-        {% include "tasks/partials/task_filter.html" %}
+        {% include "tasks/partials/filter.html" %}
 
         <table rf-selector="table-scan-history">
             <thead>

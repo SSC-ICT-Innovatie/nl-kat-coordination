@@ -17,7 +17,7 @@
                     <h2>{% translate "Normalizers" %}</h2>
                     <p>{% translate "There are no tasks for normalizers." %}</p>
                 </div>
-                {% include "tasks/partials/task_filter.html" %}
+                {% include "tasks/partials/filter.html" %}
 
             {% else %}
                 <div>
@@ -25,7 +25,7 @@
                     <p>{% translate "List of tasks for normalizers." %}</p>
                 </div>
                 <div class="horizontal-scroll sticky-column">
-                    {% include "tasks/partials/task_filter.html" %}
+                    {% include "tasks/partials/filter.html" %}
 
                     <table rf-selector="table-scan-history" class="nowrap">
                         <thead>

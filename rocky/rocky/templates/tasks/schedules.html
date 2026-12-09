@@ -1,0 +1,96 @@
+{% extends "layouts/base.html" %}
+
+{% load i18n %}
+{% load static %}
+{% load ooi_extra %}
+
+{% block content %}
+    {% include "header.html" %}
+
+    <main id="main-content">
+        <section>
+            {% include "tasks/partials/tasks_overview_header.html" %}
+            {% include "tasks/partials/tab_navigation.html" with view="schedules_list" %}
+
+            {% if not schedules_list %}
+                <div>
+                    <h2>{% translate "Boefje schedules" %}</h2>
+                    <p>{% translate "There are no schedules for boefjes." %}</p>
+                </div>
+                {% include "tasks/partials/filter.html" %}
+
+            {% else %}
+                <div>
+                    <h2>{% translate "Boefjes" %}</h2>
+                    <p>{% translate "List of schedules for boefjes." %}</p>
+                </div>
+                <div class="horizontal-scroll sticky-column">
+                    {% include "tasks/partials/filter.html" %}
+
+                    <table rf-selector="table-schedules" class="nowrap">
+                        <thead>
+                            <tr>
+                                {% if not organization.code %}
+                                    <th scope="col">{% translate "Organization Code" %}</th>
+                                {% endif %}
+                                <th scope="col">{% translate "Boefje" %}</th>
+                                <th scope="col">{% translate "Input Object" %}</th>
+                                <th scope="col">{% translate "Status" %}</th>
+                                <th scope="col">{% translate "Deadline for next run" %}</th>
+                                <th scope="col" class="visually-hidden actions">{% translate "Details" %}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for schedule in schedules_list %}
+                                <tr data-schedule-id="{{ schedule.data.id }}"
+                                    data-schedule-type="boefje"
+                                    {% if not organization %}data-organization-code="{{ schedule.data.organization }}"{% endif %}>
+                                    {% if not organization.code %}
+                                        <td>
+                                            <a href="{% url "organization_crisis_room_landing" schedule.data.organization %}">{{ schedule.data.organization }}</a>
+                                        </td>
+                                    {% endif %}
+                                    <td>
+                                        <a href="{{ request.path }}?plugin_id={{ schedule.data.boefje.id }}"
+                                           title="{% translate "Filter on this plugin" %}"><i class="icon filter"></i></a>
+                                        <a href="{{ request.path }}{% querystring plugin_id=schedule.data.boefje.id %}"
+                                           title="{% translate "Add filter on this plugin" %}"><i class="icon filteradd"></i></a>
+                                        <a href="{% url "boefje_detail" schedule.data.organization schedule.data.boefje.id %}">{{ schedule.data.boefje.name }}</a>
+                                    </td>
+                                    <td>
+                                        <a href="{% url "ooi_detail" organization_code=schedule.data.organization %}?ooi_id={{ schedule.data.input_ooi }}">{{ schedule.data.input_ooi }}</a>
+                                        <a href="{{ request.path }}?ooi_id={{ schedule.data.input_ooi }}"
+                                           title="{% translate "Filter on this ooi" %}"><i class="icon filter"></i></a>
+                                        <a href="{{ request.path }}{% querystring ooi_id=schedule.data.input_ooi %}"
+                                           title="{% translate "Add filter on this ooi" %}"><i class="icon filteradd"></i></a>
+                                    </td>
+                                    <td>{{ schedule.enabled }}</td>
+                                    <td>{{ schedule.deadline_at }}</td>
+                                    <td class="actions sticky-cell">
+                                        <button type="button"
+                                                class="expando-button boefjes-schedule-list-table-row"
+                                                data-icon-open-class="icon ti-chevron-down"
+                                                data-icon-close-class="icon ti-chevron-up"
+                                                data-close-label="{% translate "Close details" %}">
+                                            {% translate "Open details" %}
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr class="expando-row">
+                                    <td colspan="{% if not organization.code %}7{% else %}6{% endif %}"></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% include "partials/list_paginator.html" %}
+
+            {% endif %}
+        </section>
+    </main>
+{% endblock content %}
+{% block html_at_end_body %}
+    {{ block.super }}
+    <script src="{% static "js/scheduleDetails.js" %}" nonce="{{ request.csp_nonce }}"></script>
+    <script src="{% static "js/tabs.js" %}" nonce="{{ request.csp_nonce }}"></script>
+{% endblock html_at_end_body %}
