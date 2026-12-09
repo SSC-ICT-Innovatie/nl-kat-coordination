@@ -14,7 +14,13 @@ from reports.forms import (
     ReportScheduleStartDateChoiceForm,
     ReportScheduleStartDateForm,
 )
-from tools.forms.scheduler import OrganizationTaskFilterForm, SchedulesFilterForm, TaskFilterForm
+from tools.forms.scheduler import (
+    FilterForm,
+    OrganizationTaskFilterForm,
+    ReportsFilterForm,
+    SchedulesFilterForm,
+    TaskFilterForm,
+)
 
 from octopoes.models import OOI
 from octopoes.models.ooi.reports import ReportRecipe
@@ -40,15 +46,13 @@ from rocky.views.mixins import OctopoesView
 logger = structlog.get_logger(__name__)
 
 
-def get_date_time(date: str | None) -> datetime | None:
-    if date:
-        return datetime.strptime(date, "%Y-%m-%d")
-    return None
-
-
 class UnboundSchedulerView(UnboundOrganizationView):
     task_type: str
-    filter_forms = {"task": TaskFilterForm, "schedules": SchedulesFilterForm, "report": TaskFilterForm}
+    filter_forms: dict[str, FilterForm] = {
+        "task": TaskFilterForm,
+        "schedules": SchedulesFilterForm,
+        "report": ReportsFilterForm,
+    }
     _filter_form_instances = {"task": None, "schedules": None, "report": None}
 
     report_schedule_form_start_date_choice = ReportScheduleStartDateChoiceForm  # today or different date
@@ -62,9 +66,6 @@ class UnboundSchedulerView(UnboundOrganizationView):
         super().setup(request, *args, **kwargs)
         self.scheduler_client = scheduler_client(None)
         self.scheduler_id = self.task_type
-
-    def get_task_type(self):
-        return self.task_type
 
     def get_plugin_specific_tasks_for_normalizers(self, plugin_id) -> list[dict[str, str]]:
         if plugin_id:
@@ -113,6 +114,7 @@ class UnboundSchedulerView(UnboundOrganizationView):
         return {k: v for k, v in form.cleaned_data.items() if v}
 
     def _build_task_filters(self, formdata: dict[str, Any], filters: dict[str, Any]) -> dict[str, Any]:
+        filters["filters"]["and"].append({"column": "scheduler_id", "operator": "eq", "value": self.scheduler_id})
         plugin_id = formdata.get("plugin_id", self.plugin.id if hasattr(self, "plugin") else None)
         if plugin_id:
             if formdata.get("plugin_id", False):
@@ -155,7 +157,7 @@ class UnboundSchedulerView(UnboundOrganizationView):
         filters = self._init_filters(formdata)
         filters = self._build_task_filters(formdata, filters)
 
-        return {"scheduler_id": self.scheduler_id, "filters": filters, **formdata}
+        return {"filters": filters, **formdata}
 
     def _build_schedules_filters(self, formdata: dict[str, Any], filters: dict[str, Any]) -> dict[str, Any]:
         filters["filters"]["and"].append({"column": "scheduler_id", "operator": "eq", "value": self.scheduler_id})
@@ -208,7 +210,7 @@ class UnboundSchedulerView(UnboundOrganizationView):
             return {"column": "organisation", "operator": "in", "value": organizations}
         return {}
 
-    def get_filter_form(self, filtername: str = "task") -> TaskFilterForm | SchedulesFilterForm:
+    def get_filter_form(self, filtername: str = "task") -> FilterForm:
         form_instance = self._filter_form_instances[filtername]
         if not form_instance:
             form_instance = self.filter_forms[filtername](self.request.GET, organizations=self.get_user_organizations())

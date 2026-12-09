@@ -178,7 +178,7 @@ class AllTaskListView(UnboundSchedulerView, SchedulerListView, PageActionsView):
                 if not self.request.user.has_perm("tools.can_access_all_organizations")
                 else None
             )
-            context["stats"] = self.client.get_combined_schedulers_stats(self.get_task_type(), task_organizations)
+            context["stats"] = self.client.get_combined_schedulers_stats(self.task_type, task_organizations)
         context["breadcrumbs"] = [{"url": reverse("all_task_list", kwargs={}), "text": _("All Tasks")}]
         return context
 
@@ -196,6 +196,7 @@ class AllNormalizersTaskListView(AllTaskListView):
 class AllReportsTaskListView(AllTaskListView):
     template_name = "tasks/reports.html"
     task_type = "report"
+    filter_form_name = "report"
 
 
 class AllBoefjeSchedulesListview(UnboundSchedulerView, ListView):

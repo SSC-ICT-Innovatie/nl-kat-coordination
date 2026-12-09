@@ -6,7 +6,11 @@ from django.utils.translation import gettext_lazy as _
 from tools.forms.base import DateInput
 
 
-class TaskFilterForm(forms.Form):
+class FilterForm(forms.Form):
+    pass
+
+
+class TaskFilterForm(FilterForm):
     min_created_at = forms.DateField(label=_("From"), widget=DateInput(format="%Y-%m-%d"), required=False)
     max_created_at = forms.DateField(label=_("To"), widget=DateInput(format="%Y-%m-%d"), required=False)
     status = forms.ChoiceField(
@@ -91,7 +95,75 @@ class OOIDetailTaskFilterForm(OrganizationTaskFilterForm):
     ooi_search = None
 
 
-class SchedulesFilterForm(forms.Form):
+class ReportsFilterForm(FilterForm):
+    min_created_at = forms.DateField(label=_("From"), widget=DateInput(format="%Y-%m-%d"), required=False)
+    max_created_at = forms.DateField(label=_("To"), widget=DateInput(format="%Y-%m-%d"), required=False)
+    status = forms.ChoiceField(
+        choices=(
+            ("", _("All")),
+            ("cancelled", _("Cancelled")),
+            ("completed", _("Completed")),
+            ("dispatched", _("Dispatched")),
+            ("failed", _("Failed")),
+            ("pending", _("Pending")),
+            ("queued", _("Queued")),
+            ("running", _("Running")),
+            ("timeout", _("Timeout")),
+        ),
+        required=False,
+    )
+    ooi_search = forms.CharField(
+        label=_("Search (in OOI)"),
+        widget=forms.TextInput(attrs={"placeholder": _("Search by object name")}),
+        required=False,
+    )
+    ooi_id = forms.CharField(
+        label=_("Input OOI"), widget=forms.TextInput(attrs={"placeholder": _("Select specific object")}), required=False
+    )
+    report_type = forms.CharField(
+        label=_("Report Type"),
+        widget=forms.TextInput(attrs={"placeholder": _("Search by report type")}),
+        required=False,
+    )
+    recipe_id = forms.CharField(
+        label=_("Recipe id"), widget=forms.TextInput(attrs={"placeholder": _("Search by recipe ID")}), required=False
+    )
+
+    organizations = forms.MultipleChoiceField(choices=(), required=False)
+
+    def __init__(self, *args, organizations=None, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        if organizations is not None:
+            choices = [("", _("All"))]
+            choices.extend([(org, org) for org in organizations])
+            self.fields["organizations"].choices = choices
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        min_created_at = cleaned_data.get("min_created_at")
+        max_created_at = cleaned_data.get("max_created_at")
+
+        date_message = _("The selected date (%s) is in the future. Please select a different date.")
+
+        now = datetime.now(tz=UTC)
+
+        if min_created_at is not None and min_created_at > now.date():
+            self.add_error("min_created_at", date_message % _("'from'"))
+
+        if max_created_at is not None and max_created_at > now.date():
+            self.add_error("max_created_at", date_message % _("'to'"))
+
+        # swap dates around if user swapped them by accident.
+        if min_created_at is not None and max_created_at is not None and min_created_at > max_created_at:
+            cleaned_data["max_created_at"] = min_created_at
+            cleaned_data["min_created_at"] = max_created_at
+
+        return cleaned_data
+
+
+class SchedulesFilterForm(FilterForm):
     min_created_at = forms.DateField(label=_("From"), widget=DateInput(format="%Y-%m-%d"), required=False)
     max_created_at = forms.DateField(label=_("To"), widget=DateInput(format="%Y-%m-%d"), required=False)
     status = forms.ChoiceField(
