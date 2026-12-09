@@ -6,7 +6,7 @@
     {% if not task_list %}
         <p>{% translate "There have been no tasks." %}</p>
     {% else %}
-        {% include "tasks/partials/task_filter.html" with clear_filter_url=this_url %}
+        {% include "tasks/partials/filter.html" with clear_filter_url=this_url %}
 
         <table rf-selector="table-scan-history">
             <thead>

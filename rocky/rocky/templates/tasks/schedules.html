@@ -9,12 +9,15 @@
 
     <main id="main-content">
         <section>
+            {% include "tasks/partials/tasks_overview_header.html" %}
+            {% include "tasks/partials/tab_navigation.html" with view="schedules_list" %}
+
             {% if not schedules_list %}
                 <div>
                     <h2>{% translate "Boefje schedules" %}</h2>
                     <p>{% translate "There are no schedules for boefjes." %}</p>
                 </div>
-                {% include "tasks/partials/task_filter.html" %}
+                {% include "tasks/partials/filter.html" %}
 
             {% else %}
                 <div>
@@ -22,7 +25,7 @@
                     <p>{% translate "List of schedules for boefjes." %}</p>
                 </div>
                 <div class="horizontal-scroll sticky-column">
-                    {% include "tasks/partials/task_filter.html" %}
+                    {% include "tasks/partials/filter.html" %}
 
                     <table rf-selector="table-schedules" class="nowrap">
                         <thead>

@@ -14,7 +14,7 @@ from reports.forms import (
     ReportScheduleStartDateChoiceForm,
     ReportScheduleStartDateForm,
 )
-from tools.forms.scheduler import OrganizationTaskFilterForm, TaskFilterForm
+from tools.forms.scheduler import OrganizationTaskFilterForm, SchedulesFilterForm, TaskFilterForm
 
 from octopoes.models import OOI
 from octopoes.models.ooi.reports import ReportRecipe
@@ -48,10 +48,8 @@ def get_date_time(date: str | None) -> datetime | None:
 
 class UnboundSchedulerView(UnboundOrganizationView):
     task_type: str
-    task_filter_form = TaskFilterForm
-    schedules_filter_form = TaskFilterForm
-    _task_form_instance = None
-    _schedules_form_instance = None
+    filter_forms = {"task": TaskFilterForm, "schedules": SchedulesFilterForm, "report": TaskFilterForm}
+    _filter_form_instances = {"task": None, "schedules": None, "report": None}
 
     report_schedule_form_start_date_choice = ReportScheduleStartDateChoiceForm  # today or different date
     report_schedule_form_start_date_time_recurrence = ReportScheduleStartDateForm  # date, time and recurrence
@@ -104,8 +102,13 @@ class UnboundSchedulerView(UnboundOrganizationView):
                 return {"column": "data", "field": "input_ooi", "operator": "==", "value": ooi_id}
         return {}
 
-    def get_task_filter_form_data(self) -> dict[str, Any]:
-        form = self.get_task_filter_form()
+    def get_specific_schedules_by_id(self, task_id) -> dict[str, str]:
+        if task_id:
+            return {"column": "id", "operator": "==", "value": task_id}
+        return {}
+
+    def get_filter_form_data(self, filtername: str = "task") -> dict[str, Any]:
+        form = self.get_filter_form(filtername)
         form.is_valid()
         return {k: v for k, v in form.cleaned_data.items() if v}
 
@@ -141,23 +144,18 @@ class UnboundSchedulerView(UnboundOrganizationView):
 
         organizations = formdata.get("organizations")
         if organizations and organizations != [""]:
-            filters = {"filters": {"and": [self.get_organization_specific_tasks(organizations)]}}
+            filters = {"filters": {"and": [self.get_organization_specific_filter(organizations)]}}
             del formdata["organizations"]
 
         return filters
 
     def get_task_filters(self) -> dict[str, Any]:
-        formdata = self.get_task_filter_form_data()
+        formdata = self.get_filter_form_data("task")
 
         filters = self._init_filters(formdata)
         filters = self._build_task_filters(formdata, filters)
 
         return {"scheduler_id": self.scheduler_id, "filters": filters, **formdata}
-
-    def get_schedules_filter_form_data(self) -> dict[str, Any]:
-        form = self.get_task_filter_form()
-        form.is_valid()
-        return {k: v for k, v in form.cleaned_data.items() if v}
 
     def _build_schedules_filters(self, formdata: dict[str, Any], filters: dict[str, Any]) -> dict[str, Any]:
         filters["filters"]["and"].append({"column": "scheduler_id", "operator": "eq", "value": self.scheduler_id})
@@ -179,15 +177,15 @@ class UnboundSchedulerView(UnboundOrganizationView):
             del formdata["ooi_search"]
             filters["filters"]["and"].append(self.get_ooi_search_specific_tasks(ooi_search))
 
-        task_id = formdata.get("task_id")
-        if task_id:
-            del formdata["task_id"]
-            filters["filters"]["and"].append(self.get_specific_tasks_by_id(task_id))
+        schedule_id = formdata.get("schedule_id")
+        if schedule_id:
+            del formdata["schedule_id"]
+            filters["filters"]["and"].append(self.get_specific_schedules_by_id(schedule_id))
 
         return filters
 
     def get_schedules_filters(self) -> dict[str, Any]:
-        formdata = self.get_schedules_filter_form_data()
+        formdata = self.get_filter_form_data("schedules")
 
         filters = self._init_filters(formdata)
         filters = self._build_schedules_filters(formdata, filters)
@@ -197,7 +195,7 @@ class UnboundSchedulerView(UnboundOrganizationView):
     def count_active_task_filters(self, subtract=None):
         if not subtract:
             subtract = ("observed_at",)
-        form_data = self.get_task_filter_form_data()
+        form_data = self.get_filter_form_data("task")
 
         count = len(form_data)
         for task_filter in form_data:
@@ -205,24 +203,16 @@ class UnboundSchedulerView(UnboundOrganizationView):
                 count -= 1
         return count
 
-    def get_organization_specific_tasks(self, organizations: list[str] | None = None) -> dict[str, str | list[str]]:
+    def get_organization_specific_filter(self, organizations: list[str] | None = None) -> dict[str, str | list[str]]:
         if organizations:
             return {"column": "organisation", "operator": "in", "value": organizations}
         return {}
 
-    def get_task_filter_form(self) -> TaskFilterForm:
-        if not self._task_form_instance:
-            self._task_form_instance = self.task_filter_form(
-                self.request.GET, organizations=self.get_user_organizations()
-            )
-        return self._task_form_instance
-
-    def get_schedules_filter_form(self) -> TaskFilterForm:
-        if not self._schedules_form_instance:
-            self._schedules_form_instance = self.schedules_filter_form(
-                self.request.GET, organizations=self.get_user_organizations()
-            )
-        return self._schedules_form_instance
+    def get_filter_form(self, filtername: str = "task") -> TaskFilterForm | SchedulesFilterForm:
+        form_instance = self._filter_form_instances[filtername]
+        if not form_instance:
+            form_instance = self.filter_forms[filtername](self.request.GET, organizations=self.get_user_organizations())
+        return form_instance
 
     def get_task_list(self) -> LazyTaskList | list[Any]:
         try:
@@ -389,13 +379,8 @@ class SchedulerView(UnboundSchedulerView, OctopoesView):
         super().setup(request, *args, **kwargs)
         self.scheduler_client.organization_code = self.organization.code
 
-    def get_task_filter_form(self) -> TaskFilterForm:
-        if not self._task_form_instance:
-            self._task_form_instance = self.task_filter_form(self.request.GET)
-        return self._task_form_instance
-
     def _init_filters(self, formdata: dict[str, Any]) -> dict[str, Any]:
-        return {"filters": {"and": [self.get_organization_specific_tasks()]}}
+        return {"filters": {"and": [self.get_organization_specific_filter()]}}
 
     def create_report_schedule(self, report_recipe: ReportRecipe, deadline_at: datetime) -> ScheduleResponse | None:
         try:
@@ -444,7 +429,7 @@ class SchedulerView(UnboundSchedulerView, OctopoesView):
             messages.error(self.request, error.message)
         return stats
 
-    def get_organization_specific_tasks(self, organizations: list[str] | None = None) -> dict[str, str | list[str]]:
+    def get_organization_specific_filter(self, organizations: list[str] | None = None) -> dict[str, str | list[str]]:
         if organizations:
             raise ValueError("Bound SchedulerView does not support organization argument, use UnboundSchedulerView")
         return {"column": "organisation", "operator": "==", "value": self.organization.code}
