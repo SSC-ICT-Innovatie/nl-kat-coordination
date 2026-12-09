@@ -251,7 +251,7 @@ class TestOrganizationViewSet(ViewSetTest):
         def mock_services(self, mocker):
             mocker.patch("katalogus.client.KATalogusClient.health")
             mocker.patch("katalogus.client.KATalogusClient.delete_organization", side_effect=HTTPError("Test error"))
-            mocker.patch("rocky.signals.OctopoesAPIConnector")
+            return mocker.patch("rocky.signals.OctopoesAPIConnector")
 
         def test_it_returns_error(self, json):
             expected = {
@@ -259,6 +259,14 @@ class TestOrganizationViewSet(ViewSetTest):
                 "errors": [{"code": "error", "detail": "Failed deleting organization in the Katalogus", "attr": None}],
             }
             assert json == expected
+
+        def test_it_does_not_recreate_octopoes_node(self, response, mock_services):
+            # The node's data is gone once it is deleted, so it is not created again; a retry continues past it.
+            mock_services.return_value.delete_node.assert_called_once()
+            mock_services.return_value.create_node.assert_not_called()
+
+        def test_it_keeps_organization(self, response, organization):
+            assert Organization.objects.filter(id=organization.id).exists()
 
     class TestDestroyOctopoesError(UsesDeleteMethod, UsesDetailEndpoint, Returns500):
         @pytest.fixture(autouse=True)

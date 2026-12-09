@@ -189,7 +189,7 @@ def delete_organization_services(organization: Organization) -> None:
     organization itself, see organization_pre_delete.
 
     A service that no longer has the organization counts as deleted, so a delete that failed halfway can be retried.
-    If the KAT-alogus delete fails, the Octopoes node is created again."""
+    If the KAT-alogus delete fails, the Octopoes node stays deleted: its data is gone anyway, and a retry continues."""
     katalogus_client = _get_healthy_katalogus()
     octopoes_client = _get_healthy_octopoes(organization.code)
 
@@ -209,11 +209,6 @@ def delete_organization_services(organization: Organization) -> None:
         if is_not_found(e):
             logger.info("KAT-alogus organization already deleted, continuing", organization_code=organization.code)
         else:
-            try:
-                octopoes_client.create_node()
-            except Exception as second_exception:
-                raise OctopoesException("Failed creating organization in Octopoes") from second_exception
-
             raise KATalogusException("Failed deleting organization in the Katalogus") from e
 
 
