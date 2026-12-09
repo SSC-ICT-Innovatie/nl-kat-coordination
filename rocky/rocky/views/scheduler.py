@@ -48,7 +48,7 @@ logger = structlog.get_logger(__name__)
 
 class UnboundSchedulerView(UnboundOrganizationView):
     task_type: str
-    filter_forms: dict[str, FilterForm] = {
+    filter_forms: dict[str, type[FilterForm]] = {
         "task": TaskFilterForm,
         "schedules": SchedulesFilterForm,
         "report": ReportsFilterForm,
