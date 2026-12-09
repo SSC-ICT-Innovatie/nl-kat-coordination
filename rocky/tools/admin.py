@@ -8,7 +8,8 @@ from django.db.models import JSONField
 from django.forms import widgets
 from django.http import HttpRequest, HttpResponseRedirect
 
-from rocky.exceptions import RockyError
+from rocky.exceptions import RockyError, ServiceException
+from rocky.signals import delete_organization_services
 from tools.models import Indemnification, OOIInformation, Organization, OrganizationMember, OrganizationTag
 
 
@@ -45,6 +46,15 @@ class OOIInformationAdmin(admin.ModelAdmin):
         return self.readonly_fields
 
 
+def _error_message(error: RockyError) -> str:
+    # The exceptions for a service that is down or unhealthy carry no message, only the service name
+    if str(error):
+        return str(error)
+    if isinstance(error, ServiceException):
+        return f"{error.service_name} is not available"
+    return error.__class__.__name__
+
+
 class OrganizationAdmin(admin.ModelAdmin):
     list_display = ["name", "code", "display_tags"]
 
@@ -58,6 +68,31 @@ class OrganizationAdmin(admin.ModelAdmin):
         except RockyError as e:
             self.message_user(request, str(e), level=messages.ERROR)
             return HttpResponseRedirect(request.get_full_path())
+
+    def delete_view(self, request, *args, **kwargs):
+        try:
+            return super().delete_view(request, *args, **kwargs)
+        except RockyError as e:
+            self.message_user(request, _error_message(e), level=messages.ERROR)
+            return HttpResponseRedirect(request.get_full_path())
+
+    def changelist_view(self, request, *args, **kwargs):
+        # The "Delete selected organizations" action runs from the changelist.
+        try:
+            return super().changelist_view(request, *args, **kwargs)
+        except RockyError as e:
+            self.message_user(request, _error_message(e), level=messages.ERROR)
+            return HttpResponseRedirect(request.get_full_path())
+
+    def delete_model(self, request, obj):
+        # Delete the organization in Octopoes and the KAT-alogus first: deleting it here is refused until both confirm
+        # that it is gone there (organization_pre_delete, #5663).
+        delete_organization_services(obj)
+        super().delete_model(request, obj)
+
+    def delete_queryset(self, request, queryset):
+        for organization in queryset:
+            self.delete_model(request, organization)
 
     def get_readonly_fields(self, request, obj=None):
         # Obj is None when adding an organization and in that case we don't make
