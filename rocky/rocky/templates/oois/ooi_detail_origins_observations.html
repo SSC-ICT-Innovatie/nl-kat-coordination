@@ -59,9 +59,11 @@
                                 {% endif %}
                             </td>
                             <td>
-                                {% url 'task_list' organization_code=organization.code as taskurl %}
-                                {% include "partials/single_action_form.html" with btn_text=_("Reschedule") btn_class="ghost" btn_icon="icon ti-refresh" action="reschedule_task" key="task_id" url=taskurl value=observation.normalizer.raw_data.boefje_meta.id %}
+                                {% if observation.boefje.id and observation.normalizer.raw_data.boefje_meta.id %}
+                                    {% url 'task_list' organization_code=organization.code as taskurl %}
+                                    {% include "partials/single_action_form.html" with btn_text=_("Reschedule") btn_class="ghost" btn_icon="icon ti-refresh" action="reschedule_task" key="task_id" url=taskurl value=observation.normalizer.raw_data.boefje_meta.id %}
 
+                                {% endif %}
                             </td>
                             <td class="actions sticky-cell">
                                 <button type="button"
@@ -74,7 +76,7 @@
                             </td>
                         </tr>
                         <tr class="expando-row">
-                            <td colspan="6">
+                            <td colspan="7">
                                 <section>
                                     <p class="explanation">{% translate "Loading..." %}</p>
                                     <div id="yielded-objects-{{ observation.normalizer.raw_data.boefje_meta.id }}">
@@ -92,9 +94,11 @@
                                            href="{% url 'bytes_raw' organization_code=organization.code boefje_meta_id=observation.normalizer.raw_data.boefje_meta.id %}"><span class="icon ti-download"></span>{% translate "Download meta and raw data" %}</a>
                                         <a class="button ghost"
                                            href="{% url 'boefjes_task_list' organization_code=organization.code %}?task_id={{ observation.normalizer.raw_data.boefje_meta.id }}"><span class="icon search"></span>{% translate "Origin boefje task" %}</a>
-                                        {% url 'task_list' organization_code=organization.code as taskurl %}
-                                        {% include "partials/single_action_form.html" with btn_text=_("Reschedule") btn_class="ghost" btn_icon="icon ti-refresh" action="reschedule_task" key="task_id" url=taskurl value=observation.normalizer.raw_data.boefje_meta.id %}
+                                        {% if observation.boefje.id and observation.normalizer.raw_data.boefje_meta.id %}
+                                            {% url 'task_list' organization_code=organization.code as taskurl %}
+                                            {% include "partials/single_action_form.html" with btn_text=_("Reschedule") btn_class="ghost" btn_icon="icon ti-refresh" action="reschedule_task" key="task_id" url=taskurl value=observation.normalizer.raw_data.boefje_meta.id %}
 
+                                        {% endif %}
                                         <a class="button ghost"
                                            href="{% url 'normalizers_task_list' organization_code=organization.code %}?ooi_id={{ observation.origin.source }}&amp;plugin_id={{ observation.normalizer.normalizer.id }}"><span class="icon search"></span>{% translate "See all similar tasks" %}</a>
                                     </div>
