@@ -1,7 +1,6 @@
 from django.conf import settings
-from httpx import HTTPStatusError, codes
-from katalogus.client import KATalogusNotAllowedError, get_katalogus_client
-from katalogus.exceptions import KATalogusException
+from django.db import transaction
+from katalogus.client import get_katalogus_client
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
@@ -9,24 +8,12 @@ from rest_framework.response import Response
 from structlog import get_logger
 
 from octopoes.connector.octopoes import OctopoesAPIConnector
-from octopoes.models.exception import ObjectNotFoundException
-from rocky.exceptions import OctopoesException
-from rocky.signals import _get_healthy_katalogus, _get_healthy_octopoes
+from rocky.signals import delete_organization_services
 from tools.models import Indemnification, Organization
 from tools.permissions import CanRecalculateBits, CanSetKatalogusSettings
 from tools.serializers import OrganizationSerializer, OrganizationSerializerReadOnlyCode, ToOrganizationSerializer
 
 logger = get_logger(__name__)
-
-
-def _is_katalogus_not_found(error: Exception) -> bool:
-    # The KAT-alogus client raises the same error for 403 and 404, so look at the response that caused it
-    cause = error.__cause__
-    return (
-        isinstance(error, KATalogusNotAllowedError)
-        and isinstance(cause, HTTPStatusError)
-        and cause.response.status_code == codes.NOT_FOUND
-    )
 
 
 class OrganizationViewSet(viewsets.ModelViewSet):
@@ -48,36 +35,13 @@ class OrganizationViewSet(viewsets.ModelViewSet):
         return serializer_class
 
     def destroy(self, request, *args, **kwargs):
-        instance = self.get_object()
-        katalogus_client = _get_healthy_katalogus()
-        octopoes_client = _get_healthy_octopoes(instance.code)
+        # Delete the organization in Octopoes and the KAT-alogus first: deleting it here is refused until both confirm
+        # that it is gone there (organization_pre_delete, #5663).
+        delete_organization_services(self.get_object())
 
-        try:
-            octopoes_client.delete_node()
-        except ObjectNotFoundException as e:
-            if e.value == "Node not found":
-                logger.info("Octopoes node already deleted, continuing", organization_code=instance.code)
-            else:
-                raise OctopoesException("Failed deleting organization in Octopoes") from e
-        except Exception as e:
-            raise OctopoesException("Failed deleting organization in Octopoes") from e
-
-        try:
-            katalogus_client.delete_organization(instance.code)
-        except Exception as e:
-            if _is_katalogus_not_found(e):
-                # A previous delete removed the KAT-alogus organization but failed afterwards. Continue, so the
-                # organization can still be deleted, like an already deleted Octopoes node above.
-                logger.info("KAT-alogus organization already deleted, continuing", organization_code=instance.code)
-            else:
-                try:
-                    octopoes_client.create_node()
-                except Exception as second_exception:
-                    raise OctopoesException("Failed creating organization in Octopoes") from second_exception
-
-                raise KATalogusException("Failed deleting organization in the Katalogus") from e
-
-        return super().destroy(request, *args, **kwargs)
+        # One transaction, like the admin's delete view, so a refused delete is rolled back as a whole.
+        with transaction.atomic():
+            return super().destroy(request, *args, **kwargs)
 
     @action(detail=True, permission_classes=[])
     def indemnification(self, request, pk=None):

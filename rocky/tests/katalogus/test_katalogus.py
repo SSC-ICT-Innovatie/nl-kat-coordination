@@ -302,6 +302,21 @@ def test_katalogus_client_organization_exists(mocker):
     assert client.organization_exists("test") is True
 
 
+@pytest.mark.parametrize(("status_code", "deleted"), [(404, True), (200, False)])
+def test_katalogus_client_organization_deleted(httpx_mock, status_code, deleted):
+    httpx_mock.add_response(status_code=status_code, json={"id": "test", "name": "Test"})
+
+    assert KATalogusClient("http://test").organization_deleted("test") is deleted
+
+
+def test_katalogus_client_organization_deleted_does_not_count_403(httpx_mock):
+    # organization_exists() counts a 403 as "does not exist", which is not enough to delete an organization (#5663)
+    httpx_mock.add_response(status_code=403)
+
+    with pytest.raises(KATalogusNotAllowedError):
+        KATalogusClient("http://test").organization_deleted("test")
+
+
 def test_katalogus_client(httpx_mock):
     httpx_mock.add_response(json={"service": "test", "healthy": False, "version": None, "additional": 2, "results": []})
 
