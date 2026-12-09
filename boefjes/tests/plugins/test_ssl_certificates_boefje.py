@@ -1,5 +1,7 @@
+import json
 import subprocess
 import time
+from pathlib import Path
 
 from boefjes.plugins.kat_ssl_certificates import main
 
@@ -165,6 +167,47 @@ def test_connection_failure_records_error(monkeypatch):
 
     assert mime == {"error/boefje"}
     assert "errno=101" in message
+
+
+def test_kernel_connect_timeout_records_timeout(monkeypatch):
+    """When the kernel gives up on the TCP connect (ETIMEDOUT after
+    tcp_syn_retries, ~130s by default) before the boefje budget expires,
+    s_client exits with connect:errno=110. That is a timeout, not a
+    connection failure: rerunnable, like an exceeded budget (#5654)."""
+    stderr = (
+        b"4057878E697F0000:error:8000006E:system library:BIO_connect:Connection timed out:"
+        b"../crypto/bio/bio_sock2.c:183:calling connect()\n"
+        b"4057878E697F0000:error:10000067:BIO routines:BIO_connect:connect error:"
+        b"../crypto/bio/bio_sock2.c:185:\n"
+        b"connect:errno=110\n"
+    )
+    monkeypatch.setattr(main.subprocess, "run", _fake_run(1, stdout=b"", stderr=stderr))
+
+    mime, message = main.run(_meta("192.0.2.1"))[0]
+
+    assert mime == {"error/timeout"}
+    assert message.startswith("Connection to 192.0.2.1:443 timed out")
+    assert "errno=110" in message
+
+
+def test_connection_refused_is_not_a_timeout(monkeypatch):
+    """errno=111 (refused) contains 'connect:' but not the ETIMEDOUT
+    markers: it must stay error/boefje, a task failure."""
+    monkeypatch.setattr(
+        main.subprocess, "run", _fake_run(1, stdout=b"", stderr=b"connect:errno=111\nConnection refused\n")
+    )
+
+    mime, message = main.run(_meta("192.0.2.1"))[0]
+
+    assert mime == {"error/boefje"}
+    assert "errno=111" in message
+
+
+def test_timeout_default_is_the_same_in_code_schema_and_description():
+    schema = json.loads((Path(main.__file__).parent / "schema.json").read_text())["properties"]["TIMEOUT"]
+
+    assert schema["default"] == main.TIMEOUT
+    assert f"Defaults to {main.TIMEOUT}." in schema["description"]
 
 
 def test_timeout_records_timeout_message(monkeypatch):
