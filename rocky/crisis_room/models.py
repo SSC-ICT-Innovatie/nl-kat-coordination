@@ -28,7 +28,13 @@ class Dashboard(models.Model):
 
     def __str__(self) -> str:
         if self.name:
-            return f"{self.name} for organization {self.organization}"
+            try:
+                organization = str(self.organization)
+            except Organization.DoesNotExist:
+                # The foreign key is nullable, so when an organization is deleted Django does not have to delete its
+                # dashboards first. The post_delete log line of a dashboard must not fail on the missing organization.
+                organization = str(self.organization_id)
+            return f"{self.name} for organization {organization}"
         return super().__str__()
 
 

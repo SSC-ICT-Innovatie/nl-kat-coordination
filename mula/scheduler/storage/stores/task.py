@@ -180,6 +180,18 @@ class TaskStore:
 
     @retry()
     @exception_handler
+    def cancel_tasks_by_hash(self, task_hash: str) -> None:
+        """Cancel all pending tasks for the given task hash in a single
+        update (#5667). A task hash is unique per (input ooi, boefje,
+        organisation), so this cannot cross organisations."""
+        with self.dbconn.session.begin() as session:
+            session.query(models.TaskDB).filter(
+                models.TaskDB.hash == task_hash,
+                models.TaskDB.status.in_([models.TaskStatus.PENDING, models.TaskStatus.QUEUED]),
+            ).update({"status": models.TaskStatus.CANCELLED.name}, synchronize_session=False)
+
+    @retry()
+    @exception_handler
     def get_status_count_per_hour(
         self, scheduler_id: str | None = None, organisation_ids: list[str] | None = None
     ) -> dict[str, dict[str, int]] | None:
