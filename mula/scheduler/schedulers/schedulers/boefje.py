@@ -686,11 +686,10 @@ class BoefjeScheduler(Scheduler):
             True if the task is still running, False otherwise.
         """
         # Is task still running according to the datastore?
-        if task_db is not None and task_db.status not in [
-            models.TaskStatus.FAILED,
-            models.TaskStatus.COMPLETED,
-            models.TaskStatus.TIMEOUT,
-        ]:
+        # CANCELLED is not an active status: a cancelled task (e.g. its OOI
+        # was deleted) never ran, so it should not block a new task for the
+        # same boefje and OOI from being pushed.
+        if task_db is not None and task_db.status in models.ACTIVE_TASK_STATUSES:
             self.logger.debug(
                 "Task is still running, according to the datastore", task_id=task_db.id, scheduler_id=self.scheduler_id
             )

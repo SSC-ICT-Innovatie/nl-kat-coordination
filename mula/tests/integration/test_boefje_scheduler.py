@@ -276,6 +276,39 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
         # Assert
         self.assertFalse(is_running)
 
+    def test_has_boefje_task_started_running_datastore_cancelled(self):
+        """When the latest task in the datastore was cancelled (e.g. because
+        its OOI was deleted), it is not running and should not block a new
+        task for the same boefje and OOI.
+        """
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        boefje = BoefjeFactory()
+        boefje_task = models.BoefjeTask(boefje=boefje, input_ooi=ooi.primary_key, organization=self.organisation.id)
+
+        task_db = models.Task(
+            scheduler_id=self.scheduler.scheduler_id,
+            organisation=self.organisation.id,
+            priority=1,
+            status=models.TaskStatus.CANCELLED,
+            type=models.BoefjeTask.type,
+            hash=boefje_task.hash,
+            data=boefje_task.model_dump(),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
+        )
+
+        # Mock: a cancelled task never ran, so bytes has no boefje meta for it
+        self.mock_get_latest_task_by_hash.return_value = task_db
+        self.mock_get_last_run_boefje.return_value = None
+
+        # Act
+        is_running = self.scheduler.has_boefje_task_started_running(task_db, None, boefje_task)
+
+        # Assert
+        self.assertFalse(is_running)
+
     def test_has_boefje_task_started_running_datastore_exception(self):
         # Arrange
         scan_profile = ScanProfileFactory(level=0)
