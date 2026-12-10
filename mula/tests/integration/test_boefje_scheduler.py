@@ -2402,6 +2402,8 @@ class RescheduleTestCase(BoefjeSchedulerBaseTestCase):
         # Mocks
         self.mock_get_schedules.return_value = ([schedule_db], 1)
         self.mock_get_objects.return_value = None
+        # The individual verification lookup also does not find the ooi
+        self.mock_get_object.return_value = None
         self.mock_get_plugin.return_value = plugin
 
         # Act
@@ -2413,6 +2415,49 @@ class RescheduleTestCase(BoefjeSchedulerBaseTestCase):
         # Assert: schedule should be disabled
         schedule_db_disabled = self.mock_ctx.datastores.schedule_store.get_schedule(schedule.id)
         self.assertFalse(schedule_db_disabled.enabled)
+
+    def test_process_rescheduling_ooi_missing_in_batch_but_exists(self):
+        """When the batch lookup of oois does not return the ooi, but the
+        individual lookup does, the schedule should not be disabled. The
+        batch result can be incomplete, and should not be trusted for
+        disabling a schedule on its own."""
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        plugin = PluginFactory(scan_level=0, consumes=[ooi.object_type])
+
+        boefje_task = models.BoefjeTask(
+            boefje=models.Boefje.model_validate(plugin.model_dump()),
+            input_ooi=ooi.primary_key,
+            organization=self.organisation.id,
+        )
+
+        schedule = models.Schedule(
+            scheduler_id=self.scheduler.scheduler_id,
+            organisation=self.organisation.id,
+            hash=boefje_task.hash,
+            data=boefje_task.model_dump(),
+            deadline_at=datetime.now(UTC) + timedelta(seconds=1),
+        )
+
+        schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)
+        time.sleep(2)
+
+        # Mocks: the batch fetch returns nothing, but the ooi is really there
+        self.mock_get_schedules.return_value = ([schedule_db], 1)
+        self.mock_get_objects.return_value = None
+        self.mock_get_object.return_value = ooi
+        self.mock_get_plugin.return_value = plugin
+
+        # Act
+        self.scheduler.process_rescheduling()
+
+        # Assert: item should be on queue
+        self.assertEqual(1, self.scheduler.queue.qsize())
+
+        # Assert: schedule should still be enabled
+        schedule_db_still_enabled = self.mock_ctx.datastores.schedule_store.get_schedule(schedule.id)
+        self.assertTrue(schedule_db_still_enabled.enabled)
 
     def test_process_rescheduling_boefje_not_found(self):
         """When boefje isn't found anymore for the schedule, we disable the schedule"""
