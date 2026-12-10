@@ -11,7 +11,7 @@ msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-11-25 19:00+0000\n"
-"PO-Revision-Date: 2026-12-08 10:51+0000\n"
+"PO-Revision-Date: 2026-12-10 13:51+0000\n"
 "Last-Translator: Wim Benes <fryskefirefox@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Frisian <https://hosted.weblate.org/projects/openkat/nl-kat-"
 "coordination/fy/>\n"
@@ -2384,7 +2384,7 @@ msgstr "Selektearje in organisaasje om troch te gean."
 
 #: onboarding/forms.py
 msgid "explanation-organization-select"
-msgstr ""
+msgstr "explanation-organization-select"
 
 #: onboarding/templates/partials/onboarding_header.html
 msgid "Onboarding"
