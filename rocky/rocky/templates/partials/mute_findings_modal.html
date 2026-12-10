@@ -12,11 +12,18 @@
         <div>
             <label for="id_reason">{% translate "Reason:" %}</label>
             <div>
-                <textarea name="reason" cols="5" rows="3" id="id_reason"></textarea>
+                <textarea name="reason"
+                          cols="5"
+                          rows="3"
+                          id="id_reason"
+                          form="finding-list-form"></textarea>
             </div>
             <div>
                 <label for="id_end_valid_time">{% translate "Expires by (UTC):" %}</label>
-                <input type="datetime-local" name="end_valid_time" id="id_end_valid_time">
+                <input type="datetime-local"
+                       name="end_valid_time"
+                       id="id_end_valid_time"
+                       form="finding-list-form">
             </div>
         </div>
     </fieldset>
