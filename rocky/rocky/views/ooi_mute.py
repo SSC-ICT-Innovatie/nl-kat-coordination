@@ -42,6 +42,9 @@ class MuteFindingsBulkView(OrganizationPermissionRequiredMixin, SingleOOIMixin):
         unmute = request.POST.get("unmute", None)
         selected_findings = request.POST.getlist("finding", None)
         reason = request.POST.get("reason", None)
+        kind = request.POST.get("kind", "muted")
+        if kind not in {"muted", "false_positive"}:
+            kind = "muted"
         end_valid_time = request.POST.get("end_valid_time", None)
         if end_valid_time:
             end_valid_time = datetime.strptime(end_valid_time, "%Y-%m-%dT%H:%M").replace(tzinfo=UTC)
@@ -59,7 +62,8 @@ class MuteFindingsBulkView(OrganizationPermissionRequiredMixin, SingleOOIMixin):
             return redirect(reverse("finding_list", kwargs={"organization_code": self.organization.code}))
         else:
             oois = [
-                self.ooi_class.model_validate({"finding": finding, "reason": reason}) for finding in selected_findings
+                self.ooi_class.model_validate({"finding": finding, "reason": reason, "kind": kind})
+                for finding in selected_findings
             ]
 
             create_oois(self.octopoes_api_connector, self.bytes_client, oois, datetime.now(UTC), end_valid_time)

@@ -157,6 +157,7 @@ class OOIRepository(Repository):
         search_string: str | None = None,
         order_by: Literal["score", "finding_type"] = "score",
         asc_desc: Literal["asc", "desc"] = "desc",
+        only_muted_kind: Literal["muted", "false_positive"] | None = None,
     ) -> Paginated[Finding]:
         raise NotImplementedError
 
@@ -887,6 +888,7 @@ class XTDBOOIRepository(OOIRepository):
         search_string: str | None = None,
         order_by: Literal["score", "finding_type"] = "score",
         asc_desc: Literal["asc", "desc"] = "desc",
+        only_muted_kind: Literal["muted", "false_positive"] | None = None,
     ) -> Paginated[Finding]:
         # clause to find risk_severity
         concrete_finding_types = to_concrete({FindingType})
@@ -903,11 +905,25 @@ class XTDBOOIRepository(OOIRepository):
         ]
         or_scores = f"(or {' '.join(score_clauses)})"
 
+        # MutedFinding objects created before the "kind" field existed have no kind attribute; they are
+        # plain mutes. So when filtering on kind "muted", we match every MutedFinding that is not a
+        # false positive (the kind attribute is simply absent on those old objects).
         muted_clause = ""
         if exclude_muted:
             muted_clause = "(not-join [?finding] [?muted_finding :MutedFinding/finding ?finding])"
         elif only_muted:
-            muted_clause = "[?muted_finding :MutedFinding/finding ?finding]"
+            if only_muted_kind == "false_positive":
+                muted_clause = (
+                    "[?muted_finding :MutedFinding/finding ?finding] "
+                    '[?muted_finding :MutedFinding/kind "false_positive"]'
+                )
+            elif only_muted_kind == "muted":
+                muted_clause = (
+                    "[?muted_finding :MutedFinding/finding ?finding] "
+                    '(not-join [?muted_finding] [?muted_finding :MutedFinding/kind "false_positive"])'
+                )
+            else:
+                muted_clause = "[?muted_finding :MutedFinding/finding ?finding]"
 
         search_statement = (
             f"""[?finding :xt/id ?id]

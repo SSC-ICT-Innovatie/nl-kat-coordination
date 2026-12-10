@@ -151,6 +151,13 @@ class Finding(OOI):
         return f"{finding_type} @ {ooi_reference.human_readable}"
 
 
+class MutedFindingKind(Enum):
+    """The kind of a MutedFinding: why the finding is suppressed."""
+
+    MUTED = "muted"
+    FALSE_POSITIVE = "false_positive"
+
+
 class MutedFinding(OOI):
     """Represents muted findings.
 
@@ -158,13 +165,18 @@ class MutedFinding(OOI):
 
     Possible values
     ---------------
-    finding, reason
+    finding, reason, kind
+
+    The kind indicates why the finding is suppressed: as a plain mute (MutedFindingKind.MUTED, the
+    default, also implied by older MutedFinding objects that predate this field) or as a false
+    positive (MutedFindingKind.FALSE_POSITIVE).
     """
 
     object_type: Literal["MutedFinding"] = "MutedFinding"
 
     finding: Reference = ReferenceField(Finding)
     reason: str | None = None
+    kind: MutedFindingKind = MutedFindingKind.MUTED
 
     _natural_key_attrs = ["finding"]
     _reverse_relation_names = {"finding": "mutes"}

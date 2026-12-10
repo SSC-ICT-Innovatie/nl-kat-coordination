@@ -1,7 +1,7 @@
 import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, time
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 import structlog
@@ -278,7 +278,12 @@ class DashboardService:
 
         muted_findings = query["muted_findings"]
         exclude_muted = muted_findings == "non-muted"
-        only_muted = muted_findings == "muted"
+        only_muted = muted_findings in ("muted", "false-positive")
+        only_muted_kind: Literal["muted", "false_positive"] | None = None
+        if muted_findings == "muted":
+            only_muted_kind = "muted"
+        elif muted_findings == "false-positive":
+            only_muted_kind = "false_positive"
 
         observed_at = datetime.strptime(query["observed_at"], "%Y-%m-%d") if query["observed_at"] else datetime.now(UTC)
         # for now we check till end of day
@@ -290,6 +295,7 @@ class DashboardService:
             severities=severities,
             exclude_muted=exclude_muted,
             only_muted=only_muted,
+            only_muted_kind=only_muted_kind,
             search_string=query["search"],
             order_by=query["order_by"],
             asc_desc=query["sorting_order"],

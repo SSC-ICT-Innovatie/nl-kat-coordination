@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 19:00+0000\n"
+"POT-Creation-Date: 2026-12-10 14:23+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4914,6 +4914,10 @@ msgid "Show muted findings"
 msgstr ""
 
 #: tools/forms/findings.py
+msgid "Show false positives"
+msgstr ""
+
+#: tools/forms/findings.py
 msgid "Show muted and non-muted findings"
 msgstr ""
 
@@ -4957,6 +4961,18 @@ msgstr ""
 msgid ""
 "All the boefjes with a scan level below or equal to the clearance level will "
 "be allowed to scan this object."
+msgstr ""
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Muted"
+msgstr ""
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "False positive"
+msgstr ""
+
+#: tools/forms/ooi.py
+msgid "Mark as"
 msgstr ""
 
 #: tools/forms/ooi.py
@@ -5753,6 +5769,10 @@ msgstr ""
 #: rocky/templates/findings/finding_list.html
 #: rocky/templates/partials/mute_findings_modal.html
 msgid "Mute findings"
+msgstr ""
+
+#: rocky/templates/findings/finding_list.html
+msgid "Unmark false positives"
 msgstr ""
 
 #: rocky/templates/findings/finding_list.html
@@ -6815,6 +6835,10 @@ msgstr ""
 
 #: rocky/templates/partials/mute_findings_modal.html
 msgid "You are muting the selected findings."
+msgstr ""
+
+#: rocky/templates/partials/mute_findings_modal.html
+msgid "Mark findings as:"
 msgstr ""
 
 #: rocky/templates/partials/mute_findings_modal.html

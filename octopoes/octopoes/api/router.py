@@ -460,6 +460,7 @@ def get_scan_profile_inheritance(
 def list_findings(
     exclude_muted: bool = True,
     only_muted: bool = False,
+    only_muted_kind: Literal["muted", "false_positive"] | None = None,
     offset: int = DEFAULT_OFFSET,
     limit: int = DEFAULT_LIMIT,
     octopoes: OctopoesService = Depends(octopoes_service),
@@ -470,7 +471,16 @@ def list_findings(
     asc_desc: Literal["asc", "desc"] = "desc",
 ) -> Paginated[Finding]:
     return octopoes.ooi_repository.list_findings(
-        severities, valid_time, exclude_muted, only_muted, offset, limit, search_string, order_by, asc_desc
+        severities,
+        valid_time,
+        exclude_muted,
+        only_muted,
+        offset,
+        limit,
+        search_string,
+        order_by,
+        asc_desc,
+        only_muted_kind,
     )
 
 

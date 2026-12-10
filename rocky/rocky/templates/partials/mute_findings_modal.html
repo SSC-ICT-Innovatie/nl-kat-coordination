@@ -10,6 +10,13 @@
     {% csrf_token %}
     <fieldset>
         <div>
+            <label for="id_kind">{% translate "Mark findings as:" %}</label>
+            <div>
+                <select name="kind" id="id_kind">
+                    <option value="muted">{% translate "Muted" %}</option>
+                    <option value="false_positive">{% translate "False positive" %}</option>
+                </select>
+            </div>
             <label for="id_reason">{% translate "Reason:" %}</label>
             <div>
                 <textarea name="reason" cols="5" rows="3" id="id_reason"></textarea>

@@ -64,6 +64,11 @@
                             <div class="horizontal-view toolbar">
                                 {% if not only_muted %}
                                     <a class="button ghost" href="#mute-findings-modal"><icon aria-hidden="true" class="icon ti-bell-off"></icon>{% translate "Mute findings" %}</a>
+                                {% elif only_muted_kind == "false_positive" %}
+                                    <button type="submit" class="ghost" form="finding-list-form">
+                                        <icon aria-hidden="true" class="icon ti-bell"></icon>{% translate "Unmark false positives" %}
+                                    </button>
+                                    <input type="checkbox" class="hidden" value="true" name="unmute" checked>
                                 {% else %}
                                     <button type="submit" class="ghost" form="finding-list-form">
                                         <icon aria-hidden="true" class="icon ti-bell"></icon>{% translate "Unmute findings" %}

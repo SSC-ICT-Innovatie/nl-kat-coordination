@@ -106,9 +106,15 @@ class SetClearanceLevelForm(forms.Form):
     )
 
 
+MUTED_FINDING_KIND_CHOICES = (("muted", _("Muted")), ("false_positive", _("False positive")))
+
+
 class MuteFindingForm(forms.Form):
     finding = forms.CharField(widget=forms.HiddenInput(), required=False)
     ooi_type = forms.CharField(widget=forms.HiddenInput(), required=False)
+    kind = forms.ChoiceField(
+        label=_("Mark as"), choices=MUTED_FINDING_KIND_CHOICES, initial="muted", required=False, widget=forms.Select
+    )
     reason = forms.CharField(widget=forms.Textarea(attrs={"name": "reason", "rows": "3", "cols": "5"}), required=False)
     end_valid_time = forms.DateTimeField(
         label=_("Expires by (UTC)"),
