@@ -1390,6 +1390,11 @@ class MockOctopoesAPIConnector:
             )
         ]
 
+    def load_objects_bulk(
+        self, references: set[Reference], valid_time: datetime, with_scan_profiles: bool | None = True
+    ) -> dict[Reference, OOI]:
+        return {reference: self.oois[reference] for reference in references}
+
     def list_origins(
         self,
         valid_time: datetime | None = None,
