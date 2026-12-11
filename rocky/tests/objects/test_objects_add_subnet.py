@@ -262,8 +262,10 @@ def test_subnet_add_clearance_capped_at_member_maximum(
     )
 
     assert response.status_code == 200
-    assertContains(response, "L1")
-    assertNotContains(response, "L2")
+    # Check the offered choices, not the page text: the random CSRF token in the page can contain "L2"
+    assert response.context_data["form"].fields["clearance_level"].choices == [("0", "L0"), ("1", "L1")]
+    assertContains(response, '<option value="1">L1</option>', html=True)
+    assertNotContains(response, '<option value="2">L2</option>', html=True)
 
 
 def test_subnet_add_invalid_cidr(rf, redteam_member, mock_organization_view_octopoes, mock_bytes_client):

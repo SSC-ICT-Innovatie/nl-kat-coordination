@@ -38,6 +38,7 @@ COPY --chown=nonroot boefjes/plugins/kat_snyk boefjes/plugins/kat_snyk
 COPY --chown=nonroot boefjes/plugins/kat_snyk_finding_types boefjes/plugins/kat_snyk_finding_types
 COPY --chown=nonroot boefjes/plugins/kat_webpage_analysis boefjes/plugins/kat_webpage_analysis
 COPY --chown=nonroot boefjes/plugins/__init__.py boefjes/plugins/__init__.py
+COPY --chown=nonroot boefjes/plugins/helpers.py boefjes/plugins/helpers.py
 COPY --chown=nonroot boefjes/__init__.py boefjes/__init__.py
 
 RUN find ./boefjes -name 'requirements.txt' -execdir sh -c "cat {} && echo" \; | sort -u > /tmp/boefjes-requirements.txt

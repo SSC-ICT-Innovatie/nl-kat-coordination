@@ -11,6 +11,7 @@ from jsonschema import ValidationError
 from jsonschema.validators import validate
 from pydantic import TypeAdapter
 
+from boefjes.clients.bytes_client import BytesAPIClient
 from boefjes.config import settings
 from boefjes.dependencies.plugins import PluginService
 from boefjes.worker.interfaces import SchedulerClientInterface, Task, TaskPop, TaskStatus, WorkerManager
@@ -29,6 +30,7 @@ class SchedulerAPIClient(SchedulerClientInterface):
         base_url: str,
         oci_images: list[str] | None = None,
         plugins: list[str] | None = None,
+        bytes_api_client: BytesAPIClient | None = None,
     ):
         self._session = Client(
             base_url=base_url, transport=HTTPTransport(retries=6), timeout=settings.outgoing_request_timeout
@@ -36,6 +38,9 @@ class SchedulerAPIClient(SchedulerClientInterface):
         self.plugin_service = plugin_service
         self.oci_images = oci_images
         self.plugins = plugins
+        self.bytes_api_client = bytes_api_client or BytesAPIClient(
+            str(settings.bytes_api), username=settings.bytes_username, password=settings.bytes_password
+        )
 
     @staticmethod
     def _verify_response(response: Response) -> None:
@@ -79,12 +84,73 @@ class SchedulerAPIClient(SchedulerClientInterface):
             if isinstance(task.data, BoefjeMeta):
                 try:
                     task.data = self._hydrate_boefje_meta(task.data)
-                except (ValidationError, ObjectNotFoundException):
+                except ObjectNotFoundException:
+                    # The input OOI does not exist anymore, so the boefje
+                    # cannot run. This is not an error, but a race between
+                    # scheduling and deletion (#5667): signal the deschedule
+                    # instead of failing the task.
+                    self._deschedule_deleted_input_ooi(task)
+                    continue
+                except ValidationError:
                     self.patch_task(task.id, TaskStatus.FAILED)
                     continue
             results.append(task)
 
         return results
+
+    def deschedule(self, task_hash: str) -> None:
+        """Deschedule the schedule for the given task hash: the schedule (if
+        any) is deleted and its pending tasks are cancelled. Idempotent, so
+        calling it for an already descheduled job is a no-op (#5667)."""
+        response = self._session.post("/schedules/deschedule", json={"hash": task_hash})
+        self._verify_response(response)
+
+    def _deschedule_deleted_input_ooi(self, task: Task) -> None:
+        """The input OOI of this task was deleted, so the boefje cannot run
+        anymore. Instead of failing the task (which would sprinkle the ops
+        task list with non-errors, see #5667), the worker itself writes the
+        output the boefje can no longer produce: a raw file with the
+        ``openkat/deschedule`` mimetype. The job is descheduled, and the
+        task is marked completed.
+
+        This mirrors how the worker saves a crashing boefje's stderr to
+        bytes in ``DockerBoefjeHandler``: worker-produced output for a
+        failure the boefje itself could not report.
+        """
+        boefje_meta = task.data
+        assert isinstance(boefje_meta, BoefjeMeta)
+
+        logger.info(
+            "Descheduling job because OOI does not exist anymore",
+            reference=boefje_meta.input_ooi,
+            boefje_id=boefje_meta.boefje.id,
+            ooi=boefje_meta.input_ooi,
+            task_id=boefje_meta.id,
+        )
+
+        now = datetime.datetime.now(datetime.UTC)
+        boefje_meta.started_at = now
+        boefje_meta.ended_at = now
+
+        try:
+            self.bytes_api_client.save_boefje_meta(boefje_meta)
+            self.bytes_api_client.save_raw(
+                str(boefje_meta.id),
+                f"Input OOI {boefje_meta.input_ooi} does not exist anymore; job was descheduled.",
+                {"openkat/deschedule"},
+            )
+        except HTTPError:
+            logger.exception("Could not save deschedule output to bytes", task_id=str(boefje_meta.id))
+
+        try:
+            if task.hash is not None:
+                self.deschedule(task.hash)
+        except HTTPError:
+            logger.warning("Could not deschedule schedule for task", task_id=str(boefje_meta.id))
+
+        # Note: when a dedicated task status for descheduled jobs lands
+        # (#5667 follow-up), this patch should use that status instead.
+        self.patch_task(task.id, TaskStatus.COMPLETED)
 
     def push_item(self, p_item: Task) -> None:
         if p_item.scheduler_id not in ["boefje", "normalizer"]:
