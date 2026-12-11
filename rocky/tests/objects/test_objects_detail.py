@@ -85,7 +85,7 @@ def test_question_detail(
 ):
     mocker.patch("katalogus.client.KATalogusClient")
 
-    request = setup_request(rf.get("ooi_detail", {"ooi_id": "Question|/test|Network|testnetwork"}), client_member.user)
+    request = setup_request(rf.get("ooi_detail", {"ooi": "Question|/test|Network|testnetwork"}), client_member.user)
 
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(QUESTION_DATA)
     # No saved answer: the Config lookup 404s.
@@ -113,7 +113,7 @@ def test_question_detail_prefills_saved_config(
         ooi="Network|testnetwork", bit_id="/test", config={"key": "value"}
     )
 
-    request = setup_request(rf.get("ooi_detail", {"ooi_id": "Question|/test|Network|testnetwork"}), client_member.user)
+    request = setup_request(rf.get("ooi_detail", {"ooi": "Question|/test|Network|testnetwork"}), client_member.user)
 
     response = OOIDetailView.as_view()(request, organization_code=client_member.organization.code)
 
@@ -134,7 +134,7 @@ def test_question_detail_empty_config_still_loads_saved_answer(
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(question_data)
     mock_organization_view_octopoes().get.return_value = Config(ooi="Network|testnetwork", bit_id="/test", config={})
 
-    request = setup_request(rf.get("ooi_detail", {"ooi_id": "Question|/test|Network|testnetwork"}), client_member.user)
+    request = setup_request(rf.get("ooi_detail", {"ooi": "Question|/test|Network|testnetwork"}), client_member.user)
 
     response = OOIDetailView.as_view()(request, organization_code=client_member.organization.code)
 
@@ -153,7 +153,7 @@ def test_question_detail_config_lookup_error_is_not_shown_as_unanswered(
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(question_data)
     mock_organization_view_octopoes().get.side_effect = RemoteException("Octopoes unavailable")
 
-    request = setup_request(rf.get("ooi_detail", {"ooi_id": "Question|/test|Network|testnetwork"}), client_member.user)
+    request = setup_request(rf.get("ooi_detail", {"ooi": "Question|/test|Network|testnetwork"}), client_member.user)
 
     with pytest.raises(RemoteException):
         OOIDetailView.as_view()(request, organization_code=client_member.organization.code)
@@ -172,10 +172,10 @@ def test_answer_question(
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(QUESTION_DATA)
     mock_organization_view_octopoes().get.side_effect = ObjectNotFoundException("Config not found")
 
-    query_string = urlencode({"ooi_id": "Question|/test|Network|testnetwork"}, doseq=True)
+    ooi = urlencode("Question|/test|Network|testnetwork")
     request = setup_request(
         rf.post(
-            f"/en/{client_member.organization.code}/objects/details/?{query_string}",
+            f"/en/{client_member.organization.code}/now/objects/{ooi}",
             data={"schema": '{"key": "value", "sa_tcp_ports": "314159,23"}', "action": "submit_answer"},
         ),
         client_member.user,
@@ -199,11 +199,11 @@ def test_answer_question_bad_schema(
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(QUESTION_DATA)
     mock_organization_view_octopoes().get.side_effect = ObjectNotFoundException("Config not found")
 
-    query_string = urlencode({"ooi_id": "Question|/test|Network|testnetwork"}, doseq=True)
+    ooi = urlencode("Question|/test|Network|testnetwork")
 
     request = setup_request(
         rf.post(
-            f"/en/{client_member.organization.code}/objects/details/?{query_string}",
+            f"/en/{client_member.organization.code}now/objects/{ooi}",
             data={"schema": '{"key": "value", "sa_tcp_ports": 314159}', "action": "submit_answer"},
         ),
         client_member.user,
@@ -236,11 +236,10 @@ def test_ooi_detail_start_scan(
     )
 
     # Passing query params in POST requests is not well-supported for RequestFactory it seems, hence the absolute path
-    query_string = urlencode({"ooi_id": network.reference}, doseq=True)
-
+    ooi = urlencode(network.reference)
     request = setup_request(
         rf.post(
-            f"/en/{client_member.organization.code}/objects/details/?{query_string}",
+            f"/en/{client_member.organization.code}/now/objects/{ooi}",
             data={"boefje_id": "nmap", "action": "start_scan"},
         ),
         client_member.user,
@@ -274,10 +273,10 @@ def test_ooi_detail_start_scan_no_indemnification(
     Indemnification.objects.get(user=client_member.user).delete()
 
     # Passing query params in POST requests is not well-supported for RequestFactory it seems, hence the absolute path
-    query_string = urlencode({"ooi_id": network.reference}, doseq=True)
+    ooi = urlencode(network.reference)
     request = setup_request(
         rf.post(
-            f"/en/{client_member.organization.code}/objects/details/?{query_string}",
+            f"/en/{client_member.organization.code}/now/objects/{ooi}",
             data={"boefje_id": "test-boefje", "action": "start_scan"},
         ),
         client_member.user,
@@ -298,9 +297,9 @@ def test_ooi_detail_start_scan_no_action(
     mock_organization_view_octopoes().get.return_value = network
 
     # Passing query params in POST requests is not well-supported for RequestFactory it seems, hence the absolute path
-    query_string = urlencode({"ooi_id": network.reference}, doseq=True)
+    ooi = urlencode(network.reference)
     request = setup_request(
-        rf.post(f"/en/{client_member.organization.code}/objects/details/?{query_string}", data={"boefje_id": "nmap"}),
+        rf.post(f"/en/{client_member.organization.code}/now/objects/{ooi}", data={"boefje_id": "nmap"}),
         client_member.user,
     )
     response = OOIDetailView.as_view()(request, organization_code=client_member.organization.code)
@@ -319,7 +318,7 @@ def test_delete_perms_ooi_detail(
     mock_scheduler.get_lazy_task_list.return_value = lazy_task_list_with_boefje
 
     response = OOIDetailView.as_view()(
-        setup_request(rf.get("ooi_detail", {"ooi_id": "Network|testnetwork"}), member.user),
+        setup_request(rf.get("ooi_detail", {"ooi": "Network|testnetwork"}), member.user),
         organization_code=member.organization.code,
     )
 
@@ -335,7 +334,7 @@ def test_delete_perms_ooi_detail_clients(
     mock_scheduler.get_lazy_task_list.return_value = lazy_task_list_with_boefje
 
     response = OOIDetailView.as_view()(
-        setup_request(rf.get("ooi_detail", {"ooi_id": "Network|testnetwork"}), client_member.user),
+        setup_request(rf.get("ooi_detail", {"ooi": "Network|testnetwork"}), client_member.user),
         organization_code=client_member.organization.code,
     )
     assert response.status_code == 200
@@ -346,7 +345,7 @@ def test_ooi_detail_start_scan_perms(
     rf, client_member, mock_scheduler, mock_organization_view_octopoes, lazy_task_list_with_boefje, mocker
 ):
     mocker.patch("katalogus.client.KATalogusClient")
-    request = setup_request(rf.get("ooi_detail", {"ooi_id": "Network|testnetwork"}), client_member.user)
+    request = setup_request(rf.get("ooi_detail", {"ooi": "Network|testnetwork"}), client_member.user)
 
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(TREE_DATA)
     mock_scheduler.get_lazy_task_list.return_value = lazy_task_list_with_boefje
@@ -381,7 +380,7 @@ def test_legacy_cipher_finding_is_displayed_under_proof(
     tree["store"][cipher_reference] = cipher
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(tree)
 
-    request = setup_request(rf.get("ooi_detail", {"ooi_id": cipher_reference}), client_member.user)
+    request = setup_request(rf.get("ooi_detail", {"ooi": cipher_reference}), client_member.user)
     response = OOIDetailView.as_view()(request, organization_code=client_member.organization.code)
 
     assertContains(response, "Proof")
@@ -401,7 +400,7 @@ def test_non_cipher_description_does_not_move_to_proof(
     )
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(tree)
 
-    request = setup_request(rf.get("ooi_detail", {"ooi_id": "Finding|Network|testnetwork|KAT-000"}), client_member.user)
+    request = setup_request(rf.get("ooi_detail", {"ooi": "Finding|Network|testnetwork|KAT-000"}), client_member.user)
     response = OOIDetailView.as_view()(request, organization_code=client_member.organization.code)
 
     assertContains(response, "Description")

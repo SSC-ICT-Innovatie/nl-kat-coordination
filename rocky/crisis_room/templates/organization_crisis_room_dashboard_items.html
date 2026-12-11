@@ -28,12 +28,12 @@
                                 </span>
                                 {% if dashboard_item.item.recipe and dashboard_item.item.source %}
                                     <a class="header-group-item dashboard-item-link"
-                                       href="{% url "view_report" dashboard_item.data.report.organization_code %}?report_id={{ dashboard_item.data.parent_report.primary_key }}&observed_at={{ dashboard_item.data.report.observed_at|date:"Y-m-d H:i:s.u" }}">
+                                       href="{% app_url "view_report" organization_code=dashboard_item.data.report.organization_code ooi=dashboard_item.data.parent_report.primary_key temporal_context=dashboard_item.data.report.observed_at|get_datetime %}">
                                         <span class="date">{{ dashboard_item.data.report.reference_date }}</span> <span class="name">{{ dashboard_item.data.parent_report.name }}</span>
                                     </a>
                                 {% elif dashboard_item.item.recipe %}
                                     <a class="header-group-item dashboard-item-link"
-                                       href="{% url "view_report" dashboard_item.data.report.organization_code %}?report_id={{ dashboard_item.data.report.primary_key }}&observed_at={{ dashboard_item.data.report.observed_at|date:"Y-m-d H:i:s.u" }}">
+                                       href="{% app_url "view_report" organization_code=dashboard_item.data.report.organization_code ooi=dashboard_item.data.report.primary_key temporal_context=dashboard_item.data.report.observed_at|get_datetime %}">
                                         <span class="date">{{ dashboard_item.data.report.reference_date }}</span> <span class="name">{{ dashboard_item.data.report.name }}</span>
                                     </a>
                                 {% endif %}
@@ -80,9 +80,9 @@
             </p>
             <div class="button-container">
                 <a class="button ghost"
-                   href="{% url "ooi_list" organization_code=organization.code %}">{% translate "Add objects" %}</a>
+                   href="{% app_url "ooi_list" organization_code=organization.code %}">{% translate "Add objects" %}</a>
                 <a class="button ghost"
-                   href="{% url "finding_list" organization_code=organization.code %}">{% translate "Add findings" %}</a>
+                   href="{% app_url "finding_list" organization_code=organization.code %}">{% translate "Add findings" %}</a>
                 <a class="button ghost" href="#dashboard-item-explanation-modal">{% translate "Add report section" %}</a>
             </div>
         {% endif %}

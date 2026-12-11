@@ -2,13 +2,13 @@ from tools.context_processors import languages
 
 
 def test_language_links_swap_language_prefix(rf):
-    request = rf.get("/en/test/objects/?observed_at=2024-01-01")
+    request = rf.get("/en/test/at-20261211T130049Z/objects/")
     request.LANGUAGE_CODE = "en"
 
     links = dict(languages(request)["language_links"])
 
-    assert links["nl"] == "/nl/test/objects/?observed_at=2024-01-01"
-    assert links["en"] == "/en/test/objects/?observed_at=2024-01-01"
+    assert links["nl"] == "/nl/test/at-20261211T130049Z/objects/"
+    assert links["en"] == "/en/test/at-20261211T130049Zobjects/"
 
 
 def test_language_links_on_unprefixed_url(rf):
