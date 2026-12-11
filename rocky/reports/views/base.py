@@ -11,7 +11,7 @@ from crisis_room.forms import AddReportSectionDashboardItemForm
 from django.conf import settings
 from django.contrib import messages
 from django.forms import Form
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -602,6 +602,9 @@ class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
         if "asset_report_id" in self.request.GET:
             ooi_pk = self.request.GET.get("asset_report_id")
             return self.octopoes_api_connector.get(Reference.from_str(ooi_pk), valid_time=self.custom_observed_at)
+
+        if not self.ooi_id:
+            raise Http404
 
         return self.octopoes_api_connector.get_report(
             Reference.from_str(self.ooi_id), valid_time=self.custom_observed_at
