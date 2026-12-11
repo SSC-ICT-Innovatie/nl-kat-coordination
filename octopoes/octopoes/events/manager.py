@@ -110,8 +110,8 @@ class EventManager:
 
         if event.operation_type != OperationType.DELETE:
             mutation.value = AbstractOOI(
-                primary_key=event.new_data.reference,
-                object_type=event.new_data.reference.class_,
+                primary_key=event.new_data.reference,  # type: ignore[union-attr]
+                object_type=event.new_data.reference.class_,  # type: ignore[union-attr]
                 scan_profile=event.new_data,
             )
 
