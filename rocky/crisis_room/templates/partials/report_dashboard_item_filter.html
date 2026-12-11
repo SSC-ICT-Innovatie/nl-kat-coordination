@@ -51,7 +51,7 @@
                     {% if input_oois|length > 10 %}
                         <div class="toolbar">
                             <a class="button ghost"
-                               href="{% app_url "view_report" organization_code=dashboard_item.data.report.organization_code ooi=dashboard_item.data.report.primary_key temporal_context=dashboard_item.data.report.observed_at|get_datettime %}#selected-oois">
+                               href="{% app_url "view_report" organization_code=dashboard_item.data.report.organization_code ooi=dashboard_item.data.report.primary_key temporal_context=dashboard_item.data.report.observed_at|get_datetime %}#selected-oois">
                                 {% translate "Show all objects" %}
                                 <span class="icon ti-chevron-right" aria-hidden="true"></span>
                             </a>
