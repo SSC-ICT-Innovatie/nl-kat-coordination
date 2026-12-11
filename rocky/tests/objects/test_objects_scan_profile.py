@@ -41,8 +41,10 @@ def test_scan_profile(rf, redteam_member, mock_scheduler, mock_organization_view
     mocker.patch("account.mixins.OrganizationView.katalogus_client")
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(TREE_DATA)
 
-    request = setup_request(rf.get("scan_profile_detail", {"ooi_id": "Network|testnetwork"}), redteam_member.user)
-    response = ScanProfileDetailView.as_view()(request, organization_code=redteam_member.organization.code)
+    request = setup_request(rf.get("scan_profile_detail"), redteam_member.user)
+    response = ScanProfileDetailView.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None, ooi="Network|testnetwork"
+    )
 
     assert response.status_code == 200
     assert mock_organization_view_octopoes().get_tree.call_count == 1
@@ -54,19 +56,20 @@ def test_scan_profile_submit(rf, redteam_member, mock_scheduler, mock_organizati
     mocker.patch("account.mixins.OrganizationView.katalogus_client")
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(TREE_DATA)
 
-    # Passing query params in POST requests is not well-supported for RequestFactory it seems, hence the absolute path
-    query_string = urlencode({"ooi_id": "Network|testnetwork"}, doseq=True)
+    ooi = urlencode("Network|testnetwork")
     request = setup_request(
         rf.post(
-            f"/en/{redteam_member.organization.code}/objects/scan-profile/?{query_string}",
+            f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/",
             data={"scan_profile_type": "declared", "level": "1", "action": "change_clearance_level"},
         ),
         redteam_member.user,
     )
-    response = ScanProfileDetailView.as_view()(request, organization_code=redteam_member.organization.code)
+    response = ScanProfileDetailView.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None, ooi="Network|testnetwork"
+    )
 
     assert response.status_code == 302
-    assert response.url == f"/en/{redteam_member.organization.code}/objects/scan-profile/?{query_string}"
+    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/"
 
 
 def test_scan_profile_submit_no_indemnification(
@@ -77,19 +80,20 @@ def test_scan_profile_submit_no_indemnification(
 
     Indemnification.objects.get(user=redteam_member.user).delete()
 
-    # Passing query params in POST requests is not well-supported for RequestFactory it seems, hence the absolute path
-    query_string = urlencode({"ooi_id": "Network|testnetwork"}, doseq=True)
+    ooi = urlencode("Network|testnetwork")
     request = setup_request(
         rf.post(
-            f"/en/{redteam_member.organization.code}/objects/scan-profile/?{query_string}",
+            f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/",
             data={"scan_profile_type": "declared", "level": "1", "action": "change_clearance_level"},
         ),
         redteam_member.user,
     )
-    response = ScanProfileDetailView.as_view()(request, organization_code=redteam_member.organization.code)
+    response = ScanProfileDetailView.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None, ooi="Network|testnetwork"
+    )
 
     assert response.status_code == 302
-    assert response.url == f"/en/{redteam_member.organization.code}/objects/scan-profile/?{query_string}"
+    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/"
 
 
 def test_scan_profile_no_permissions_acknowledged(
@@ -101,8 +105,10 @@ def test_scan_profile_no_permissions_acknowledged(
     redteam_member.acknowledged_clearance_level = -1
     redteam_member.save()
 
-    request = setup_request(rf.get("scan_profile_detail", {"ooi_id": "Network|testnetwork"}), redteam_member.user)
-    response = ScanProfileDetailView.as_view()(request, organization_code=redteam_member.organization.code)
+    request = setup_request(rf.get("scan_profile_detail"), redteam_member.user)
+    response = ScanProfileDetailView.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None, ooi="Network|testnetwork"
+    )
 
     assert response.status_code == 200
     assert mock_organization_view_octopoes().get_tree.call_count == 1
@@ -119,8 +125,10 @@ def test_scan_profile_no_permissions_trusted(
     redteam_member.trusted_clearance_level = -1
     redteam_member.save()
 
-    request = setup_request(rf.get("scan_profile_detail", {"ooi_id": "Network|testnetwork"}), redteam_member.user)
-    response = ScanProfileDetailView.as_view()(request, organization_code=redteam_member.organization.code)
+    request = setup_request(rf.get("scan_profile_detail"), redteam_member.user)
+    response = ScanProfileDetailView.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None, ooi="Network|testnetwork"
+    )
 
     assert response.status_code == 200
     assert mock_organization_view_octopoes().get_tree.call_count == 1
@@ -132,17 +140,18 @@ def test_scan_profile_submit_inherited(rf, redteam_member, mock_scheduler, mock_
     mocker.patch("account.mixins.OrganizationView.katalogus_client")
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(TREE_DATA)
 
-    # Passing query params in POST requests is not well-supported for RequestFactory it seems, hence the absolute path
-    query_string = urlencode({"ooi_id": "Network|testnetwork"}, doseq=True)
+    ooi = urlencode("Network|testnetwork")
     request = setup_request(
         rf.post(
-            f"/en/{redteam_member.organization.code}/objects/scan-profile/?{query_string}",
+            f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/",
             data={"scan_profile_type": "inherited", "action": "change_clearance_level"},
         ),
         redteam_member.user,
     )
-    response = ScanProfileDetailView.as_view()(request, organization_code=redteam_member.organization.code)
+    response = ScanProfileDetailView.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None, ooi="Network|testnetwork"
+    )
 
     assert response.status_code == 302
-    assert response.url == f"/en/{redteam_member.organization.code}/objects/scan-profile/?{query_string}"
+    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/"
     assert mock_organization_view_octopoes().get_tree.call_count == 1

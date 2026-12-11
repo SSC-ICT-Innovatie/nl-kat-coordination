@@ -9,11 +9,15 @@ class OrganizationNotDeletedError(RockyError):
     """The organization still exists, or may still exist, in Octopoes or the KAT-alogus."""
 
 
-class IndemnificationNotPresentException(Exception):
+class IndemnificationNotPresentException(RockyError):
     pass
 
 
-class ClearanceLevelTooLowException(Exception):
+class ClearanceLevelTooLowException(RockyError):
+    pass
+
+
+class CannotChangeHistoricClearanceLevels(RockyError):
     pass
 
 
