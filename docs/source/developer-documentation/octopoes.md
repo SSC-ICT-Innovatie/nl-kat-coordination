@@ -587,7 +587,9 @@ that found these OOIs. This is used to find the original boefje task and raw dat
 OOIs. Returns a list of Origins.
 
 - `OctopoesAPIConnector.list_findings()` to filter Findings on `valid_time`, `severities`, `exclude_muted`,
-  `only_muted`, `offset`, `limit`.
+  `only_muted`, `only_muted_kind`, `offset`, `limit`. `only_muted_kind` narrows `only_muted` to a specific
+  `MutedFinding` kind (`"muted"`, `"false_positive"` or `"accepted"`); muted findings created before kinds existed
+  count as `"muted"`.
 
 This method offers some Finding-specific filters for convenience on Finding pages.
 Returns a paginated list of Findings.

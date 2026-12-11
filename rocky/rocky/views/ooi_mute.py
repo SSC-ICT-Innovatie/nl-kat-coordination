@@ -42,6 +42,9 @@ class MuteFindingsBulkView(OrganizationPermissionRequiredMixin, SingleOOIMixin):
         unmute = request.POST.get("unmute", None)
         selected_findings = request.POST.getlist("finding", None)
         reason = request.POST.get("reason", None)
+        kind = request.POST.get("kind", "muted")
+        if kind not in {"muted", "false_positive", "accepted"}:
+            kind = "muted"
         end_valid_time = request.POST.get("end_valid_time", None)
         if end_valid_time:
             end_valid_time = datetime.strptime(end_valid_time, "%Y-%m-%dT%H:%M").replace(tzinfo=UTC)
@@ -55,14 +58,15 @@ class MuteFindingsBulkView(OrganizationPermissionRequiredMixin, SingleOOIMixin):
             mutes_finding_refs = [MutedFinding(finding=finding).reference for finding in selected_findings]
             self.octopoes_api_connector.delete_many(mutes_finding_refs, datetime.now(UTC))
 
-            messages.add_message(self.request, messages.SUCCESS, _("Finding(s) successfully unmuted."))
+            messages.add_message(self.request, messages.SUCCESS, _("Finding(s) successfully unmarked."))
             return redirect(reverse("finding_list", kwargs={"organization_code": self.organization.code}))
         else:
             oois = [
-                self.ooi_class.model_validate({"finding": finding, "reason": reason}) for finding in selected_findings
+                self.ooi_class.model_validate({"finding": finding, "reason": reason, "kind": kind})
+                for finding in selected_findings
             ]
 
             create_oois(self.octopoes_api_connector, self.bytes_client, oois, datetime.now(UTC), end_valid_time)
 
-            messages.add_message(self.request, messages.SUCCESS, _("Finding(s) successfully muted."))
+            messages.add_message(self.request, messages.SUCCESS, _("Finding(s) successfully suppressed."))
             return redirect(reverse("finding_list", kwargs={"organization_code": self.organization.code}))

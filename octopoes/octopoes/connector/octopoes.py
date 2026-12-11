@@ -341,6 +341,7 @@ class OctopoesAPIConnector:
         search_string: str | None = None,
         order_by: Literal["score", "finding_type"] = "score",
         asc_desc: Literal["asc", "desc"] = "desc",
+        only_muted_kind: Literal["muted", "false_positive", "accepted"] | None = None,
     ) -> Paginated[Finding]:
         params: dict[str, str | int | list[str] | None] = {
             "valid_time": str(valid_time),
@@ -354,6 +355,8 @@ class OctopoesAPIConnector:
         }
         if search_string:
             params["search_string"] = search_string
+        if only_muted_kind:
+            params["only_muted_kind"] = only_muted_kind
 
         params = {k: v for k, v in params.items() if v is not None}  # filter out None values
         res = self.session.get(f"/{self.client}/findings", params=params)

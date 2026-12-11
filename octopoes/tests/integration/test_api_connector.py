@@ -14,7 +14,7 @@ from octopoes.models import OOI, DeclaredScanProfile, EmptyScanProfile, Referenc
 from octopoes.models.exception import ObjectNotFoundException
 from octopoes.models.ooi.dns.records import DNSAAAARecord, DNSARecord, DNSMXRecord, DNSNSRecord
 from octopoes.models.ooi.dns.zone import Hostname
-from octopoes.models.ooi.findings import Finding, KATFindingType, RiskLevelSeverity
+from octopoes.models.ooi.findings import Finding, KATFindingType, MutedFinding, MutedFindingKind, RiskLevelSeverity
 from octopoes.models.ooi.network import IPAddressV4, IPAddressV6, IPPort, Network, PortState, Protocol
 from octopoes.models.ooi.reports import Report, ReportRecipe
 from octopoes.models.ooi.service import IPService, Service
@@ -402,3 +402,86 @@ def test_no_disappearing_ports(octopoes_api_connector: OctopoesAPIConnector):
             ooi=tcp_port.reference,
         )
     ]
+
+
+def test_muted_finding_kinds(octopoes_api_connector: OctopoesAPIConnector, valid_time: datetime):
+    network = Network(name="test")
+    octopoes_api_connector.save_declaration(Declaration(ooi=network, valid_time=valid_time))
+
+    finding_type = KATFindingType(id="KAT-TEST-FINDING", risk_severity=RiskLevelSeverity.MEDIUM, risk_score=6.0)
+    finding = Finding(finding_type=finding_type.reference, ooi=network.reference)
+    octopoes_api_connector.save_declaration(Declaration(ooi=finding_type, valid_time=valid_time))
+    octopoes_api_connector.save_declaration(Declaration(ooi=finding, valid_time=valid_time))
+
+    severities = {*RiskLevelSeverity}
+
+    # Without a mute, the finding is visible
+    assert octopoes_api_connector.list_findings(severities, valid_time).count == 1
+
+    # Mark as false positive
+    false_positive = MutedFinding(finding=finding.reference, kind=MutedFindingKind.FALSE_POSITIVE)
+    octopoes_api_connector.save_declaration(Declaration(ooi=false_positive, valid_time=valid_time))
+
+    assert octopoes_api_connector.list_findings(severities, valid_time).count == 0
+    assert octopoes_api_connector.list_findings(severities, valid_time, exclude_muted=False, only_muted=True).count == 1
+    assert (
+        octopoes_api_connector.list_findings(
+            severities, valid_time, exclude_muted=False, only_muted=True, only_muted_kind="false_positive"
+        ).count
+        == 1
+    )
+    assert (
+        octopoes_api_connector.list_findings(
+            severities, valid_time, exclude_muted=False, only_muted=True, only_muted_kind="muted"
+        ).count
+        == 0
+    )
+
+    # Replace the false positive with an accepted risk
+    accepted = MutedFinding(finding=finding.reference, kind=MutedFindingKind.ACCEPTED)
+    octopoes_api_connector.save_declaration(Declaration(ooi=accepted, valid_time=valid_time))
+
+    assert octopoes_api_connector.list_findings(severities, valid_time).count == 0
+    assert octopoes_api_connector.list_findings(severities, valid_time, exclude_muted=False, only_muted=True).count == 1
+    assert (
+        octopoes_api_connector.list_findings(
+            severities, valid_time, exclude_muted=False, only_muted=True, only_muted_kind="false_positive"
+        ).count
+        == 0
+    )
+    assert (
+        octopoes_api_connector.list_findings(
+            severities, valid_time, exclude_muted=False, only_muted=True, only_muted_kind="accepted"
+        ).count
+        == 1
+    )
+    assert (
+        octopoes_api_connector.list_findings(
+            severities, valid_time, exclude_muted=False, only_muted=True, only_muted_kind="muted"
+        ).count
+        == 0
+    )
+
+    # Replace the accepted risk with a plain mute
+    plain_mute = MutedFinding(finding=finding.reference, reason="accepted risk")
+    octopoes_api_connector.save_declaration(Declaration(ooi=plain_mute, valid_time=valid_time))
+
+    assert octopoes_api_connector.list_findings(severities, valid_time).count == 0
+    assert octopoes_api_connector.list_findings(severities, valid_time, exclude_muted=False, only_muted=True).count == 1
+    assert (
+        octopoes_api_connector.list_findings(
+            severities, valid_time, exclude_muted=False, only_muted=True, only_muted_kind="false_positive"
+        ).count
+        == 0
+    )
+    assert (
+        octopoes_api_connector.list_findings(
+            severities, valid_time, exclude_muted=False, only_muted=True, only_muted_kind="muted"
+        ).count
+        == 1
+    )
+
+    # Unmute: the finding is visible again
+    octopoes_api_connector.delete(plain_mute.reference, valid_time)
+    assert octopoes_api_connector.list_findings(severities, valid_time).count == 1
+    assert octopoes_api_connector.list_findings(severities, valid_time, exclude_muted=False, only_muted=True).count == 0
