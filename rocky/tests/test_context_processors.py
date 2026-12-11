@@ -8,7 +8,7 @@ def test_language_links_swap_language_prefix(rf):
     links = dict(languages(request)["language_links"])
 
     assert links["nl"] == "/nl/test/at-20261211T130049Z/objects/"
-    assert links["en"] == "/en/test/at-20261211T130049Zobjects/"
+    assert links["en"] == "/en/test/at-20261211T130049Z/objects/"
 
 
 def test_language_links_on_unprefixed_url(rf):
