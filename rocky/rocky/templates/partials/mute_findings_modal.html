@@ -6,8 +6,7 @@
 {% endfill %}
 {% fill "content" %}
 <p>{% translate "You are muting the selected findings." %}</p>
-<form method="post" id="new-dashboard-item-form">
-    {% csrf_token %}
+<div>
     <fieldset>
         <div>
             <label for="id_reason">{% translate "Reason:" %}</label>
@@ -27,7 +26,7 @@
             </div>
         </div>
     </fieldset>
-</form>
+</div>
 {% endfill %}
 {% fill "footer_buttons" %}
 <button type="submit" form="finding-list-form">{% translate "Mute findings" %}</button>
