@@ -76,7 +76,7 @@
                         {% include "partials/form/field_input_wrapper.html" with field=form.clearance_level %}
 
                         <button type="submit">{% translate "Add objects" %}</button>
-                        <a href="{% url "paste_objects" organization_code=organization.code %}">{% translate "Back" %}</a>
+                        <a href="{% app_url "paste_objects" %}">{% translate "Back" %}</a>
                     {% else %}
                         <fieldset>
                             {% for field in form %}
