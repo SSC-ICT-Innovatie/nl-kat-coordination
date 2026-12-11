@@ -42,7 +42,9 @@ def test_paste_objects_page(rf, redteam_member, mock_organization_view_octopoes)
 
     request = setup_request(rf.get("paste_objects"), redteam_member.user)
 
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
     assert response.status_code == 200
     assertContains(response, "Paste objects")
 
@@ -52,7 +54,9 @@ def test_paste_objects_review_step(rf, redteam_member, mock_organization_view_oc
     request = paste_request(
         rf, redteam_member, MIXED_BLOB, mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 200
     assertContains(response, "Step 2 of 2")
@@ -68,7 +72,9 @@ def test_paste_objects_mixed_blob(rf, redteam_member, mock_organization_view_oct
     request = paste_request(
         rf, redteam_member, MIXED_BLOB, step="2", mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     assert mock_organization_view_octopoes().save_declaration.call_count == 0
@@ -93,7 +99,9 @@ def test_paste_objects_invalid_input(rf, redteam_member, mock_organization_view_
     request = paste_request(
         rf, redteam_member, "not_a_valid_host!!", mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 200
     assertContains(response, "could not be created for line number(s): 1")
@@ -110,7 +118,9 @@ def test_paste_objects_invalid_input_step2(rf, redteam_member, mock_organization
         step="2",
         mock_organization_view_octopoes=mock_organization_view_octopoes,
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     assert mock_organization_view_octopoes().save_many_declarations.call_count == 0
@@ -124,7 +134,9 @@ def test_paste_objects_partial_success(rf, redteam_member, mock_organization_vie
     request = paste_request(
         rf, redteam_member, PARTIAL_BLOB, mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 200
     assertContains(response, "not a valid IP address, subnet, hostname or URL")
@@ -133,7 +145,9 @@ def test_paste_objects_partial_success(rf, redteam_member, mock_organization_vie
     request = paste_request(
         rf, redteam_member, PARTIAL_BLOB, step="2", mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     assert mock_organization_view_octopoes().save_many_declarations.call_count == 1
@@ -152,7 +166,9 @@ def test_paste_objects_clearance(rf, redteam_member, mock_organization_view_octo
         clearance_level="2",
         mock_organization_view_octopoes=mock_organization_view_octopoes,
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     assert mock_organization_view_octopoes().save_many_scan_profiles.call_count == 1
@@ -167,7 +183,9 @@ def test_paste_objects_separators(rf, redteam_member, mock_organization_view_oct
         step="2",
         mock_organization_view_octopoes=mock_organization_view_octopoes,
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     declarations = mock_organization_view_octopoes().save_many_declarations.call_args[0][0]
@@ -183,7 +201,9 @@ def test_paste_objects_duplicates_deduplicated(rf, redteam_member, mock_organiza
         step="2",
         mock_organization_view_octopoes=mock_organization_view_octopoes,
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     declarations = mock_organization_view_octopoes().save_many_declarations.call_args[0][0]
@@ -206,7 +226,9 @@ def test_paste_objects_unknown_network_declared(rf, redteam_member, mock_organiz
     request = paste_request(
         rf, redteam_member, "example.com", step="2", mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     declarations = mock_organization_view_octopoes().save_many_declarations.call_args[0][0]
@@ -232,7 +254,9 @@ def test_paste_objects_network(rf, redteam_member, mock_organization_view_octopo
         networks=[Network(name="darknet")],
         mock_organization_view_octopoes=mock_organization_view_octopoes,
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     declarations = mock_organization_view_octopoes().save_many_declarations.call_args[0][0]
@@ -256,7 +280,9 @@ def test_paste_objects_network_choices(rf, redteam_member, mock_organization_vie
     mock_organization_view_octopoes().list_objects.return_value.items = networks
 
     request = setup_request(rf.get("paste_objects"), redteam_member.user)
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 200
     choices = [value for value, _label in response.context_data["form"].fields["network"].choices]
@@ -272,7 +298,9 @@ def test_paste_objects_subnet(rf, redteam_member, mock_organization_view_octopoe
         step="2",
         mock_organization_view_octopoes=mock_organization_view_octopoes,
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     declarations = mock_organization_view_octopoes().save_many_declarations.call_args[0][0]
@@ -295,7 +323,9 @@ def test_paste_objects_single_address_cidr(rf, redteam_member, mock_organization
     request = paste_request(
         rf, redteam_member, "192.0.2.10/32", step="2", mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     declarations = mock_organization_view_octopoes().save_many_declarations.call_args[0][0]
@@ -307,7 +337,9 @@ def test_paste_objects_invalid_subnet(rf, redteam_member, mock_organization_view
     request = paste_request(
         rf, redteam_member, "192.0.2.0/33", step="2", mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     assert mock_organization_view_octopoes().save_many_declarations.call_count == 0
@@ -320,7 +352,9 @@ def test_paste_objects_subnet_notices(rf, redteam_member, mock_organization_view
     request = paste_request(
         rf, redteam_member, "10.0.0.5/8\n192.0.2.0/24", mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 200
     # 10.0.0.5/8 has host bits: shown as interpreted, and 10.0.0.0/8 > /22
@@ -335,7 +369,9 @@ def test_paste_objects_bracketed_ipv6(rf, redteam_member, mock_organization_view
     request = paste_request(
         rf, redteam_member, "[2001:db8::1]", step="2", mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     declarations = mock_organization_view_octopoes().save_many_declarations.call_args[0][0]
@@ -351,7 +387,9 @@ def test_paste_objects_single_label_hostname(rf, redteam_member, mock_organizati
     request = paste_request(
         rf, redteam_member, "aaaa\nlocalhost", step="2", mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     declarations = mock_organization_view_octopoes().save_many_declarations.call_args[0][0]
@@ -381,7 +419,7 @@ def test_paste_objects_client_cannot_declare_clearance(
         clearance_level="2",
         mock_organization_view_octopoes=mock_organization_view_octopoes,
     )
-    response = PasteObjects.as_view()(request, organization_code=client_member.organization.code)
+    response = PasteObjects.as_view()(request, organization_code=client_member.organization.code, temporal_context=None)
 
     # The posted level is not even a valid choice for a client member,
     # so the form re-renders (back at step 1) and nothing is declared.
@@ -400,7 +438,9 @@ def test_paste_objects_clearance_choices_limited_by_max_level(rf, redteam_member
     mock_organization_view_octopoes().list_objects.return_value.items = []
 
     request = setup_request(rf.get("paste_objects"), redteam_member.user)
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 200
     choices = [value for value, _label in response.context_data["form"].fields["clearance_level"].choices]
@@ -414,7 +454,9 @@ def test_paste_objects_too_many_values(rf, redteam_member, mock_organization_vie
     request = paste_request(
         rf, redteam_member, blob, step="2", mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 200
     assertContains(response, "too many values")
@@ -429,7 +471,9 @@ def test_paste_objects_bytes_failure(rf, redteam_member, mock_organization_view_
     request = paste_request(
         rf, redteam_member, "example.com", step="2", mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     mock_organization_view_octopoes().save_many_declarations.assert_called_once()
@@ -446,7 +490,9 @@ def test_paste_objects_no_evidence_for_failed_save(
     request = paste_request(
         rf, redteam_member, "example.com", step="2", mock_organization_view_octopoes=mock_organization_view_octopoes
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     mock_bytes_client().add_manual_proof.assert_not_called()
@@ -468,7 +514,9 @@ def test_paste_objects_clearance_failure_message(
         clearance_level="2",
         mock_organization_view_octopoes=mock_organization_view_octopoes,
     )
-    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+    response = PasteObjects.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     messages = list(request._messages)

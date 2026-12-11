@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from uuid import uuid4
 
 from account.mixins import OrganizationPermissionRequiredMixin, OrganizationView
@@ -22,11 +21,12 @@ from rocky.exceptions import (
     IndemnificationNotPresentException,
     TrustedClearanceLevelTooLowException,
 )
+from rocky.views.mixins import ObservedAtMixin
 
 PASTE_OBJECTS_MIME_TYPE = "manual/txt"
 
 
-class PasteObjects(OrganizationPermissionRequiredMixin, OrganizationView, FormView):
+class PasteObjects(OrganizationPermissionRequiredMixin, ObservedAtMixin, OrganizationView, FormView):
     """Add objects by pasting a blob of IPv4/IPv6 addresses, subnets, hostnames and URLs.
 
     Works in two steps, like the dedicated subnet form: step 1 takes the
@@ -43,7 +43,7 @@ class PasteObjects(OrganizationPermissionRequiredMixin, OrganizationView, FormVi
     def get_form(self, form_class=None) -> PasteObjectsForm:
         form = super().get_form(form_class)
 
-        networks = self.octopoes_api_connector.list_objects({Network}, datetime.now(UTC)).items
+        networks = self.octopoes_api_connector.list_objects({Network}, self.observed_at).items
         form.fields["network"].choices = sorted({("internet", "internet")} | {(n.name, n.name) for n in networks})
 
         # Like SubnetAddView: only members who may set clearance levels get levels,
@@ -133,13 +133,12 @@ class PasteObjects(OrganizationPermissionRequiredMixin, OrganizationView, FormVi
         network = Network(name=network_name)
         raw_input = form.cleaned_data["objects"].encode("utf-8")
         task_id = uuid4()
-        valid_time = datetime.now(UTC)
 
         try:
-            self.octopoes_api_connector.get(network.reference, valid_time)
+            self.octopoes_api_connector.get(network.reference, self.observed_at)
             network_declarations: list[Declaration] = []  # already known; do not redeclare
         except ObjectNotFoundException:
-            network_declarations = [Declaration(ooi=network, valid_time=valid_time, task_id=task_id)]
+            network_declarations = [Declaration(ooi=network, valid_time=self.observed_at, task_id=task_id)]
         except (HTTPError, ConnectorException):
             return self.add_error_notification(_("Failed to save data from the pasted objects"))
 
@@ -148,8 +147,8 @@ class PasteObjects(OrganizationPermissionRequiredMixin, OrganizationView, FormVi
         # declared just before the entry itself.
         for entry in unique_entries:
             for dependency in entry.dependencies:
-                declarations.append(Declaration(ooi=dependency, valid_time=valid_time, task_id=task_id))
-            declarations.append(Declaration(ooi=entry.ooi, valid_time=valid_time, task_id=task_id))
+                declarations.append(Declaration(ooi=dependency, valid_time=self.observed_at, task_id=task_id))
+            declarations.append(Declaration(ooi=entry.ooi, valid_time=self.observed_at, task_id=task_id))
 
         try:
             self.octopoes_api_connector.save_many_declarations(declarations, sync=True)

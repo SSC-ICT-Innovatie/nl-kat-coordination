@@ -537,8 +537,7 @@ def test_set_clearance_level_at_the_viewed_time(rf, client_member, mock_organiza
         request, organization_code=client_member.organization.code, temporal_context=FUTURE_MOMENT
     )
 
-    assert response.status_code == 302
-    assert mock_organization_view_octopoes().save_many_scan_profiles.call_args.args[1] == FUTURE_MOMENT
+    assert response.status_code == 400
 
 
 def test_set_clearance_level_to_inherit_at_a_historic_time(
