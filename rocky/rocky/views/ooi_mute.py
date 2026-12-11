@@ -58,7 +58,7 @@ class MuteFindingsBulkView(OrganizationPermissionRequiredMixin, SingleOOIMixin):
             mutes_finding_refs = [MutedFinding(finding=finding).reference for finding in selected_findings]
             self.octopoes_api_connector.delete_many(mutes_finding_refs, datetime.now(UTC))
 
-            messages.add_message(self.request, messages.SUCCESS, _("Finding(s) successfully unmuted."))
+            messages.add_message(self.request, messages.SUCCESS, _("Finding(s) successfully unmarked."))
             return redirect(reverse("finding_list", kwargs={"organization_code": self.organization.code}))
         else:
             oois = [
@@ -68,5 +68,5 @@ class MuteFindingsBulkView(OrganizationPermissionRequiredMixin, SingleOOIMixin):
 
             create_oois(self.octopoes_api_connector, self.bytes_client, oois, datetime.now(UTC), end_valid_time)
 
-            messages.add_message(self.request, messages.SUCCESS, _("Finding(s) successfully muted."))
+            messages.add_message(self.request, messages.SUCCESS, _("Finding(s) successfully suppressed."))
             return redirect(reverse("finding_list", kwargs={"organization_code": self.organization.code}))
