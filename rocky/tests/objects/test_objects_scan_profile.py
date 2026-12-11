@@ -56,11 +56,10 @@ def test_scan_profile_submit(rf, redteam_member, mock_scheduler, mock_organizati
     mocker.patch("account.mixins.OrganizationView.katalogus_client")
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(TREE_DATA)
 
-    # Passing query params in POST requests is not well-supported for RequestFactory it seems, hence the absolute path
-    query_string = urlencode({"ooi_id": "Network|testnetwork"}, doseq=True)
+    ooi = urlencode("Network|testnetwork")
     request = setup_request(
         rf.post(
-            f"/en/{redteam_member.organization.code}/objects/scan-profile/?{query_string}",
+            f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/",
             data={"scan_profile_type": "declared", "level": "1", "action": "change_clearance_level"},
         ),
         redteam_member.user,
@@ -70,7 +69,7 @@ def test_scan_profile_submit(rf, redteam_member, mock_scheduler, mock_organizati
     )
 
     assert response.status_code == 302
-    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/Network%7Ctestnetwork/scan-profile/"
+    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/"
 
 
 def test_scan_profile_submit_no_indemnification(
@@ -81,11 +80,10 @@ def test_scan_profile_submit_no_indemnification(
 
     Indemnification.objects.get(user=redteam_member.user).delete()
 
-    # Passing query params in POST requests is not well-supported for RequestFactory it seems, hence the absolute path
-    query_string = urlencode({"ooi_id": "Network|testnetwork"}, doseq=True)
+    ooi = urlencode("Network|testnetwork")
     request = setup_request(
         rf.post(
-            f"/en/{redteam_member.organization.code}/objects/scan-profile/?{query_string}",
+            f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/",
             data={"scan_profile_type": "declared", "level": "1", "action": "change_clearance_level"},
         ),
         redteam_member.user,
@@ -95,7 +93,7 @@ def test_scan_profile_submit_no_indemnification(
     )
 
     assert response.status_code == 302
-    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/Network%7Ctestnetwork/scan-profile/"
+    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/"
 
 
 def test_scan_profile_no_permissions_acknowledged(
@@ -142,11 +140,10 @@ def test_scan_profile_submit_inherited(rf, redteam_member, mock_scheduler, mock_
     mocker.patch("account.mixins.OrganizationView.katalogus_client")
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(TREE_DATA)
 
-    # Passing query params in POST requests is not well-supported for RequestFactory it seems, hence the absolute path
-    query_string = urlencode({"ooi_id": "Network|testnetwork"}, doseq=True)
+    ooi = urlencode("Network|testnetwork")
     request = setup_request(
         rf.post(
-            f"/en/{redteam_member.organization.code}/objects/scan-profile/?{query_string}",
+            f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/",
             data={"scan_profile_type": "inherited", "action": "change_clearance_level"},
         ),
         redteam_member.user,
@@ -156,5 +153,5 @@ def test_scan_profile_submit_inherited(rf, redteam_member, mock_scheduler, mock_
     )
 
     assert response.status_code == 302
-    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/Network%7Ctestnetwork/scan-profile/"
+    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/"
     assert mock_organization_view_octopoes().get_tree.call_count == 1

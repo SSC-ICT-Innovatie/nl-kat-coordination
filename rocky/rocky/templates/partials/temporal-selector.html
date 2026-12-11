@@ -1,7 +1,7 @@
 {% load i18n %}
 {% load humanize %}
 
-{% if user.is_authenticated %}
+{% if user.is_authenticated and temporal_navigation %}
     <div class="temporal-selector">
         <div class="dropdown">
             <button type="button"

@@ -36,6 +36,9 @@ class OOIDetailView(BaseOOIDetailView, OOIRelatedObjectManager, OOIFindingManage
         if self.is_historic_view:
             messages.error(self.request, _("Clearance levels cannot be set on historic views."))
             return
+        if self.is_future_view:
+            messages.error(self.request, _("Clearance levels cannot be set on future views."))
+            return
         if not self.indemnification_present:
             self.indemnification_error()
             return
