@@ -168,7 +168,7 @@ class OrganizationView(ContextMixin, View):
                 raise AcknowledgedClearanceLevelTooLowException()
 
     def raise_clearance_level(self, ooi_reference: Reference, level: int) -> bool:
-        if self.is_historic_view:
+        if self.is_temporal_view:
             raise CannotChangeHistoricClearanceLevels()
         self.verify_raise_clearance_level(level)
         self.octopoes_api_connector.save_scan_profile(
@@ -181,7 +181,7 @@ class OrganizationView(ContextMixin, View):
         return True
 
     def raise_clearance_levels(self, ooi_references: list[Reference], level: int) -> bool:
-        if self.is_historic_view:
+        if self.is_temporal_view:
             raise CannotChangeHistoricClearanceLevels()
         self.verify_raise_clearance_level(level)
         self.octopoes_api_connector.save_many_scan_profiles(
