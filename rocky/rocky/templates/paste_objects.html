@@ -73,8 +73,10 @@
                         {{ form.objects }}
                         {{ form.network }}
                         <input type="hidden" name="step" value="2">
-                        {% include "partials/form/field_input_wrapper.html" with field=form.clearance_level %}
+                        {% if not temporal_view %}
+                            {% include "partials/form/field_input_wrapper.html" with field=form.clearance_level %}
 
+                        {% endif %}
                         <button type="submit">{% translate "Add objects" %}</button>
                         <a href="{% app_url "paste_objects" %}">{% translate "Back" %}</a>
                     {% else %}
