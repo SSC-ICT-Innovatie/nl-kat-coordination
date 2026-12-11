@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-10 14:23+0000\n"
+"POT-Creation-Date: 2026-12-10 15:31+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4918,6 +4918,10 @@ msgid "Show false positives"
 msgstr ""
 
 #: tools/forms/findings.py
+msgid "Show accepted findings"
+msgstr ""
+
+#: tools/forms/findings.py
 msgid "Show muted and non-muted findings"
 msgstr ""
 
@@ -4969,6 +4973,10 @@ msgstr ""
 
 #: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
 msgid "False positive"
+msgstr ""
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Accept"
 msgstr ""
 
 #: tools/forms/ooi.py
@@ -5773,6 +5781,10 @@ msgstr ""
 
 #: rocky/templates/findings/finding_list.html
 msgid "Unmark false positives"
+msgstr ""
+
+#: rocky/templates/findings/finding_list.html
+msgid "Unmark accepted"
 msgstr ""
 
 #: rocky/templates/findings/finding_list.html

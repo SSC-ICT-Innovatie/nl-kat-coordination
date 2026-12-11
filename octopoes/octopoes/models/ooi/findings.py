@@ -156,6 +156,7 @@ class MutedFindingKind(Enum):
 
     MUTED = "muted"
     FALSE_POSITIVE = "false_positive"
+    ACCEPTED = "accepted"
 
 
 class MutedFinding(OOI):
@@ -168,8 +169,8 @@ class MutedFinding(OOI):
     finding, reason, kind
 
     The kind indicates why the finding is suppressed: as a plain mute (MutedFindingKind.MUTED, the
-    default, also implied by older MutedFinding objects that predate this field) or as a false
-    positive (MutedFindingKind.FALSE_POSITIVE).
+    default, also implied by older MutedFinding objects that predate this field), as a false
+    positive (MutedFindingKind.FALSE_POSITIVE) or as an accepted risk (MutedFindingKind.ACCEPTED).
     """
 
     object_type: Literal["MutedFinding"] = "MutedFinding"

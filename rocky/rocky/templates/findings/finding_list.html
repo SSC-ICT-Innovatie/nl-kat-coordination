@@ -69,6 +69,11 @@
                                         <icon aria-hidden="true" class="icon ti-bell"></icon>{% translate "Unmark false positives" %}
                                     </button>
                                     <input type="checkbox" class="hidden" value="true" name="unmute" checked>
+                                {% elif only_muted_kind == "accepted" %}
+                                    <button type="submit" class="ghost" form="finding-list-form">
+                                        <icon aria-hidden="true" class="icon ti-bell"></icon>{% translate "Unmark accepted" %}
+                                    </button>
+                                    <input type="checkbox" class="hidden" value="true" name="unmute" checked>
                                 {% else %}
                                     <button type="submit" class="ghost" form="finding-list-form">
                                         <icon aria-hidden="true" class="icon ti-bell"></icon>{% translate "Unmute findings" %}

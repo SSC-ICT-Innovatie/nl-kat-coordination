@@ -460,7 +460,7 @@ def get_scan_profile_inheritance(
 def list_findings(
     exclude_muted: bool = True,
     only_muted: bool = False,
-    only_muted_kind: Literal["muted", "false_positive"] | None = None,
+    only_muted_kind: Literal["muted", "false_positive", "accepted"] | None = None,
     offset: int = DEFAULT_OFFSET,
     limit: int = DEFAULT_LIMIT,
     octopoes: OctopoesService = Depends(octopoes_service),

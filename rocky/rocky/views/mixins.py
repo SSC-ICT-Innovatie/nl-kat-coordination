@@ -328,7 +328,7 @@ class FindingList:
         severities: Iterable[RiskLevelSeverity],
         exclude_muted: bool = True,
         only_muted: bool = False,
-        only_muted_kind: Literal["muted", "false_positive"] | None = None,
+        only_muted_kind: Literal["muted", "false_positive", "accepted"] | None = None,
         search_string: str | None = None,
         order_by: Literal["score", "finding_type"] = "score",
         asc_desc: Literal["asc", "desc"] = "desc",

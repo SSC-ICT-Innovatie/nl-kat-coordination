@@ -106,7 +106,7 @@ class SetClearanceLevelForm(forms.Form):
     )
 
 
-MUTED_FINDING_KIND_CHOICES = (("muted", _("Muted")), ("false_positive", _("False positive")))
+MUTED_FINDING_KIND_CHOICES = (("muted", _("Muted")), ("false_positive", _("False positive")), ("accepted", _("Accept")))
 
 
 class MuteFindingForm(forms.Form):

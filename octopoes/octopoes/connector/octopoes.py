@@ -341,7 +341,7 @@ class OctopoesAPIConnector:
         search_string: str | None = None,
         order_by: Literal["score", "finding_type"] = "score",
         asc_desc: Literal["asc", "desc"] = "desc",
-        only_muted_kind: Literal["muted", "false_positive"] | None = None,
+        only_muted_kind: Literal["muted", "false_positive", "accepted"] | None = None,
     ) -> Paginated[Finding]:
         params: dict[str, str | int | list[str] | None] = {
             "valid_time": str(valid_time),

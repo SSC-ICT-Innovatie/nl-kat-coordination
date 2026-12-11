@@ -75,12 +75,14 @@ class FindingListFilter(OctopoesView, SeveritiesMixin, ListView):
         self.muted_findings = request.GET.get("muted_findings", "non-muted")
 
         self.exclude_muted = self.muted_findings == "non-muted"
-        self.only_muted = self.muted_findings in ("muted", "false-positive")
-        only_muted_kind: Literal["muted", "false_positive"] | None = None
+        self.only_muted = self.muted_findings in ("muted", "false-positive", "accepted")
+        only_muted_kind: Literal["muted", "false_positive", "accepted"] | None = None
         if self.muted_findings == "muted":
             only_muted_kind = "muted"
         elif self.muted_findings == "false-positive":
             only_muted_kind = "false_positive"
+        elif self.muted_findings == "accepted":
+            only_muted_kind = "accepted"
         self.only_muted_kind = only_muted_kind
 
         self.search_string = request.GET.get("search", "")

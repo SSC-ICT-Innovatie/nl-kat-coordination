@@ -43,7 +43,7 @@ class MuteFindingsBulkView(OrganizationPermissionRequiredMixin, SingleOOIMixin):
         selected_findings = request.POST.getlist("finding", None)
         reason = request.POST.get("reason", None)
         kind = request.POST.get("kind", "muted")
-        if kind not in {"muted", "false_positive"}:
+        if kind not in {"muted", "false_positive", "accepted"}:
             kind = "muted"
         end_valid_time = request.POST.get("end_valid_time", None)
         if end_valid_time:

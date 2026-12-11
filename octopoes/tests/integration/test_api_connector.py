@@ -437,7 +437,32 @@ def test_muted_finding_kinds(octopoes_api_connector: OctopoesAPIConnector, valid
         == 0
     )
 
-    # Replace the false positive with a plain mute
+    # Replace the false positive with an accepted risk
+    accepted = MutedFinding(finding=finding.reference, kind=MutedFindingKind.ACCEPTED)
+    octopoes_api_connector.save_declaration(Declaration(ooi=accepted, valid_time=valid_time))
+
+    assert octopoes_api_connector.list_findings(severities, valid_time).count == 0
+    assert octopoes_api_connector.list_findings(severities, valid_time, exclude_muted=False, only_muted=True).count == 1
+    assert (
+        octopoes_api_connector.list_findings(
+            severities, valid_time, exclude_muted=False, only_muted=True, only_muted_kind="false_positive"
+        ).count
+        == 0
+    )
+    assert (
+        octopoes_api_connector.list_findings(
+            severities, valid_time, exclude_muted=False, only_muted=True, only_muted_kind="accepted"
+        ).count
+        == 1
+    )
+    assert (
+        octopoes_api_connector.list_findings(
+            severities, valid_time, exclude_muted=False, only_muted=True, only_muted_kind="muted"
+        ).count
+        == 0
+    )
+
+    # Replace the accepted risk with a plain mute
     plain_mute = MutedFinding(finding=finding.reference, reason="accepted risk")
     octopoes_api_connector.save_declaration(Declaration(ooi=plain_mute, valid_time=valid_time))
 
