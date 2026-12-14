@@ -11,7 +11,7 @@ from crisis_room.forms import AddReportSectionDashboardItemForm
 from django.conf import settings
 from django.contrib import messages
 from django.forms import Form
-from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -557,12 +557,25 @@ class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
 
     add_dashboard_item_form = AddReportSectionDashboardItemForm
 
+    def get_single_ooi(self, pk: str | None = None, observed_at=None) -> OOI:
+        pk = pk or self.ooi_id
+        try:
+            if pk.startswith("AssetReport"):
+                ooi = self.octopoes_api_connector.get(Reference.from_str(pk), valid_time=self.endofday)
+            else:
+                ooi = self.octopoes_api_connector.get_report(Reference.from_str(pk), valid_time=self.endofday)
+            return ooi
+        except Exception as e:
+            # TODO: raise the exception but let the handling be done by  the method that implements "get_single_ooi"
+            self.handle_connector_exception(e)
+            raise
+
     def setup(self, request, *args, **kwargs):
         super().setup(request, *args, **kwargs)
 
-        self.report_ooi = self.get_report_ooi()
+        self.report_type = get_report_by_id(self.ooi.report_type) if self.ooi.report_type else None
         self.report_data, self.input_oois, self.report_types, self.plugins = self.get_report_data()
-        self.recipe_ooi = self.get_recipe_ooi(self.report_ooi.report_recipe)
+        self.recipe_ooi = self.get_recipe_ooi(self.ooi.report_recipe)
 
     def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         return self.add_to_dashboard()
@@ -590,42 +603,20 @@ class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
 
         return super().get(request, *args, **kwargs)
 
-    @property
-    def custom_observed_at(self):
-        return (
-            self.observed_at.replace(hour=23, minute=59, second=59, microsecond=999999)
-            if self.observed_at < datetime.now(UTC)
-            else datetime.now(UTC).replace(hour=23, minute=59, second=59, microsecond=999999)
-        )
-
-    def get_report_ooi(self) -> ReportOOI:
-        if "asset_report_id" in self.request.GET:
-            ooi_pk = self.request.GET.get("asset_report_id")
-            return self.octopoes_api_connector.get(Reference.from_str(ooi_pk), valid_time=self.custom_observed_at)
-
-        if not self.ooi_id:
-            raise Http404
-
-        return self.octopoes_api_connector.get_report(
-            Reference.from_str(self.ooi_id), valid_time=self.custom_observed_at
-        )
-
     def get_recipe_ooi(self, recipe_id: str) -> ReportRecipe | None:
         return self.octopoes_api_connector.get(Reference.from_str(recipe_id), valid_time=self.observed_at)
 
     def get_template_names(self):
-        if self.report_ooi.report_type and issubclass(get_report_by_id(self.report_ooi.report_type), AggregateReport):
+        if self.report_type and issubclass(self.report_type, AggregateReport):
             return ["aggregate_report.html"]
-        if self.report_ooi.report_type and issubclass(
-            get_report_by_id(self.report_ooi.report_type), MultiOrganizationReport
-        ):
+        if self.report_type and issubclass(self.report_type, MultiOrganizationReport):
             return ["multi_report.html"]
         return ["generate_report.html"]
 
     def get_asset_reports(self) -> list[AssetReport]:
         return [
             report
-            for report in self.octopoes_api_connector.get_report(self.report_ooi.reference, self.observed_at).input_oois
+            for report in self.octopoes_api_connector.get_report(self.ooi.reference, self.observed_at).input_oois
             if isinstance(report, AssetReport)
         ]
 
@@ -678,19 +669,19 @@ class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
     ) -> tuple[
         dict[str, dict[str, dict[str, Any]]], list[AssetReport], list[dict[str, Any]], list[dict[str, list[Plugin]]]
     ]:
-        report_data: dict[str, Any] = self.get_report_data_from_bytes([self.report_ooi])[0][1]
+        report_data: dict[str, Any] = self.get_report_data_from_bytes([self.ooi])[0][1]
 
         report_types = self.get_report_types(report_data["input_data"]["report_types"])
         plugins = self.get_plugins(report_data["input_data"]["plugins"])
         oois = self.get_input_oois(report_data["input_data"]["input_oois"])
 
-        report_data[self.report_ooi.report_type] = {}
+        report_data[self.ooi.report_type] = {}
 
         for ooi in oois:
-            report_data[self.report_ooi.report_type][ooi.primary_key] = {
+            report_data[self.ooi.report_type][ooi.primary_key] = {
                 "data": report_data["report_data"],
-                "template": self.report_ooi.template,
-                "report_name": self.report_ooi.name,
+                "template": self.ooi.template,
+                "report_name": self.ooi.name,
             } | report_data["input_data"]
 
         return report_data, oois, report_types, plugins
@@ -700,13 +691,13 @@ class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
     ) -> tuple[
         dict[str, dict[str, dict[str, Any]]], list[AssetReport], list[dict[str, Any]], list[dict[str, list[Plugin]]]
     ]:
-        report_data = self.get_report_data_from_bytes([self.report_ooi])[0][1]
+        report_data = self.get_report_data_from_bytes([self.ooi])[0][1]
         report_types = self.get_report_types(report_data["input_data"]["report_types"])
         plugins = self.get_plugins(report_data["input_data"]["plugins"])
         if settings.ASSET_REPORTS:
-            oois = self.get_input_oois(list({asset_ooi.input_ooi for asset_ooi in self.report_ooi.input_oois}))
+            oois = self.get_input_oois(list({asset_ooi.input_ooi for asset_ooi in self.ooi.input_oois}))
         else:
-            oois = self.get_input_oois(list({*self.report_ooi.input_oois}))
+            oois = self.get_input_oois(list({*self.ooi.input_oois}))
 
         return report_data, oois, report_types, plugins
 
@@ -733,14 +724,14 @@ class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
         oois = self.get_input_oois(list(ooi_pks))
         report_type_ids = {child_report.report_type for child_report in asset_reports}
         report_types = self.get_report_types(report_type_ids)
-        plugins = self.get_plugins(self.get_report_data_from_bytes([self.report_ooi])[0][1]["input_data"]["plugins"])
+        plugins = self.get_plugins(self.get_report_data_from_bytes([self.ooi])[0][1]["input_data"]["plugins"])
 
         return report_data, oois, report_types, plugins
 
     def get_report_data(self):
-        if issubclass(get_report_by_id(self.report_ooi.report_type), ConcatenatedReport):
+        if self.report_type and issubclass(self.report_type, ConcatenatedReport):
             return self.get_report_data_concatenated_report()
-        if issubclass(get_report_by_id(self.report_ooi.report_type), AggregateReport | MultiOrganizationReport):
+        if self.report_type and issubclass(self.report_type, AggregateReport | MultiOrganizationReport):
             return self.get_report_data_aggregate_report_or_multi_report()
 
         return self.get_report_data_single_report()
@@ -748,7 +739,7 @@ class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["report_data"] = self.report_data
-        context["report_ooi"] = self.report_ooi
+        context["report_ooi"] = self.ooi
         context["recipe_ooi"] = self.recipe_ooi
         context["oois"] = self.input_oois
         context["report_types"] = self.report_types
@@ -787,10 +778,8 @@ class ViewReportPDFView(ViewReportView, WeasyTemplateResponseMixin):
     pdf_options = {"pdf_variant": "pdf/ua-1"}
 
     def get_template_names(self):
-        if self.report_ooi.report_type and issubclass(get_report_by_id(self.report_ooi.report_type), AggregateReport):
+        if self.report_type and issubclass(self.report_type, AggregateReport):
             return ["aggregate_report_pdf.html"]
-        if self.report_ooi.report_type and issubclass(
-            get_report_by_id(self.report_ooi.report_type), MultiOrganizationReport
-        ):
+        if self.report_type and issubclass(self.report_type, MultiOrganizationReport):
             return ["multi_report_pdf.html"]
         return ["generate_report_pdf.html"]

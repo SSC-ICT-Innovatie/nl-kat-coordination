@@ -146,6 +146,10 @@ class ObservedAtMixin(ContextMixin, View):
         """The current url, but with any temporal context reset to now"""
         return self.get_temporal_url(None)
 
+    @property
+    def endofday(self):
+        return self.observed_at.replace(hour=23, minute=59, second=59, microsecond=999999)
+
     def get_temporal_url(self, observed_at: datetime | None) -> str:
         # resolver_match is set by Django's URL dispatcher; it is only absent when the view is
         # reached without going through URL resolution (e.g. an unresolved request). In that case
@@ -194,9 +198,9 @@ class ObservedAtMixin(ContextMixin, View):
 class OctopoesView(ObservedAtMixin, OrganizationView):
     add_object_to_dashboard_form = None
 
-    def get_single_ooi(self, pk: str, observed_at=None) -> OOI:
+    def get_single_ooi(self, pk: str | None = None, observed_at=None) -> OOI:
         try:
-            ref = Reference.from_str(pk)
+            ref = Reference.from_str(pk or self.ooi_id)
             ooi = self.octopoes_api_connector.get(ref, valid_time=observed_at or self.observed_at)
 
             return ooi
