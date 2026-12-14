@@ -12,9 +12,10 @@ from tools.forms.upload_raw import UploadRawForm
 from tools.view_helpers import Breadcrumb, BreadcrumbsMixin
 
 from octopoes.models.types import OOI_TYPES
+from rocky.views.mixins import ObservedAtMixin
 
 
-class UploadRaw(OrganizationPermissionRequiredMixin, BreadcrumbsMixin, OrganizationView, FormView):
+class UploadRaw(OrganizationPermissionRequiredMixin, BreadcrumbsMixin, ObservedAtMixin, OrganizationView, FormView):
     template_name = "upload_raw.html"
     form_class = UploadRawForm
     permission_required = "tools.can_scan_organization"
@@ -31,7 +32,7 @@ class UploadRaw(OrganizationPermissionRequiredMixin, BreadcrumbsMixin, Organizat
         return initial
 
     def build_breadcrumbs(self) -> list[Breadcrumb]:
-        kwargs = {"organization_code": self.organization.code, "temporal_context": self.kwargs.get("temporal_context")}
+        kwargs = {"organization_code": self.organization.code, "temporal_context": self.temporal_context}
         return [
             {"url": reverse("ooi_list", kwargs=kwargs), "text": _("Objects")},
             {"url": reverse("upload_raw", kwargs=kwargs), "text": _("Upload raw")},
@@ -57,17 +58,13 @@ class UploadRaw(OrganizationPermissionRequiredMixin, BreadcrumbsMixin, Organizat
         raw_file = form.cleaned_data["raw_file"]
         mime_types = form.cleaned_data["mime_types"]
         input_ooi = form.cleaned_data["ooi"]
-        valid_time = None
-        if "date" in form.cleaned_data:
-            valid_time = form.cleaned_data["date"].replace(tzinfo=UTC)
-
         try:
             self.bytes_client.upload_raw(
                 raw_file.read(),
                 mime_types,
                 input_ooi=input_ooi.primary_key,
                 input_dict=input_ooi.serialize(),
-                valid_time=valid_time,
+                valid_time=self.observed_at,
             )
         except HTTPStatusError as exc:
             return self.add_error_notification(
@@ -79,15 +76,15 @@ class UploadRaw(OrganizationPermissionRequiredMixin, BreadcrumbsMixin, Organizat
             self.add_success_notification(_("Raw file successfully added."))
 
     def get_form_kwargs(self):
-        kwargs = {"connector": self.octopoes_api_connector, "ooi_list": self.get_ooi_options()}
+        kwargs = {
+            "connector": self.octopoes_api_connector,
+            "observed_at": self.observed_at,
+            "ooi_list": self.get_ooi_options(),
+        }
         kwargs.update(super().get_form_kwargs())
 
         if "ooi_class" in kwargs:
             del kwargs["ooi_class"]
-
-        observed_at = self.request.GET.get("observed_at")
-        if observed_at:
-            kwargs["observed_at"] = observed_at
 
         return kwargs
 

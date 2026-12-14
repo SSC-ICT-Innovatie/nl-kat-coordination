@@ -41,7 +41,6 @@ class FindingTypeAddView(ObservedAtMixin, OrganizationView, FormView):
         return context
 
     def form_valid(self, form):
-        self.api_connector = self.octopoes_api_connector
         form_data = form.cleaned_data
         # set data
         finding_type = KATFindingType(id=form_data["id"])
@@ -64,7 +63,7 @@ class FindingTypeAddView(ObservedAtMixin, OrganizationView, FormView):
         declaration = Declaration(ooi=finding_type, valid_time=self.observed_at, task_id=str(task_id))
 
         self.bytes_client.add_manual_proof(task_id, BytesClient.raw_from_declarations([declaration]))
-        self.api_connector.save_declaration(declaration, sync=True)
+        self.octopoes_api_connector.save_declaration(declaration, sync=True)
 
         return redirect(
             reverse(

@@ -1,4 +1,4 @@
-from urllib.parse import urlencode
+from urllib.parse import quote
 
 from pytest_django.asserts import assertContains, assertNotContains
 from tools.models import Indemnification
@@ -56,7 +56,7 @@ def test_scan_profile_submit(rf, redteam_member, mock_scheduler, mock_organizati
     mocker.patch("account.mixins.OrganizationView.katalogus_client")
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(TREE_DATA)
 
-    ooi = urlencode("Network|testnetwork")
+    ooi = quote("Network|testnetwork")
     request = setup_request(
         rf.post(
             f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/",
@@ -80,7 +80,7 @@ def test_scan_profile_submit_no_indemnification(
 
     Indemnification.objects.get(user=redteam_member.user).delete()
 
-    ooi = urlencode("Network|testnetwork")
+    ooi = quote("Network|testnetwork")
     request = setup_request(
         rf.post(
             f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/",
@@ -140,7 +140,7 @@ def test_scan_profile_submit_inherited(rf, redteam_member, mock_scheduler, mock_
     mocker.patch("account.mixins.OrganizationView.katalogus_client")
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(TREE_DATA)
 
-    ooi = urlencode("Network|testnetwork")
+    ooi = quote("Network|testnetwork")
     request = setup_request(
         rf.post(
             f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/",

@@ -164,13 +164,14 @@ class OOIListView(BreadcrumbsMixin, BaseOOIListView, OctopoesView, AddDashboardI
     ) -> HttpResponse:
         scan_profiles = [EmptyScanProfile(reference=Reference.from_str(ooi)) for ooi in selected_oois]
 
-        try:
-            self.octopoes_api_connector.save_many_scan_profiles(scan_profiles, valid_time=self.observed_at)
-        except CannotChangeHistoricClearanceLevels:
+        if self.is_temporal_view:
             messages.add_message(
                 request, messages.ERROR, _("Could reset clearance levels to inherit on historic timelines")
             )
             return self.get(request, status=400, *args, **kwargs)
+
+        try:
+            self.octopoes_api_connector.save_many_scan_profiles(scan_profiles, valid_time=self.observed_at)
         except (HTTPError, RemoteException, ConnectionError):
             messages.add_message(
                 request, messages.ERROR, _("An error occurred while setting clearance levels to inherit.")
@@ -190,11 +191,10 @@ class OOIListView(BreadcrumbsMixin, BaseOOIListView, OctopoesView, AddDashboardI
         return redirect(self.build_breadcrumbs()[0]["url"])
 
     def _delete_oois(self, selected_oois: list[str], request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
-        connector = self.octopoes_api_connector
-        valid_time = self.observed_at
-
         try:
-            connector.delete_many([Reference.from_str(ooi) for ooi in selected_oois], valid_time)
+            self.octopoes_api_connector.delete_many(
+                [Reference.from_str(ooi) for ooi in selected_oois], self.observed_at
+            )
         except (HTTPError, RemoteException, ConnectionError):
             messages.add_message(request, messages.ERROR, _("An error occurred while deleting oois."))
             return self.get(request, status=500, *args, **kwargs)

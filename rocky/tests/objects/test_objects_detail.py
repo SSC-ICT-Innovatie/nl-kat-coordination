@@ -1,5 +1,5 @@
 from copy import deepcopy
-from urllib.parse import urlencode
+from urllib.parse import quote
 
 import pytest
 from django.template.loader import render_to_string
@@ -172,7 +172,7 @@ def test_answer_question(
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(QUESTION_DATA)
     mock_organization_view_octopoes().get.side_effect = ObjectNotFoundException("Config not found")
 
-    ooi = urlencode("Question|/test|Network|testnetwork")
+    ooi = quote("Question|/test|Network|testnetwork")
     request = setup_request(
         rf.post(
             f"/en/{client_member.organization.code}/now/objects/{ooi}",
@@ -180,7 +180,9 @@ def test_answer_question(
         ),
         client_member.user,
     )
-    response = OOIDetailView.as_view()(request, organization_code=client_member.organization.code)
+    response = OOIDetailView.as_view()(
+        request, organization_code=client_member.organization.code, temporal_context=None
+    )
 
     assertContains(response, "Question has been answered.", status_code=200)
     assert mock_organization_view_octopoes().get_tree.call_count == 1
@@ -199,7 +201,7 @@ def test_answer_question_bad_schema(
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(QUESTION_DATA)
     mock_organization_view_octopoes().get.side_effect = ObjectNotFoundException("Config not found")
 
-    ooi = urlencode("Question|/test|Network|testnetwork")
+    ooi = quote("Question|/test|Network|testnetwork")
 
     request = setup_request(
         rf.post(
@@ -236,7 +238,7 @@ def test_ooi_detail_start_scan(
     )
 
     # Passing query params in POST requests is not well-supported for RequestFactory it seems, hence the absolute path
-    ooi = urlencode(network.reference)
+    ooi = quote(network.reference)
     request = setup_request(
         rf.post(
             f"/en/{client_member.organization.code}/now/objects/{ooi}",
@@ -273,7 +275,7 @@ def test_ooi_detail_start_scan_no_indemnification(
     Indemnification.objects.get(user=client_member.user).delete()
 
     # Passing query params in POST requests is not well-supported for RequestFactory it seems, hence the absolute path
-    ooi = urlencode(network.reference)
+    ooi = quote(network.reference)
     request = setup_request(
         rf.post(
             f"/en/{client_member.organization.code}/now/objects/{ooi}",
@@ -297,7 +299,7 @@ def test_ooi_detail_start_scan_no_action(
     mock_organization_view_octopoes().get.return_value = network
 
     # Passing query params in POST requests is not well-supported for RequestFactory it seems, hence the absolute path
-    ooi = urlencode(network.reference)
+    ooi = quote(network.reference)
     request = setup_request(
         rf.post(f"/en/{client_member.organization.code}/now/objects/{ooi}", data={"boefje_id": "nmap"}),
         client_member.user,

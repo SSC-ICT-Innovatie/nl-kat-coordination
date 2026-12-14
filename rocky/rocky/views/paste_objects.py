@@ -90,7 +90,9 @@ class PasteObjects(OrganizationPermissionRequiredMixin, ObservedAtMixin, Organiz
     def form_valid(self, form):
         if self.request.POST.get("step") == "2":
             if not self.process_blob(form):
-                return redirect("paste_objects", organization_code=self.organization.code)
+                return redirect(
+                    "paste_objects", organization_code=self.organization.code, temporal_context=self.temporal_context
+                )
             return super().form_valid(form)
         return self.render_review(form)
 

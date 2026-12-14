@@ -497,10 +497,9 @@ FUTURE_MOMENT = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=1)
 
 
 def test_set_clearance_level_at_a_historic_time(rf, client_member, mock_organization_view_octopoes, url_kwargs):
-    """Setting a clearance level while viewing the past records it at that moment (#5227).
+    """Setting a clearance level while viewing the past should be blocked.
 
-    Both the transaction time and the valid time are kept, so a boefje run after the fact is
-    still explainable -- see underdarknl on the PR.
+    This should be blocked, as we cannot run boefjes in the past.
     """
     client_member.trusted_clearance_level = 4
     client_member.acknowledged_clearance_level = 4
@@ -518,11 +517,10 @@ def test_set_clearance_level_at_a_historic_time(rf, client_member, mock_organiza
     assert response.status_code == 400
 
 
-def test_set_clearance_level_at_the_viewed_time(rf, client_member, mock_organization_view_octopoes, url_kwargs):
-    """Setting a clearance level while viewing the past records it at that moment (#5227).
+def test_set_clearance_level_at_a_future_time(rf, client_member, mock_organization_view_octopoes, url_kwargs):
+    """Setting a clearance level while viewing the future should be blocked.
 
-    Both the transaction time and the valid time are kept, so a boefje run after the fact is
-    still explainable -- see underdarknl on the PR.
+    we cannot schedule future tasks yet.
     """
     client_member.trusted_clearance_level = 4
     client_member.acknowledged_clearance_level = 4
@@ -543,7 +541,8 @@ def test_set_clearance_level_at_the_viewed_time(rf, client_member, mock_organiza
 def test_set_clearance_level_to_inherit_at_a_historic_time(
     rf, client_member, mock_organization_view_octopoes, url_kwargs
 ):
-    """Resetting a clearance level to inherited follows the viewed time as well."""
+    """Resetting a clearance level to inherited in the past should be disallowed
+    we cannot stop scans from having happened."""
     client_member.trusted_clearance_level = 4
     client_member.acknowledged_clearance_level = 4
     client_member.save()
@@ -560,10 +559,9 @@ def test_set_clearance_level_to_inherit_at_a_historic_time(
     assert response.status_code == 400
 
 
-def test_set_clearance_level_to_inherit_at_the_viewed_time(
-    rf, client_member, mock_organization_view_octopoes, url_kwargs
-):
-    """Resetting a clearance level to inherited follows the viewed time as well."""
+def test_set_clearance_level_to_inherit_at_future_time(rf, client_member, mock_organization_view_octopoes, url_kwargs):
+    """Resetting a clearance level to inherited in the future should be disallowed
+    we cannot add/change schedules for future events yet."""
     client_member.trusted_clearance_level = 4
     client_member.acknowledged_clearance_level = 4
     client_member.save()
@@ -577,8 +575,7 @@ def test_set_clearance_level_to_inherit_at_the_viewed_time(
         request, organization_code=client_member.organization.code, temporal_context=FUTURE_MOMENT
     )
 
-    assert response.status_code == 302
-    assert mock_organization_view_octopoes().save_many_scan_profiles.call_args.kwargs["valid_time"] == FUTURE_MOMENT
+    assert response.status_code == 400
 
 
 def test_delete_oois_at_the_viewed_time(rf, redteam_member, mock_organization_view_octopoes):
