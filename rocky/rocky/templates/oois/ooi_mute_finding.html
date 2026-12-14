@@ -9,8 +9,8 @@
     <main id="main-content">
         <section>
             <div class="layout-form">
-                <h1>{% translate "Mute finding:" %} {{ ooi.human_readable }}</h1>
-                <p>{% translate "Give a reason below why you want to mute this finding." %}</p>
+                <h1>{% translate "Suppress finding:" %} {{ ooi.human_readable }}</h1>
+                <p>{% translate "Give a reason below why you want to suppress this finding." %}</p>
                 <form action="{% url 'ooi_add' ooi_type=ooi_type organization_code=organization.code %}"
                       novalidate
                       method="post"
