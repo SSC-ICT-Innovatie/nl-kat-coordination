@@ -479,9 +479,57 @@ class BoefjeScheduler(Scheduler):
                 )
                 future.add_done_callback(self.log_future_exceptions)
 
+    def reenable_disabled_schedule(self, boefje_task: models.BoefjeTask) -> None:
+        """Re-enable the schedule for this task hash when it is disabled.
+
+        A schedule should reflect the current combination of ooi, boefje and
+        organisation. When a task is pushed for a disabled schedule, the
+        reason it was disabled (a deleted ooi, a disabled boefje, a scan
+        level that was too low, ...) no longer holds. Without re-enabling
+        here, a disable that is resolved within the grace period would never
+        be undone: the grace and running checks below stop the push, and the
+        rescheduling loop only considers enabled schedules, so the schedule
+        would stay disabled for good.
+        """
+        schedule_db = self.ctx.datastores.schedule_store.get_schedule_by_hash(boefje_task.hash)
+        if schedule_db is None or schedule_db.enabled:
+            return
+
+        self.logger.info(
+            "Schedule %s is disabled, re-enabling it because a new task is being pushed for it",
+            schedule_db.id,
+            schedule_id=schedule_db.id,
+            task_hash=boefje_task.hash,
+            boefje_id=boefje_task.boefje.id,
+            ooi_primary_key=boefje_task.input_ooi,
+            scheduler_id=self.scheduler_id,
+        )
+        schedule_db.enabled = True
+        schedule_db = self.calculate_deadline(schedule_db)
+        self.ctx.datastores.schedule_store.update_schedule(schedule_db)
+
     @exception_handler
     @tracer.start_as_current_span("BoefjeScheduler.push_boefje_task")
     def push_boefje_task(self, boefje_task: models.BoefjeTask, create_schedule: bool = True, caller: str = "") -> None:
+        # The checks below decide whether a task is pushed *now*, not whether
+        # the schedule for it is still valid. So re-enable a disabled schedule
+        # before them: otherwise a disable that is resolved within the grace
+        # period would never be undone.
+        if create_schedule:
+            try:
+                self.reenable_disabled_schedule(boefje_task)
+            except (ExternalServiceError, StorageError) as error:
+                # Not fatal for the push itself: the schedule stays disabled
+                # and a next push will try to re-enable it again.
+                self.logger.warning(
+                    "Could not re-enable disabled schedule for task hash %s: %s",
+                    boefje_task.hash,
+                    error,
+                    task_hash=boefje_task.hash,
+                    scheduler_id=self.scheduler_id,
+                    caller=caller,
+                )
+
         # TODO, let the database handle integrity, however upstream we have
         # decided that in that case we want to update the existing record on the
         # queue to reflect the pushed changes, which is not what we'd want in
@@ -686,11 +734,10 @@ class BoefjeScheduler(Scheduler):
             True if the task is still running, False otherwise.
         """
         # Is task still running according to the datastore?
-        if task_db is not None and task_db.status not in [
-            models.TaskStatus.FAILED,
-            models.TaskStatus.COMPLETED,
-            models.TaskStatus.TIMEOUT,
-        ]:
+        # CANCELLED is not an active status: a cancelled task (e.g. its OOI
+        # was deleted) never ran, so it should not block a new task for the
+        # same boefje and OOI from being pushed.
+        if task_db is not None and task_db.status in models.ACTIVE_TASK_STATUSES:
             self.logger.debug(
                 "Task is still running, according to the datastore", task_id=task_db.id, scheduler_id=self.scheduler_id
             )
