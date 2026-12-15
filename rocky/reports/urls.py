@@ -45,13 +45,6 @@ urlpatterns = [
     path("report-history/subreports", SubreportView.as_view(), name="subreports"),
 ]
 
-# View report urls
-urlpatterns += [
-    path("view", ViewReportView.as_view(), name="view_report"),
-    path("view/pdf/", ViewReportPDFView.as_view(), name="view_report_pdf"),
-    path("view/json/", ViewReportView.as_view(), name="view_report_json"),
-]
-
 # Generate report urls
 urlpatterns += [
     path("generate-report/", LandingGenerateReportView.as_view(), name="generate_report_landing"),
@@ -96,4 +89,11 @@ urlpatterns += [
     path("multi-report/setup-scan/", SetupScanMultiReportView.as_view(), name="multi_report_setup_scan"),
     path("multi-report/export-setup/", ExportSetupMultiReportView.as_view(), name="multi_report_export_setup"),
     path("multi-report/view/", MultiReportView.as_view(), name="multi_report_view"),
+]
+
+# View report urls
+urlpatterns += [
+    path("<ooi:ooi>/", ViewReportView.as_view(), name="view_report"),
+    path("<ooi:ooi>/pdf/", ViewReportPDFView.as_view(), name="view_report_pdf"),
+    path("<ooi:ooi>/json/", ViewReportView.as_view(), name="view_report_json"),
 ]

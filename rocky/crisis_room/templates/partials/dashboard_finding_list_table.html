@@ -25,15 +25,15 @@
                         {% endif %}
                         {% if column_value == "finding" %}
                             {% if finding.finding_type.name %}
-                                <a href="{% ooi_url "ooi_detail" finding.finding.primary_key organization.code query=mandatory_fields observed_at=observed_at %}"
+                                <a href="{% app_url "ooi_detail" ooi=finding.finding.primary_key %}"
                                    title="{% blocktranslate trimmed with finding=finding.finding_type.name %} Show details for {{ finding }} {% endblocktranslate %}">{{ finding.finding_type.name }}</a>
                             {% else %}
-                                <a href="{% ooi_url "ooi_detail" finding.finding.primary_key organization.code query=mandatory_fields observed_at=observed_at %}"
+                                <a href="{% app_url "ooi_detail" ooi=finding.finding.primary_key %}"
                                    title="{% blocktranslate trimmed with finding=finding.finding.finding_type %} Show details for {{ finding }} {% endblocktranslate %}">{{ finding.finding.finding_type.human_readable }}</a>
                             {% endif %}
                         {% endif %}
                         {% if column_value == "location" %}
-                            <a href="{% ooi_url "ooi_detail" finding.finding.ooi organization.code query=mandatory_fields observed_at=observed_at %}"
+                            <a href="{% app_url "ooi_detail" ooi=finding.finding.ooi %}"
                                title="{% blocktranslate trimmed with finding=finding.finding.primary_key %} Show details for {{ finding }} {% endblocktranslate %}">{{ finding.finding.ooi.human_readable }}</a>
                         {% endif %}
                         {% if column_value == "tree" %}
@@ -73,10 +73,10 @@
                                     <dt>{% translate "Finding" %}</dt>
                                     <dd>
                                         {% if finding.finding_type.name %}
-                                            <a href="{% ooi_url "ooi_detail" finding.finding.primary_key organization.code query=mandatory_fields observed_at=observed_at %}"
+                                            <a href="{% app_url "ooi_detail" ooi=finding.finding.primary_key %}"
                                                title="{% blocktranslate trimmed with finding=finding.finding_type.name %} Show details for {{ finding }} {% endblocktranslate %}">{{ finding.finding_type.name }}</a>
                                         {% else %}
-                                            <a href="{% ooi_url "ooi_detail" finding.finding.primary_key organization.code query=mandatory_fields observed_at=observed_at %}"
+                                            <a href="{% app_url "ooi_detail" ooi=finding.finding.primary_key %}"
                                                title="{% blocktranslate trimmed with finding=finding.finding.finding_type %} Show details for {{ finding }} {% endblocktranslate %}">{{ finding.finding.finding_type.human_readable }}</a>
                                         {% endif %}
                                     </dd>
@@ -85,14 +85,14 @@
                             <div>
                                 <dt>{% translate "Finding type" %}</dt>
                                 <dd>
-                                    <a href="{% ooi_url "ooi_detail" finding.finding_type organization.code query=mandatory_fields observed_at=observed_at %}"
+                                    <a href="{% app_url "ooi_detail" ooi=finding.finding_type %}"
                                        title="{% blocktranslate trimmed with finding_type=finding.finding_type.human_readable %} Show details for {{ finding_type }} {% endblocktranslate %}">{{ finding.finding_type.human_readable }}</a>
                                 </dd>
                             </div>
                             <div>
                                 <dt>{% translate "OOI type" %}</dt>
                                 <dd>
-                                    <a href="{% url "ooi_list" organization_code=organization.code %}?observed_at={{ observed_at }}&ooi_type={{ finding.ooi.object_type }}"
+                                    <a href="{% app_url "ooi_list" %}?ooi_type={{ finding.ooi.object_type }}"
                                        title="{% blocktranslate trimmed with ooi_type=finding.ooi.object_type %} Show {{ ooi_type }} objects {% endblocktranslate %}">{{ finding.ooi.object_type }}</a>
                                 </dd>
                             </div>
@@ -100,7 +100,7 @@
                                 <div>
                                     <dt>{% translate "Location" %}</dt>
                                     <dd>
-                                        <a href="{% ooi_url "ooi_detail" finding.finding.ooi organization.code query=mandatory_fields observed_at=observed_at %}"
+                                        <a href="{% app_url "ooi_detail" ooi=finding.finding.ooi %}"
                                            title="{% blocktranslate trimmed with ooi=finding.finding.ooi.human_readable %} Show details for {{ ooi }} {% endblocktranslate %}">{{ finding.finding.ooi.human_readable }}</a>
                                     </dd>
                                 </div>
@@ -147,7 +147,7 @@
                                     <dd>
                                         <a aria-label="Navigate to tree view of {{ finding.finding.human_readable }}"
                                            class="actions icon-only ti-subtask button"
-                                           href="{% ooi_url 'ooi_tree' finding.finding.primary_key organization.code query=mandatory_fields observed_at=observed_at %}">{% translate "Tree" %}</a>
+                                           href="{% app_url 'ooi_tree' ooi=finding.finding.primary_key %}">{% translate "Tree" %}</a>
                                     </dd>
                                 </div>
                             {% endif %}
@@ -157,7 +157,7 @@
                                     <dd>
                                         <a aria-label="Navigate to graph view of {{ finding.finding.human_readable }}"
                                            class="actions icon-only ti-affiliate button"
-                                           href="{% ooi_url 'ooi_graph' finding.finding.primary_key organization.code query=mandatory_fields observed_at=observed_at %}">{% translate "Graph" %}</a>
+                                           href="{% app_url 'ooi_graph' ooi=finding.finding.primary_key %}">{% translate "Graph" %}</a>
                                     </dd>
                                 </div>
                             {% endif %}

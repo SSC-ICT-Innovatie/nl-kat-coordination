@@ -48,8 +48,8 @@ class ReportViewSet(OrganizationAPIMixin, viewsets.ReadOnlyModelViewSet):
         url = url_with_querystring(
             reverse("view_report_pdf", kwargs={"organization_code": self.organization.code}),
             True,
-            report_id=report_ooi_id,
-            observed_at=self.valid_time.isoformat(),
+            ooi=report_ooi_id,
+            temporal_context=self.valid_time.isoformat(),
         )
 
         return HttpResponseRedirect(redirect_to=url)
