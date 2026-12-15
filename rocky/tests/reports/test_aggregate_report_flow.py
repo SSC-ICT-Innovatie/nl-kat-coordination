@@ -336,12 +336,14 @@ def test_json_download_aggregate_report(
         ("7b305f0d-c0a7-4ad5-af1e-31f81fc229c2", get_aggregate_report_from_bytes)
     ]
 
-    request = setup_request(
-        rf.get("view_report_json", {"json": "true", "report_id": f"{get_aggregate_report_ooi.primary_key}"}),
-        client_member.user,
-    )
+    request = setup_request(rf.get("view_report_json", {"json": "true"}), client_member.user)
 
-    json_response = ViewReportView.as_view()(request, organization_code=client_member.organization.code)
+    json_response = ViewReportView.as_view()(
+        request,
+        organization_code=client_member.organization.code,
+        ooi=get_aggregate_report_ooi.primary_key,
+        temportal_context=None,
+    )
 
     assert json_response.status_code == 200
 
@@ -375,12 +377,14 @@ def test_json_download_aggregate_report_with_organization_tags(
         ("7b305f0d-c0a7-4ad5-af1e-31f81fc229c2", get_aggregate_report_from_bytes)
     ]
 
-    request = setup_request(
-        rf.get("view_report_json", {"json": "true", "report_id": f"{get_aggregate_report_ooi.primary_key}"}),
-        client_member.user,
-    )
+    request = setup_request(rf.get("view_report_json", {"json": "true"}), client_member.user)
 
-    json_response = ViewReportView.as_view()(request, organization_code=client_member.organization.code)
+    json_response = ViewReportView.as_view()(
+        request,
+        organization_code=client_member.organization.code,
+        ooi=get_aggregate_report_ooi.primary_key,
+        temporal_context=None,
+    )
 
     assert json_response.status_code == 200
     data = json.loads(json_response.content)
