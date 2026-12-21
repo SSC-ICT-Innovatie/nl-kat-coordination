@@ -149,7 +149,7 @@ class OrganizationForm(BaseRockyModelForm):
                 attrs={
                     "placeholder": _("The name of the organization."),
                     "autocomplete": "off",
-                    "aria-describedby": _("explanation-organization-name"),
+                    "aria-describedby": "explanation-organization-name",
                 }
             ),
             "code": forms.TextInput(
@@ -158,7 +158,7 @@ class OrganizationForm(BaseRockyModelForm):
                         code_length=ORGANIZATION_CODE_LENGTH
                     ),
                     "autocomplete": "off",
-                    "aria-describedby": _("explanation-organization-code"),
+                    "aria-describedby": "explanation-organization-code",
                 }
             ),
         }
