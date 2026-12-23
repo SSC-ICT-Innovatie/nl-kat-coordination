@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 19:00+0000\n"
+"POT-Creation-Date: 2026-12-11 08:48+0000\n"
 "PO-Revision-Date: 2026-09-30 19:33+0000\n"
 "Last-Translator: jan klopper <jan@underdark.nl>\n"
 "Language-Team: Papiamento <https://hosted.weblate.org/projects/openkat/nl-"
@@ -4975,6 +4975,14 @@ msgid "Show muted findings"
 msgstr "Mustra diskubrimentu muted"
 
 #: tools/forms/findings.py
+msgid "Show false positives"
+msgstr ""
+
+#: tools/forms/findings.py
+msgid "Show accepted findings"
+msgstr ""
+
+#: tools/forms/findings.py
 msgid "Show muted and non-muted findings"
 msgstr "Mustra diskubrimentu muted i non-muted"
 
@@ -5020,6 +5028,22 @@ msgstr "Mustra Boefjes ku ku a surpasa OOI's su nivel di autorisashon"
 msgid ""
 "All the boefjes with a scan level below or equal to the clearance level will "
 "be allowed to scan this object."
+msgstr ""
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Muted"
+msgstr ""
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "False positive"
+msgstr ""
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Accept"
+msgstr ""
+
+#: tools/forms/ooi.py
+msgid "Mark as"
 msgstr ""
 
 #: tools/forms/ooi.py
@@ -5838,6 +5862,14 @@ msgid "Mute findings"
 msgstr "Muta diskubrimentu"
 
 #: rocky/templates/findings/finding_list.html
+msgid "Unmark false positives"
+msgstr ""
+
+#: rocky/templates/findings/finding_list.html
+msgid "Unmark accepted"
+msgstr ""
+
+#: rocky/templates/findings/finding_list.html
 msgid "Unmute findings"
 msgstr ""
 
@@ -6445,12 +6477,12 @@ msgid "Edit clearance level"
 msgstr ""
 
 #: rocky/templates/oois/ooi_mute_finding.html
-msgid "Mute finding:"
+msgid "Suppress finding:"
 msgstr ""
 
 #: rocky/templates/oois/ooi_mute_finding.html
-msgid "Give a reason below why you want to mute this finding."
-msgstr "Duna un motibu abao dikon bo ke muta e diskubrimentu aki."
+msgid "Give a reason below why you want to suppress this finding."
+msgstr ""
 
 #: rocky/templates/oois/ooi_mute_finding.html
 #: rocky/templates/partials/mute_findings_modal.html
@@ -6936,6 +6968,10 @@ msgstr "Sigiénte"
 
 #: rocky/templates/partials/mute_findings_modal.html
 msgid "You are muting the selected findings."
+msgstr ""
+
+#: rocky/templates/partials/mute_findings_modal.html
+msgid "Mark findings as:"
 msgstr ""
 
 #: rocky/templates/partials/mute_findings_modal.html
@@ -7859,12 +7895,12 @@ msgid "Please select at least one finding."
 msgstr "Por fabor, selektá al menos un diskubrimentu."
 
 #: rocky/views/ooi_mute.py
-msgid "Finding(s) successfully unmuted."
+msgid "Finding(s) successfully unmarked."
 msgstr ""
 
 #: rocky/views/ooi_mute.py
-msgid "Finding(s) successfully muted."
-msgstr "Diskubrimentu(nan) mutá ku éksito."
+msgid "Finding(s) successfully suppressed."
+msgstr ""
 
 #: rocky/views/ooi_tree.py
 msgid "Tree Visualisation"
@@ -8127,6 +8163,12 @@ msgstr ""
 #: rocky/views/upload_raw.py
 msgid "Raw file successfully added."
 msgstr "Arkivo crudo añadi ku èxito."
+
+#~ msgid "Give a reason below why you want to mute this finding."
+#~ msgstr "Duna un motibu abao dikon bo ke muta e diskubrimentu aki."
+
+#~ msgid "Finding(s) successfully muted."
+#~ msgstr "Diskubrimentu(nan) mutá ku éksito."
 
 #, fuzzy
 #~ msgid "Findings @ "
