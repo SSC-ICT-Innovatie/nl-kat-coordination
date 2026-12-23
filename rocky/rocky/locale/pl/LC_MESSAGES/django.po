@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Polish (OpenKAT)\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 19:00+0000\n"
+"POT-Creation-Date: 2026-12-11 08:48+0000\n"
 "PO-Revision-Date: 2026-09-30 19:33+0000\n"
 "Last-Translator: jan klopper <jan@underdark.nl>\n"
 "Language-Team: Polish <https://hosted.weblate.org/projects/openkat/nl-kat-"
@@ -5453,6 +5453,14 @@ msgid "Show muted findings"
 msgstr "Pokaż wyciszone wyniki"
 
 #: tools/forms/findings.py
+msgid "Show false positives"
+msgstr ""
+
+#: tools/forms/findings.py
+msgid "Show accepted findings"
+msgstr ""
+
+#: tools/forms/findings.py
 msgid "Show muted and non-muted findings"
 msgstr "Pokaż wyciszone i niewyciszone wyniki"
 
@@ -5499,6 +5507,22 @@ msgid ""
 msgstr ""
 "Wszystkie boefje z poziomem skanowania niższym lub równym poziomowi "
 "zezwolenia będą mogły skanować ten obiekt."
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Muted"
+msgstr ""
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "False positive"
+msgstr ""
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Accept"
+msgstr ""
+
+#: tools/forms/ooi.py
+msgid "Mark as"
+msgstr ""
 
 #: tools/forms/ooi.py
 msgid "Expires by (UTC)"
@@ -6369,6 +6393,14 @@ msgid "Mute findings"
 msgstr "Wycisz ustalenia"
 
 #: rocky/templates/findings/finding_list.html
+msgid "Unmark false positives"
+msgstr ""
+
+#: rocky/templates/findings/finding_list.html
+msgid "Unmark accepted"
+msgstr ""
+
+#: rocky/templates/findings/finding_list.html
 msgid "Unmute findings"
 msgstr "Wyłącz wyciszenie wyników"
 
@@ -6991,12 +7023,12 @@ msgid "Edit clearance level"
 msgstr "Edytuj poziom zezwolenia"
 
 #: rocky/templates/oois/ooi_mute_finding.html
-msgid "Mute finding:"
-msgstr "Wycisz znalezienie:"
+msgid "Suppress finding:"
+msgstr ""
 
 #: rocky/templates/oois/ooi_mute_finding.html
-msgid "Give a reason below why you want to mute this finding."
-msgstr "Podaj poniżej powód, dla którego chcesz zignorować to ustalenie."
+msgid "Give a reason below why you want to suppress this finding."
+msgstr ""
 
 #: rocky/templates/oois/ooi_mute_finding.html
 #: rocky/templates/partials/mute_findings_modal.html
@@ -7513,6 +7545,10 @@ msgstr "Następny"
 #: rocky/templates/partials/mute_findings_modal.html
 msgid "You are muting the selected findings."
 msgstr "Wyciszasz wybrane wyniki."
+
+#: rocky/templates/partials/mute_findings_modal.html
+msgid "Mark findings as:"
+msgstr ""
 
 #: rocky/templates/partials/mute_findings_modal.html
 msgid "Reason:"
@@ -8455,12 +8491,12 @@ msgid "Please select at least one finding."
 msgstr "Proszę wybrać co najmniej jedno ustalenie."
 
 #: rocky/views/ooi_mute.py
-msgid "Finding(s) successfully unmuted."
-msgstr "Pomyślnie wyłączono wyciszenie wyników."
+msgid "Finding(s) successfully unmarked."
+msgstr ""
 
 #: rocky/views/ooi_mute.py
-msgid "Finding(s) successfully muted."
-msgstr "Wyniki zostały pomyślnie wyciszone."
+msgid "Finding(s) successfully suppressed."
+msgstr ""
 
 #: rocky/views/ooi_tree.py
 msgid "Tree Visualisation"
@@ -8733,6 +8769,18 @@ msgstr "Nie można przesłać pliku surowego do Bytes: %s"
 #: rocky/views/upload_raw.py
 msgid "Raw file successfully added."
 msgstr "Pomyślnie dodano plik surowy."
+
+#~ msgid "Mute finding:"
+#~ msgstr "Wycisz znalezienie:"
+
+#~ msgid "Give a reason below why you want to mute this finding."
+#~ msgstr "Podaj poniżej powód, dla którego chcesz zignorować to ustalenie."
+
+#~ msgid "Finding(s) successfully unmuted."
+#~ msgstr "Pomyślnie wyłączono wyciszenie wyników."
+
+#~ msgid "Finding(s) successfully muted."
+#~ msgstr "Wyniki zostały pomyślnie wyciszone."
 
 #~ msgid "The selected date is in the future. Please select a different date."
 #~ msgstr "Wybrana data przypada w przyszłości. Proszę wybrać inną datę."
