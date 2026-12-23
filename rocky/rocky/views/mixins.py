@@ -369,6 +369,7 @@ class FindingList:
         severities: Iterable[RiskLevelSeverity],
         exclude_muted: bool = True,
         only_muted: bool = False,
+        only_muted_kind: Literal["muted", "false_positive", "accepted"] | None = None,
         search_string: str | None = None,
         order_by: Literal["score", "finding_type"] = "score",
         asc_desc: Literal["asc", "desc"] = "desc",
@@ -380,6 +381,7 @@ class FindingList:
         self.severities = severities
         self.exclude_muted = exclude_muted
         self.only_muted = only_muted
+        self.only_muted_kind = only_muted_kind
         self.search_string = search_string
         self.order_by = order_by
         self.asc_desc = asc_desc
@@ -394,6 +396,7 @@ class FindingList:
             valid_time=self.valid_time,
             exclude_muted=self.exclude_muted,
             only_muted=self.only_muted,
+            only_muted_kind=self.only_muted_kind,
             limit=0,
             search_string=self.search_string,
         ).count
@@ -412,6 +415,7 @@ class FindingList:
                 valid_time=self.valid_time,
                 exclude_muted=self.exclude_muted,
                 only_muted=self.only_muted,
+                only_muted_kind=self.only_muted_kind,
                 offset=offset,
                 limit=limit,
                 search_string=self.search_string,
