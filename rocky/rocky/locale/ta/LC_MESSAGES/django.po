@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 19:00+0000\n"
+"POT-Creation-Date: 2026-12-11 08:48+0000\n"
 "PO-Revision-Date: 2026-09-30 19:12+0000\n"
 "Last-Translator: jan klopper <jan@underdark.nl>\n"
 "Language-Team: Tamil <https://hosted.weblate.org/projects/openkat/nl-kat-"
@@ -5261,6 +5261,14 @@ msgid "Show muted findings"
 msgstr "முடக்கிய கண்டுபிடிப்புகளைக் காட்டு"
 
 #: tools/forms/findings.py
+msgid "Show false positives"
+msgstr ""
+
+#: tools/forms/findings.py
+msgid "Show accepted findings"
+msgstr ""
+
+#: tools/forms/findings.py
 msgid "Show muted and non-muted findings"
 msgstr "முடக்கிய மற்றும் முடக்கப்படாத கண்டுபிடிப்புகளைக் காட்டு"
 
@@ -5304,6 +5312,22 @@ msgstr "பொருள்களின் இசைவு அளவை மீற
 msgid ""
 "All the boefjes with a scan level below or equal to the clearance level will "
 "be allowed to scan this object."
+msgstr ""
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Muted"
+msgstr ""
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "False positive"
+msgstr ""
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Accept"
+msgstr ""
+
+#: tools/forms/ooi.py
+msgid "Mark as"
 msgstr ""
 
 #: tools/forms/ooi.py
@@ -6162,6 +6186,14 @@ msgid "Mute findings"
 msgstr "முடக்கு கண்டுபிடிப்புகள்"
 
 #: rocky/templates/findings/finding_list.html
+msgid "Unmark false positives"
+msgstr ""
+
+#: rocky/templates/findings/finding_list.html
+msgid "Unmark accepted"
+msgstr ""
+
+#: rocky/templates/findings/finding_list.html
 msgid "Unmute findings"
 msgstr "கண்டுபிடிப்புகள் ஒலிக்கவும்"
 
@@ -6771,13 +6803,12 @@ msgid "Edit clearance level"
 msgstr ""
 
 #: rocky/templates/oois/ooi_mute_finding.html
-msgid "Mute finding:"
-msgstr "முடக்கு கண்டுபிடிப்பு:"
+msgid "Suppress finding:"
+msgstr ""
 
 #: rocky/templates/oois/ooi_mute_finding.html
-msgid "Give a reason below why you want to mute this finding."
+msgid "Give a reason below why you want to suppress this finding."
 msgstr ""
-"இந்த கண்டுபிடிப்பை நீங்கள் முடக்க விரும்புகிறீர்கள் என்பதற்கு கீழே ஒரு காரணத்தைக் கூறுங்கள்."
 
 #: rocky/templates/oois/ooi_mute_finding.html
 #: rocky/templates/partials/mute_findings_modal.html
@@ -7278,6 +7309,10 @@ msgstr "அடுத்தது"
 #: rocky/templates/partials/mute_findings_modal.html
 msgid "You are muting the selected findings."
 msgstr "நீங்கள் தேர்ந்தெடுக்கப்பட்ட கண்டுபிடிப்புகளை முடக்குகிறீர்கள்."
+
+#: rocky/templates/partials/mute_findings_modal.html
+msgid "Mark findings as:"
+msgstr ""
 
 #: rocky/templates/partials/mute_findings_modal.html
 msgid "Reason:"
@@ -8202,12 +8237,12 @@ msgid "Please select at least one finding."
 msgstr "குறைந்தது ஒரு கண்டுபிடிப்பைத் தேர்ந்தெடுக்கவும்."
 
 #: rocky/views/ooi_mute.py
-msgid "Finding(s) successfully unmuted."
-msgstr "கண்டறிதல் (கள்) வெற்றிகரமாக அன்மிடட்."
+msgid "Finding(s) successfully unmarked."
+msgstr ""
 
 #: rocky/views/ooi_mute.py
-msgid "Finding(s) successfully muted."
-msgstr "கண்டுபிடிப்பது (கள்) வெற்றிகரமாக முடக்கியது."
+msgid "Finding(s) successfully suppressed."
+msgstr ""
 
 #: rocky/views/ooi_tree.py
 msgid "Tree Visualisation"
@@ -8479,6 +8514,19 @@ msgstr "மூல கோப்பை பைட்டுகளில் பதி
 #: rocky/views/upload_raw.py
 msgid "Raw file successfully added."
 msgstr "மூல கோப்பு வெற்றிகரமாக சேர்க்கப்பட்டது."
+
+#~ msgid "Mute finding:"
+#~ msgstr "முடக்கு கண்டுபிடிப்பு:"
+
+#~ msgid "Give a reason below why you want to mute this finding."
+#~ msgstr ""
+#~ "இந்த கண்டுபிடிப்பை நீங்கள் முடக்க விரும்புகிறீர்கள் என்பதற்கு கீழே ஒரு காரணத்தைக் கூறுங்கள்."
+
+#~ msgid "Finding(s) successfully unmuted."
+#~ msgstr "கண்டறிதல் (கள்) வெற்றிகரமாக அன்மிடட்."
+
+#~ msgid "Finding(s) successfully muted."
+#~ msgstr "கண்டுபிடிப்பது (கள்) வெற்றிகரமாக முடக்கியது."
 
 #~ msgid "The selected date is in the future. Please select a different date."
 #~ msgstr "தேர்ந்தெடுக்கப்பட்ட தேதி எதிர்காலத்தில் உள்ளது. வேறு தேதியைத் தேர்ந்தெடுக்கவும்."
