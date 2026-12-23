@@ -39,12 +39,17 @@ class IntroductionStepsMixin(StepsMixin):
             },
             {
                 "text": _("4: Plugins"),
-                "url": reverse_lazy("step_9_choose_report_type", kwargs={"organization_code": self.organization.code})
+                "url": reverse_lazy(
+                    "step_9_choose_report_type",
+                    kwargs={"organization_code": self.organization.code, "ooi": self.ooi_id},
+                )
                 + get_selection(self.request),
             },
             {
                 "text": _("5: Generating report"),
-                "url": reverse_lazy("step_10_report", kwargs={"organization_code": self.organization.code})
+                "url": reverse_lazy(
+                    "step_10_report", kwargs={"organization_code": self.organization.code, "ooi": self.ooi_id}
+                )
                 + get_selection(self.request),
             },
         ]

@@ -196,16 +196,17 @@ class OrganizationView(ContextMixin, View):
 
         return True
 
-    def can_raise_clearance_level(self, ooi: OOI, level: int) -> bool:
+    def can_raise_clearance_level(self, ooi: OOI | str, level: int) -> bool:
+        reference = ooi.reference if isinstance(ooi, OOI) else Reference.from_str(ooi)
         try:
-            self.raise_clearance_level(ooi.reference, level)
+            self.raise_clearance_level(reference, level)
             messages.success(self.request, _("Clearance level has been set."))
             return True
         except IndemnificationNotPresentException:
             messages.error(
                 self.request,
                 _("Could not raise clearance level of %s to L%s. Indemnification not present at organization %s.")
-                % (ooi.reference.human_readable, level, self.organization.name),
+                % (reference.human_readable, level, self.organization.name),
             )
 
         except TrustedClearanceLevelTooLowException:
@@ -216,7 +217,7 @@ class OrganizationView(ContextMixin, View):
                     "You were trusted a clearance level of L%s. "
                     "Contact your administrator to receive a higher clearance."
                 )
-                % (ooi.reference.human_readable, level, self.organization_member.max_clearance_level),
+                % (reference.human_readable, level, self.organization_member.max_clearance_level),
             )
         except AcknowledgedClearanceLevelTooLowException:
             messages.error(
@@ -226,7 +227,7 @@ class OrganizationView(ContextMixin, View):
                     "You acknowledged a clearance level of L%s. "
                     "Please accept the clearance level first on your profile page to proceed."
                 )
-                % (ooi.reference.human_readable, level, self.organization_member.acknowledged_clearance_level),
+                % (reference.human_readable, level, self.organization_member.acknowledged_clearance_level),
             )
         return False
 

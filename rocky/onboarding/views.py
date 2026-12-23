@@ -37,7 +37,7 @@ from onboarding.view_helpers import (
 )
 from rocky.exceptions import RockyError
 from rocky.views.indemnification_add import IndemnificationAddView
-from rocky.views.ooi_view import SingleOOIMixin, SingleOOITreeMixin
+from rocky.views.ooi_view import SingleOOIMixin
 from rocky.views.scheduler import SchedulerView
 
 User = get_user_model()
@@ -219,7 +219,7 @@ class OnboardingAcknowledgeClearanceLevelView(
 
 
 class OnboardingSetupScanOOIAddView(
-    OrganizationPermissionRequiredMixin, IntroductionStepsMixin, SingleOOITreeMixin, FormView
+    OrganizationPermissionRequiredMixin, SingleOOIMixin, IntroductionStepsMixin, FormView
 ):
     """
     5. The user will create a URL object. Shows a form and validation to create object.
@@ -229,9 +229,6 @@ class OnboardingSetupScanOOIAddView(
     current_step = 3
     permission_required = "tools.can_scan_organization"
     form_class = OnboardingCreateObjectURLForm
-
-    def setup(self, request, *args, **kwargs):
-        super().setup(request, *args, **kwargs)
 
     def get_or_create_url_object(self, url: str) -> OOI:
         network = Network(name="internet")
@@ -243,24 +240,27 @@ class OnboardingSetupScanOOIAddView(
     def form_valid(self, form):
         cleaned_url = form.cleaned_data["url"]
         ooi = self.get_or_create_url_object(cleaned_url)
-        selection = {"ooi": ooi.primary_key}
         return redirect(
-            reverse("step_6_set_clearance_level", kwargs={"organization_code": self.organization.code})
-            + get_selection(self.request, selection)
+            reverse(
+                "step_6_set_clearance_level",
+                kwargs={"organization_code": self.organization.code, "ooi": ooi.primary_key},
+            )
         )
 
     def build_breadcrumbs(self) -> list[Breadcrumb]:
         return super().build_breadcrumbs() + [
             {
-                "url": reverse("step_6_set_clearance_level", kwargs={"organization_code": self.organization.code})
-                + get_selection(self.request),
+                "url": reverse(
+                    "step_6_set_clearance_level",
+                    kwargs={"organization_code": self.organization.code, "ooi": self.ooi_id},
+                ),
                 "text": _("Creating an object"),
             }
         ]
 
 
 class OnboardingSetClearanceLevelView(
-    OrganizationPermissionRequiredMixin, IntroductionStepsMixin, SingleOOITreeMixin, FormView
+    OrganizationPermissionRequiredMixin, SingleOOIMixin, IntroductionStepsMixin, FormView
 ):
     """
     6. Set the actual clearance level on the object created before.
@@ -272,29 +272,24 @@ class OnboardingSetClearanceLevelView(
     form_class = OnboardingSetClearanceLevelForm
     initial = {"level": DNS_REPORT_LEAST_CLEARANCE_LEVEL}
 
-    def setup(self, request, *args, **kwargs):
-        super().setup(request, *args, **kwargs)
-        self.url = self.request.GET.get("ooi", "")
-        self.selection = {"ooi": self.url}
-
     def form_valid(self, form):
-        ooi = self.get_ooi(self.url)
-        if not self.can_raise_clearance_level(ooi, DNS_REPORT_LEAST_CLEARANCE_LEVEL):
+        if not self.can_raise_clearance_level(self.ooi_id, DNS_REPORT_LEAST_CLEARANCE_LEVEL):
             return self.get(self.request, self.args, self.kwargs)
         return redirect(
-            reverse("step_7_clearance_level_introduction", kwargs={"organization_code": self.organization.code})
-            + get_selection(self.request, self.selection)
+            reverse(
+                "step_7_clearance_level_introduction",
+                kwargs={"organization_code": self.organization.code, "ooi": self.ooi_id},
+            )
         )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["ooi"] = self.url
         context["dns_report_least_clearance_level"] = DNS_REPORT_LEAST_CLEARANCE_LEVEL
         return context
 
 
 class OnboardingClearanceLevelIntroductionView(
-    OrganizationPermissionRequiredMixin, IntroductionStepsMixin, OrganizationView, TemplateView
+    OrganizationPermissionRequiredMixin, SingleOOIMixin, IntroductionStepsMixin, OrganizationView, TemplateView
 ):
     """
     7. Explanation what clearance levels mean.
@@ -327,13 +322,13 @@ class OnboardingClearanceLevelIntroductionView(
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["ooi"] = self.request.GET.get("ooi", "")
+        context["ooi"] = self.ooi_id
         context["boefjes"] = self.get_boefjes_tiles()
         return context
 
 
 class OnboardingSetupScanSelectPluginsView(
-    OrganizationPermissionRequiredMixin, IntroductionStepsMixin, OrganizationView, TemplateView
+    OrganizationPermissionRequiredMixin, SingleOOIMixin, IntroductionStepsMixin, OrganizationView, TemplateView
 ):
     """
     8. Shows the user all required and optional plugins to select from. Required plugins are mandatory to continue.
@@ -347,7 +342,7 @@ class OnboardingSetupScanSelectPluginsView(
     def get_plugins(self) -> dict[str, list[Plugin]]:
         all_plugins = {}
         for required_optional, plugin_ids in self.plugins.items():
-            plugins = self.katalogus_client.get_plugins(ids=plugin_ids)
+            plugins = self.katalogus_client.get_plugins(ids=list(plugin_ids))
             all_plugins[required_optional] = plugins
 
         return all_plugins
@@ -373,7 +368,9 @@ class OnboardingSetupScanSelectPluginsView(
                 return self.get(request, *args, **kwargs)
         messages.success(request, _("Plugins successfully enabled."))
         return redirect(
-            reverse("step_9_choose_report_type", kwargs={"organization_code": self.organization.code})
+            reverse(
+                "step_9_choose_report_type", kwargs={"organization_code": self.organization.code, "ooi": self.ooi_id}
+            )
             + get_selection(self.request)
         )
 
@@ -384,7 +381,7 @@ class OnboardingSetupScanSelectPluginsView(
 
 
 class OnboardingChooseReportTypeView(
-    OrganizationPermissionRequiredMixin, IntroductionStepsMixin, OrganizationView, TemplateView
+    OrganizationPermissionRequiredMixin, SingleOOIMixin, IntroductionStepsMixin, OrganizationView, TemplateView
 ):
     """
     9. Choose a report type. Gives the user a choice of many report types. Ex. DNS report
@@ -423,7 +420,7 @@ class OnboardingCreateReportRecipe(
         run_findings_dashboard(self.organization)
 
         return redirect(
-            reverse("step_10_report", kwargs={"organization_code": self.organization.code})
+            reverse("step_10_report", kwargs={"organization_code": self.organization.code, "ooi": self.ooi_id})
             + get_selection(self.request, {"recipe_id": report_recipe.primary_key})
         )
 

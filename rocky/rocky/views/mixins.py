@@ -156,6 +156,8 @@ class ObservedAtMixin(ContextMixin, View):
         # there is no current route to rebuild, so fall back to an empty temporal link.
         if self.request.resolver_match is None:
             return ""
+        if "temporal_context" not in self.request.resolver_match.kwargs:
+            return ""
         kwargs = self.request.resolver_match.kwargs.copy()
         kwargs["temporal_context"] = observed_at
         return reverse(self.request.resolver_match.view_name, kwargs=kwargs)
@@ -164,6 +166,8 @@ class ObservedAtMixin(ContextMixin, View):
     def temporal_navigation(self):
         ages = (1, 3, 7, 14, 30)
         urls = []
+        if "temporal_context" not in self.request.resolver_match.kwargs:
+            return []
         try:
             urls.append({"label": _("Now"), "url": self.now_url})
         except NoReverseMatch:

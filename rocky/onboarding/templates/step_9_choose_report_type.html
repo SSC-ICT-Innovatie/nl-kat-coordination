@@ -23,7 +23,7 @@
                     {% endblocktranslate %}
                 </p>
                 <form method="post"
-                      action="{% app_url "step_9a_setup_scan_ooi_detail" ooi=request.GET.ooi %}"
+                      action="{% app_url "step_9a_setup_scan_ooi_detail" ooi=ooi %}"
                       class="inline">
                     {% csrf_token %}
                     <div class="button-container">
