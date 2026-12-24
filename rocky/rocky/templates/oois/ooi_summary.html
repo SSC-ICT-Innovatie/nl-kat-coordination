@@ -23,7 +23,7 @@
                     {% translate "and direct  children of this" %} <em>{{ ooi.get_ooi_type }}</em>.
                 </p>
                 <p>
-                    {% translate "This" %} <a href="{% app_url 'ooi_tree' ooi=ooi depth=3 %}">{% translate "tree view" %}</a> {% translate "of the" %} <em>{{ ooi.get_ooi_type }}</em>
+                    {% translate "This" %} <a href="{% app_url 'ooi_tree' ooi=ooi %}?depth=3">{% translate "tree view" %}</a> {% translate "of the" %} <em>{{ ooi.get_ooi_type }}</em>
                     {% translate "shows the same objects." %}
                 </p>
             </div>
