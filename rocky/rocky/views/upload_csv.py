@@ -185,10 +185,10 @@ class UploadCSV(OrganizationPermissionRequiredMixin, BreadcrumbsMixin, ObservedA
                     oois.append(Declaration(ooi=ooi, valid_time=self.observed_at, task_id=task_id))
                     if isinstance(level, int) and not self.is_temporal_view:
                         self.raise_clearance_level(ooi.reference, level)
+                    if isinstance(level, int) and self.is_temporal_view:
+                        skipped_clearance_levels = True
                 except ValidationError:
                     rows_with_error.append(row_number)
-                if isinstance(level, int) and not self.is_temporal_view:
-                    skipped_clearance_levels = True
             if rows_with_error:
                 message = _("Object(s) could not be created for row number(s): ") + ", ".join(map(str, rows_with_error))
                 return self.add_error_notification(message)

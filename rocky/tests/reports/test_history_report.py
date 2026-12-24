@@ -1,4 +1,4 @@
-from urllib.parse import urlencode
+from urllib.parse import quote
 
 import pytest
 from django.urls import resolve, reverse
@@ -61,8 +61,8 @@ def test_report_history_less_than_five_subreports_two_input_objects(
         ),
         html=True,
     )
-    assertContains(response, urlencode(child_report_1))
-    assertContains(response, urlencode(child_report_2))
+    assertContains(response, quote(child_report_1))
+    assertContains(response, quote(child_report_2))
 
     # Check if all report types are shown
     assertContains(response, "Web System Report")
@@ -125,12 +125,12 @@ def test_report_history_more_than_five_asset_reports_one_input_object(
         ),
         html=True,
     )
-    assertContains(response, urlencode(child_report_1))
-    assertContains(response, urlencode(child_report_2))
-    assertContains(response, urlencode(child_report_3))
-    assertContains(response, urlencode(child_report_4))
-    assertContains(response, urlencode(child_report_5))
-    assertNotContains(response, urlencode(child_report_6))
+    assertContains(response, quote(child_report_1))
+    assertContains(response, quote(child_report_2))
+    assertContains(response, quote(child_report_3))
+    assertContains(response, quote(child_report_4))
+    assertContains(response, quote(child_report_5))
+    assertNotContains(response, quote(child_report_6))
 
     # Check if all report types are shown
     assertContains(response, "RPKI Report")
