@@ -187,11 +187,14 @@ def test_view_multi_report(
         ("7b305f0d-c0a7-4ad5-af1e-31f81fc229c2", json.dumps(get_multi_report_post_processed_data).encode("utf-8"))
     ]
 
-    request = setup_request(
-        rf.get("view_report", {"ooi": f"{multi_report_ooi.primary_key}", "temporal_context": "now"}), client_member.user
-    )
+    request = setup_request(rf.get("view_report"), client_member.user)
 
-    response = ViewReportView.as_view()(request, organization_code=client_member.organization.code)
+    response = ViewReportView.as_view()(
+        request,
+        organization_code=client_member.organization.code,
+        ooi=multi_report_ooi.primary_key,
+        temporal_context=None,
+    )
     assert response.status_code == 200
 
     assertContains(response, "Sector Report")

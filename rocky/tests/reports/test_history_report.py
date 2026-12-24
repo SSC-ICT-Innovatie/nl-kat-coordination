@@ -17,7 +17,7 @@ def test_report_history_less_than_five_subreports_two_input_objects(
     Test with less than 5 subreports and two input objects. Should contain:
     - Number of input objects
     - Chevron down button
-    - Only 5 subreports should be shown
+    - max 5 subreports should be shown
     - No "View all subreports" button
     """
 
@@ -61,8 +61,8 @@ def test_report_history_less_than_five_subreports_two_input_objects(
         ),
         html=True,
     )
-    assertContains(response, quote(child_report_1))
-    assertContains(response, quote(child_report_2))
+    assertContains(response, quote(child_report_1.primary_key))
+    assertContains(response, quote(child_report_2.primary_key))
 
     # Check if all report types are shown
     assertContains(response, "Web System Report")
@@ -121,16 +121,16 @@ def test_report_history_more_than_five_asset_reports_one_input_object(
         response,
         (
             '<a href="/en/test/now/reports/report-history/subreports?'
-            'report_id=" class="button">View all asset reports</a>'
+            f'report_id={parent_report}" class="button">View all asset reports</a>'
         ),
         html=True,
     )
-    assertContains(response, quote(child_report_1))
-    assertContains(response, quote(child_report_2))
-    assertContains(response, quote(child_report_3))
-    assertContains(response, quote(child_report_4))
-    assertContains(response, quote(child_report_5))
-    assertNotContains(response, quote(child_report_6))
+    assertContains(response, quote(child_report_1.primary_key))
+    assertContains(response, quote(child_report_2.primary_key))
+    assertContains(response, quote(child_report_3.primary_key))
+    assertContains(response, quote(child_report_4.primary_key))
+    assertContains(response, quote(child_report_5.primary_key))
+    assertNotContains(response, quote(child_report_6.primary_key))
 
     # Check if all report types are shown
     assertContains(response, "RPKI Report")
