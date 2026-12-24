@@ -20,9 +20,9 @@
             <div>
                 <h2>RAW file</h2>
                 {% if task.status.value in "completed,failed,timeout" %}
-                    <a href="{% app_url 'bytes_raw' %}?boefje_meta_id={{ task.id }}">{% translate "Download meta and raw data" %}</a>
+                    <a href="{% app_url 'bytes_raw' boefje_meta_id=task.id %}">{% translate "Download meta and raw data" %}</a>
                 {% else %}
-                    <a href="{% app_url 'download_task_meta' %}?task_id={{ task.id }}">{% translate "Download meta data" %}</a>
+                    <a href="{% app_url 'download_task_meta' task_id=task.id %}">{% translate "Download meta data" %}</a>
                 {% endif %}
             </div>
             <div>
