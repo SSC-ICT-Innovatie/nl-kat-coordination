@@ -173,6 +173,7 @@ class UploadCSV(OrganizationPermissionRequiredMixin, BreadcrumbsMixin, ObservedA
         csv_data = io.StringIO(csv_raw_data.decode("UTF-8"))
         rows_with_error = []
         oois = []
+        skipped_clearance_levels = False
         try:
             for row_number, row in enumerate(csv.DictReader(csv_data, delimiter=",", quotechar='"'), start=1):
                 if not row:
@@ -182,14 +183,20 @@ class UploadCSV(OrganizationPermissionRequiredMixin, BreadcrumbsMixin, ObservedA
                     if declarations:
                         oois.extend(declarations)
                     oois.append(Declaration(ooi=ooi, valid_time=self.observed_at, task_id=task_id))
-                    if isinstance(level, int):
+                    if isinstance(level, int) and not self.is_temporal_view:
                         self.raise_clearance_level(ooi.reference, level)
                 except ValidationError:
                     rows_with_error.append(row_number)
-
+                if isinstance(level, int) and not self.is_temporal_view:
+                    skipped_clearance_levels = True
             if rows_with_error:
                 message = _("Object(s) could not be created for row number(s): ") + ", ".join(map(str, rows_with_error))
                 return self.add_error_notification(message)
+            if skipped_clearance_levels:
+                temporal_type = _("historic") if self.is_historic_view else _("future")
+                self.add_error_notification(
+                    _(f"Clearance levels could not be set, due to {temporal_type} date selected.")
+                )
 
             self.add_success_notification(_("Object(s) successfully added."))
         except (csv.Error, IndexError):

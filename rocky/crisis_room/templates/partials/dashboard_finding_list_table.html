@@ -39,12 +39,12 @@
                         {% if column_value == "tree" %}
                             <a aria-label="Navigate to tree view of {{ finding.finding.human_readable }}"
                                class="actions icon-only ti-subtask button"
-                               href="{% ooi_url 'ooi_tree' finding.finding.primary_key organization.code query=mandatory_fields observed_at=observed_at %}">{% translate "Tree" %}</a>
+                               href="{% app_url 'ooi_tree' ooi=finding.finding.primary_key %}">{% translate "Tree" %}</a>
                         {% endif %}
                         {% if column_value == "graph" %}
                             <a aria-label="Navigate to graph view of {{ finding.finding.human_readable }}"
                                class="actions icon-only ti-affiliate button"
-                               href="{% ooi_url 'ooi_graph' finding.finding.primary_key organization.code query=mandatory_fields observed_at=observed_at %}">{% translate "Graph" %}</a>
+                               href="{% app_url 'ooi_graph' ooi=finding.finding.primary_key %}">{% translate "Graph" %}</a>
                         {% endif %}
                     </td>
                 {% endfor %}

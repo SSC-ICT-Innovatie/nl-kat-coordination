@@ -202,13 +202,14 @@ class OrganizationView(ContextMixin, View):
             self.raise_clearance_level(reference, level)
             messages.success(self.request, _("Clearance level has been set."))
             return True
+        except CannotChangeHistoricClearanceLevels:
+            messages.error(self.request, _("Could not raise clearance levels to L%s on historic timelines") % level)
         except IndemnificationNotPresentException:
             messages.error(
                 self.request,
                 _("Could not raise clearance level of %s to L%s. Indemnification not present at organization %s.")
                 % (reference.human_readable, level, self.organization.name),
             )
-
         except TrustedClearanceLevelTooLowException:
             messages.error(
                 self.request,

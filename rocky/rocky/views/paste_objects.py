@@ -18,6 +18,7 @@ from octopoes.models.exception import ObjectNotFoundException
 from octopoes.models.ooi.network import Network
 from rocky.exceptions import (
     AcknowledgedClearanceLevelTooLowException,
+    CannotChangeHistoricClearanceLevels,
     IndemnificationNotPresentException,
     TrustedClearanceLevelTooLowException,
 )
@@ -184,6 +185,10 @@ class PasteObjects(OrganizationPermissionRequiredMixin, ObservedAtMixin, Organiz
             return
         try:
             self.raise_clearance_levels([entry.ooi.reference for entry in parsed], int(level))
+        except CannotChangeHistoricClearanceLevels:
+            self.add_error_notification(
+                _("Could not raise clearance levels to L%s on historic timelines") % level.value
+            )
         except IndemnificationNotPresentException:
             self.add_error_notification(
                 _("Could not declare clearance level L%(level)s: indemnification not present at %(org)s.")

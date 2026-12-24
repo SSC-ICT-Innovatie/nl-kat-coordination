@@ -113,6 +113,11 @@ class ObservedAtMixin(ContextMixin, View):
         """Are we dealing with a temporal view? or are we looking at the 'now'"""
         return self.temporal_context is not None
 
+    @property
+    def is_temporal_route(self) -> bool:
+        """Does the current url (even though this mixin is applied) carry temporal arguments?"""
+        return self.request.resolver_match.kwargs and "temporal_context" in self.request.resolver_match.kwargs
+
     @cached_property
     def is_historic_view(self) -> bool:
         """Are we dealing with a historic view? or now or in the future?"""
@@ -129,7 +134,7 @@ class ObservedAtMixin(ContextMixin, View):
 
     @cached_property
     def observed_at(self) -> datetime:
-        """Property that holds the datetime, useful when constructing queries"""
+        """Property that holds the datetime, useful when constructing Object lookup queries"""
         if self.temporal_context is not None:
             return self.temporal_context
         return self.now
@@ -143,20 +148,20 @@ class ObservedAtMixin(ContextMixin, View):
 
     @cached_property
     def now_url(self) -> str:
-        """The current url, but with any temporal context reset to now"""
+        """The current url, but with any temporal context reset to now.
+        Useful when wanting to link to the 'now variant' of any page."""
         return self.get_temporal_url(None)
 
     @property
     def endofday(self):
+        """The current temporal context, but end of day, to allow for any subsequent ripples to have been applied."""
         return self.observed_at.replace(hour=23, minute=59, second=59, microsecond=999999)
 
     def get_temporal_url(self, observed_at: datetime | None) -> str:
         # resolver_match is set by Django's URL dispatcher; it is only absent when the view is
         # reached without going through URL resolution (e.g. an unresolved request). In that case
         # there is no current route to rebuild, so fall back to an empty temporal link.
-        if self.request.resolver_match is None:
-            return ""
-        if "temporal_context" not in self.request.resolver_match.kwargs:
+        if not self.is_temporal_route:
             return ""
         kwargs = self.request.resolver_match.kwargs.copy()
         kwargs["temporal_context"] = observed_at
@@ -166,7 +171,9 @@ class ObservedAtMixin(ContextMixin, View):
     def temporal_navigation(self):
         ages = (1, 3, 7, 14, 30)
         urls = []
-        if "temporal_context" not in self.request.resolver_match.kwargs:
+
+        # do we even want temporal navigation?
+        if not self.is_temporal_route:
             return []
         try:
             urls.append({"label": _("Now"), "url": self.now_url})
