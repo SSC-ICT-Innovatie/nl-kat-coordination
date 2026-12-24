@@ -1,6 +1,6 @@
 import json
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from operator import attrgetter
 from typing import Any, Literal, cast
 from uuid import uuid4
@@ -557,15 +557,16 @@ class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
 
     add_dashboard_item_form = AddReportSectionDashboardItemForm
 
-    def get_single_ooi(self, pk: str | None = None) -> OOI:
+    def get_single_ooi(self, pk: str | None = None, observed_at=None) -> OOI:
         pk = pk or self.ooi_id
         if not pk:
             raise Http404("No OOI provided in the URL")
         try:
+            validtime = observed_at + timedelta(seconds=5) if observed_at else self.latertime()
             if pk.startswith("AssetReport"):
-                ooi = self.octopoes_api_connector.get(Reference.from_str(pk), valid_time=self.latertime())
+                ooi = self.octopoes_api_connector.get(Reference.from_str(pk), valid_time=validtime)
             else:
-                ooi = self.octopoes_api_connector.get_report(Reference.from_str(pk), valid_time=self.latertime())
+                ooi = self.octopoes_api_connector.get_report(Reference.from_str(pk), valid_time=validtime)
             return ooi
         except Exception as e:
             # TODO: raise the exception but let the handling be done by  the method that implements "get_single_ooi"
