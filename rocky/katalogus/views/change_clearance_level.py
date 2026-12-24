@@ -6,10 +6,13 @@ from django.utils.translation import gettext_lazy as _
 from django.views.generic import TemplateView
 
 from katalogus.views.mixins import SinglePluginView
+from rocky.views.mixins import OctopoesView
 from rocky.views.scheduler import SchedulerView
 
 
-class ChangeClearanceLevel(OrganizationPermissionRequiredMixin, SchedulerView, SinglePluginView, TemplateView):
+class ChangeClearanceLevel(
+    OrganizationPermissionRequiredMixin, SchedulerView, SinglePluginView, OctopoesView, TemplateView
+):
     template_name = "change_clearance_level.html"
     permission_required = "tools.can_set_clearance_level"
     task_type = "boefje"
