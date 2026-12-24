@@ -37,7 +37,6 @@ class OOIRelatedObjectManager(SingleOOITreeMixin):
             kwargs={
                 "organization_code": self.organization.code,
                 "temporal_context": self.temporal_context,
-                "ooi": self.ooi.primary_key,
                 "ooi_type": ooi_type,
             },
         )
