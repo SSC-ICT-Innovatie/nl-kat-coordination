@@ -25,7 +25,7 @@
                                 <td>Object</td>
                             {% endif %}
                             <td>
-                                <a href="{% app_url 'ooi_detail' ooi=section.primary_key %}">{{ section.human_readable }}</a>
+                                <a href="{% app_url 'ooi_detail' ooi=section %}">{{ section.human_readable }}</a>
                             </td>
                             <td>
                                 L{{ section.level }}

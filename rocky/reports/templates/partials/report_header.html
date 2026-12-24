@@ -45,7 +45,7 @@
             </p>
             {% if report_ooi.report_type != "multi-organization-report" %}
                 <p>
-                    {% translate "Created from recipe:" %} <a href="{% app_url "ooi_detail" ooi=recipe_ooi.primary_key organization_code=organization.code temporal_context=report_ooi.observed_at %}">{{ recipe_ooi.primary_key }}</a>
+                    {% translate "Created from recipe:" %} <a href="{% app_url "ooi_detail" ooi=recipe_ooi organization_code=organization.code temporal_context=report_ooi.observed_at %}">{{ recipe_ooi.primary_key }}</a>
                 </p>
                 <p>
                     {% translate "Recipe created by:" %} <strong>{{ recipe_ooi|get_user_full_name }}</strong>

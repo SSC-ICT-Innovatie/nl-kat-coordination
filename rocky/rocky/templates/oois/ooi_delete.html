@@ -44,15 +44,13 @@
                         {% csrf_token %}
                         <div class="button-container">
                             <button type="submit" class="destructive">{% blocktranslate %}Delete {{ display_type }}{% endblocktranslate %}</button>
-                            <a href="{% app_url 'ooi_detail' ooi=ooi.primary_key %}"
-                               class="button ghost">{% translate "Cancel" %}</a>
+                            <a href="{% app_url 'ooi_detail' ooi=ooi %}" class="button ghost">{% translate "Cancel" %}</a>
                         </div>
                     </form>
                 {% else %}
                     <p>{% translate "Deletion not possible for types: KATFindingType and CVEFindingType" %}</p>
                     <div class="button-container">
-                        <a href="{% app_url 'ooi_detail' ooi=ooi.primary_key %}"
-                           class="button ghost">{% translate "Cancel" %}</a>
+                        <a href="{% app_url 'ooi_detail' ooi=ooi %}" class="button ghost">{% translate "Cancel" %}</a>
                     </div>
                 {% endif %}
             </div>

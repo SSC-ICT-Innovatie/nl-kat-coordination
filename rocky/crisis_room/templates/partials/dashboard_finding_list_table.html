@@ -25,26 +25,26 @@
                         {% endif %}
                         {% if column_value == "finding" %}
                             {% if finding.finding_type.name %}
-                                <a href="{% app_url "ooi_detail" ooi=finding.finding.primary_key %}"
+                                <a href="{% app_url "ooi_detail" ooi=finding.finding %}"
                                    title="{% blocktranslate trimmed with finding=finding.finding_type.name %} Show details for {{ finding }} {% endblocktranslate %}">{{ finding.finding_type.name }}</a>
                             {% else %}
-                                <a href="{% app_url "ooi_detail" ooi=finding.finding.primary_key %}"
+                                <a href="{% app_url "ooi_detail" ooi=finding.finding %}"
                                    title="{% blocktranslate trimmed with finding=finding.finding.finding_type %} Show details for {{ finding }} {% endblocktranslate %}">{{ finding.finding.finding_type.human_readable }}</a>
                             {% endif %}
                         {% endif %}
                         {% if column_value == "location" %}
                             <a href="{% app_url "ooi_detail" ooi=finding.finding.ooi %}"
-                               title="{% blocktranslate trimmed with finding=finding.finding.primary_key %} Show details for {{ finding }} {% endblocktranslate %}">{{ finding.finding.ooi.human_readable }}</a>
+                               title="{% blocktranslate trimmed with finding=finding.finding %} Show details for {{ finding }} {% endblocktranslate %}">{{ finding.finding.ooi.human_readable }}</a>
                         {% endif %}
                         {% if column_value == "tree" %}
                             <a aria-label="Navigate to tree view of {{ finding.finding.human_readable }}"
                                class="actions icon-only ti-subtask button"
-                               href="{% app_url 'ooi_tree' ooi=finding.finding.primary_key %}">{% translate "Tree" %}</a>
+                               href="{% app_url 'ooi_tree' ooi=finding.finding %}">{% translate "Tree" %}</a>
                         {% endif %}
                         {% if column_value == "graph" %}
                             <a aria-label="Navigate to graph view of {{ finding.finding.human_readable }}"
                                class="actions icon-only ti-affiliate button"
-                               href="{% app_url 'ooi_graph' ooi=finding.finding.primary_key %}">{% translate "Graph" %}</a>
+                               href="{% app_url 'ooi_graph' ooi=finding.finding %}">{% translate "Graph" %}</a>
                         {% endif %}
                     </td>
                 {% endfor %}
@@ -73,10 +73,10 @@
                                     <dt>{% translate "Finding" %}</dt>
                                     <dd>
                                         {% if finding.finding_type.name %}
-                                            <a href="{% app_url "ooi_detail" ooi=finding.finding.primary_key %}"
+                                            <a href="{% app_url "ooi_detail" ooi=finding.finding %}"
                                                title="{% blocktranslate trimmed with finding=finding.finding_type.name %} Show details for {{ finding }} {% endblocktranslate %}">{{ finding.finding_type.name }}</a>
                                         {% else %}
-                                            <a href="{% app_url "ooi_detail" ooi=finding.finding.primary_key %}"
+                                            <a href="{% app_url "ooi_detail" ooi=finding.finding %}"
                                                title="{% blocktranslate trimmed with finding=finding.finding.finding_type %} Show details for {{ finding }} {% endblocktranslate %}">{{ finding.finding.finding_type.human_readable }}</a>
                                         {% endif %}
                                     </dd>
@@ -147,7 +147,7 @@
                                     <dd>
                                         <a aria-label="Navigate to tree view of {{ finding.finding.human_readable }}"
                                            class="actions icon-only ti-subtask button"
-                                           href="{% app_url 'ooi_tree' ooi=finding.finding.primary_key %}">{% translate "Tree" %}</a>
+                                           href="{% app_url 'ooi_tree' ooi=finding.finding %}">{% translate "Tree" %}</a>
                                     </dd>
                                 </div>
                             {% endif %}
@@ -157,7 +157,7 @@
                                     <dd>
                                         <a aria-label="Navigate to graph view of {{ finding.finding.human_readable }}"
                                            class="actions icon-only ti-affiliate button"
-                                           href="{% app_url 'ooi_graph' ooi=finding.finding.primary_key %}">{% translate "Graph" %}</a>
+                                           href="{% app_url 'ooi_graph' ooi=finding.finding %}">{% translate "Graph" %}</a>
                                     </dd>
                                 </div>
                             {% endif %}

@@ -133,10 +133,10 @@
                                         </td>
                                         <td>
                                             {% if hydrated_finding.finding_type.name %}
-                                                <a href="{% app_url "ooi_detail" ooi=hydrated_finding.finding.primary_key %}"
+                                                <a href="{% app_url "ooi_detail" ooi=hydrated_finding.finding %}"
                                                    title="{% blocktranslate trimmed with finding=hydrated_finding.finding_type.name %} Show details for {{ finding }} {% endblocktranslate %}">{{ hydrated_finding.finding_type.name }}</a>
                                             {% else %}
-                                                <a href="{% app_url "ooi_detail" ooi=hydrated_finding.finding.primary_key %}"
+                                                <a href="{% app_url "ooi_detail" ooi=hydrated_finding.finding %}"
                                                    title="{% blocktranslate trimmed with finding=hydrated_finding.finding.finding_type %} Show details for {{ finding }} {% endblocktranslate %}">{{ hydrated_finding.finding.finding_type.human_readable }}</a>
                                             {% endif %}
                                         </td>
@@ -147,12 +147,12 @@
                                         <td class="actions">
                                             <a aria-label="Navigate to tree view of {{ hydrated_finding.finding.human_readable }}"
                                                class="icon ti-subtask button"
-                                               href="{% app_url 'ooi_tree' ooi=hydrated_finding.finding.primary_key %}">{% translate "Tree" %}</a>
+                                               href="{% app_url 'ooi_tree' ooi=hydrated_finding.finding %}">{% translate "Tree" %}</a>
                                         </td>
                                         <td class="actions">
                                             <a aria-label="Navigate to graph view of {{ hydrated_finding.finding.human_readable }}"
                                                class="icon ti-affiliate button"
-                                               href="{% app_url 'ooi_graph' ooi=hydrated_finding.finding.primary_key %}">{% translate "Graph" %}</a>
+                                               href="{% app_url 'ooi_graph' ooi=hydrated_finding.finding %}">{% translate "Graph" %}</a>
                                         </td>
                                         <td class="actions sticky-cell">
                                             <button type="button"

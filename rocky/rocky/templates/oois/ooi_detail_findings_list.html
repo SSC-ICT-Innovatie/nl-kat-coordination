@@ -7,7 +7,7 @@
             <h2>{% translate "Findings" %}</h2>
             {% if not ooi|is_finding and not ooi|is_finding_type %}
                 <div class="horizontal-view toolbar">
-                    <a href="{% app_url 'finding_add' ooi=ooi.primary_key %}" class="button">{% translate "Add finding" %}</a>
+                    <a href="{% app_url 'finding_add' ooi=ooi %}" class="button">{% translate "Add finding" %}</a>
                 </div>
             {% endif %}
         </div>
@@ -36,7 +36,7 @@
                             {% endif %}
                         </td>
                         <td>
-                            <a href="{% app_url 'ooi_detail' ooi=finding.primary_key %}">{{ finding.human_readable }}</a>
+                            <a href="{% app_url 'ooi_detail' ooi=finding %}">{{ finding.human_readable }}</a>
                         </td>
                     </tr>
                 {% endfor %}

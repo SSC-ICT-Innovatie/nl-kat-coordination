@@ -2,7 +2,7 @@
 
 <div class="horizontal-scroll">
     <h2>{% translate "Tasks" %}</h2>
-    {% app_url 'ooi_detail' ooi=ooi.primary_key as this_url %}
+    {% app_url 'ooi_detail' ooi=ooi as this_url %}
     {% if not task_list %}
         <p>{% translate "There have been no tasks." %}</p>
     {% else %}

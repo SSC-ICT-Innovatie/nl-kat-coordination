@@ -1,5 +1,5 @@
 {% load i18n %}
 {% load static %}
 
-<a href="{% app_url "ooi_detail" ooi=value.primary_key %}"
+<a href="{% app_url "ooi_detail" ooi=value %}"
    title="{% blocktranslate trimmed with name=value.human_readable %} Show details for {{ name }} {% endblocktranslate %}">{{ value.human_readable }}</a>

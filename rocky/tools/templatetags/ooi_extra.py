@@ -1,5 +1,5 @@
 import json
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 from account.models import KATUser
@@ -36,6 +36,7 @@ def app_url(context, viewname, *args, **kwargs):
     kwargs.setdefault("temporal_context", context.get("temporal_context"))
 
     if "ooi" in kwargs and not isinstance(kwargs["ooi"], str):
+        """If we get an OOI, instead of a string, lets cast to string which returns the primary_key"""
         kwargs["ooi"] = str(kwargs["ooi"])
 
     try:
@@ -45,17 +46,6 @@ def app_url(context, viewname, *args, **kwargs):
         # the extra kwarg, so retry without it.
         kwargs.pop("temporal_context", None)
         return reverse(viewname, args=args, kwargs=kwargs)
-
-
-def parse_observed_at(observed_at):
-    try:
-        observed_at = datetime.fromisoformat(observed_at)
-        if not observed_at.tzinfo:
-            observed_at = observed_at.replace(tzinfo=UTC)
-
-        return observed_at
-    except TypeError:
-        return observed_at
 
 
 @register.filter

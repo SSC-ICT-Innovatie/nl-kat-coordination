@@ -12,8 +12,7 @@
             {% if not historic_view %}
                 {% if not ooi|is_finding and not ooi|is_finding_type %}
                     <div class="horizontal-view {% if related %}toolbar{% endif %}">
-                        <a href="{% app_url "ooi_add_related" ooi=ooi.primary_key %}"
-                           class="button ghost"><span aria-hidden="true" class="icon ti-plus"></span>{% translate "Add related object" %}</a>
+                        <a href="{% app_url "ooi_add_related" ooi=ooi %}" class="button ghost"><span aria-hidden="true" class="icon ti-plus"></span>{% translate "Add related object" %}</a>
                     </div>
                 {% endif %}
             {% endif %}
