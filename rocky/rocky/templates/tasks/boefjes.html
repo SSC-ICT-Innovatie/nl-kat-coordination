@@ -69,11 +69,13 @@
                                     <td>{{ task.created_at }}</td>
                                     <td>{{ task.modified_at }}</td>
                                     <td>
-                                        <a href="{{ request.path }}?ooi_id={{ task.data.input_ooi }}"
-                                           title="{% translate "Filter on this ooi" %}"><i class="icon filter"></i></a>
-                                        <a href="{{ request.path }}{% querystring ooi_id=task.data.input_ooi %}"
-                                           title="{% translate "Add filter on this ooi" %}"><i class="icon filteradd"></i></a>
-                                        <a href="{% app_url "ooi_detail" ooi=task.data.input_ooi organization_code=task.data.organization temporal_context=task.created_at %}">{{ task.data.input_ooi }}</a>
+                                        {% if task.data.input_ooi %}
+                                            <a href="{{ request.path }}?ooi_id={{ task.data.input_ooi }}"
+                                               title="{% translate "Filter on this ooi" %}"><i class="icon filter"></i></a>
+                                            <a href="{{ request.path }}{% querystring ooi_id=task.data.input_ooi %}"
+                                               title="{% translate "Add filter on this ooi" %}"><i class="icon filteradd"></i></a>
+                                            <a href="{% app_url "ooi_detail" ooi=task.data.input_ooi organization_code=task.data.organization temporal_context=task.created_at %}">{{ task.data.input_ooi }}</a>
+                                        {% endif %}
                                     </td>
                                     <td class="actions sticky-cell">
                                         <button type="button"

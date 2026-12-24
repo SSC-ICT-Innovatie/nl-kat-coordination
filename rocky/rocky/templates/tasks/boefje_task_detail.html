@@ -25,12 +25,14 @@
                     <a href="{% app_url 'download_task_meta' task_id=task.id %}">{% translate "Download meta data" %}</a>
                 {% endif %}
             </div>
-            <div>
-                <h2>{% translate "Input object" %}</h2>
-                <p>
-                    <a href="{% app_url 'ooi_detail' ooi=task.data.input_ooi %}">{{ task.data.input_ooi }}</a>
-                </p>
-            </div>
+            {% if task.data.input_ooi %}
+                <div>
+                    <h2>{% translate "Input object" %}</h2>
+                    <p>
+                        <a href="{% app_url 'ooi_detail' ooi=task.data.input_ooi %}">{{ task.data.input_ooi }}</a>
+                    </p>
+                </div>
+            {% endif %}
         </section>
     </main>
 {% endblock content %}

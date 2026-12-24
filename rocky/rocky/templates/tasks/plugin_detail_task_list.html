@@ -28,13 +28,17 @@
                         <td>{{ task.created_at }}</td>
                         <td>
                             {% if task.type == "boefje" %}
-                                {% with ooi=task.data.input_ooi %}
-                                    <a href="{% app_url "ooi_detail" ooi=ooi temporal_context=task.created_at %}">{{ ooi }}</a>
-                                {% endwith %}
+                                {% if task.data.input_ooi %}
+                                    {% with ooi=task.data.input_ooi %}
+                                        <a href="{% app_url "ooi_detail" ooi=ooi temporal_context=task.created_at %}">{{ ooi }}</a>
+                                    {% endwith %}
+                                {% endif %}
                             {% elif task.type == "normalizer" %}
-                                {% with ooi=task.data.raw_data.boefje_meta.input_ooi %}
-                                    <a href="{% app_url "ooi_detail" ooi=ooi temporal_context=task.created_at %}">{{ ooi }}</a>
-                                {% endwith %}
+                                {% if task.data.raw_data.boefje_meta.input_ooi %}
+                                    {% with ooi=task.data.raw_data.boefje_meta.input_ooi %}
+                                        <a href="{% app_url "ooi_detail" ooi=ooi temporal_context=task.created_at %}">{{ ooi }}</a>
+                                    {% endwith %}
+                                {% endif %}
                             {% endif %}
                         </td>
                         <td class="actions">
