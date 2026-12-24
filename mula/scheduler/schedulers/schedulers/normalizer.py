@@ -209,7 +209,7 @@ class NormalizerScheduler(Scheduler):
             caller=caller,
         )
 
-    @override  # type: ignore[misc]
+    @override
     def push_item_to_queue(self, item: models.Task, create_schedule: bool = True) -> models.Task:
         """Some normalizer scheduler specific logic before pushing the item to the
         queue.
