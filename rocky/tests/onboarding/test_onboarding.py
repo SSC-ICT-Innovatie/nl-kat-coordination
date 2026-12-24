@@ -23,6 +23,8 @@ from onboarding.views import (
 from pytest_django.asserts import assertContains, assertNotContains
 
 from octopoes.models import Reference
+from octopoes.models.exception import ObjectNotFoundException
+from octopoes.models.ooi.network import Network
 from octopoes.models.ooi.web import URL
 from tests.conftest import setup_request
 
@@ -268,11 +270,10 @@ def test_step_2b_onboarding_organization_update(rf, superuser_member, admin_memb
         )
 
 
-def test_step_4_onboarding_acknowledge_clearance_level(rf, redteam_member, mock_organization_view_octopoes, url):
+def test_step_4_onboarding_acknowledge_clearance_level(rf, redteam_member):
     response = OnboardingAcknowledgeClearanceLevelView.as_view()(
         setup_request(rf.get("step_4_trusted_acknowledge_clearance_level"), redteam_member.user),
         organization_code=redteam_member.organization.code,
-        ooi=url.primary_key,
     )
 
     assert response.status_code == 200
@@ -302,7 +303,6 @@ def test_step_4_onboarding_acknowledge_clearance_level(rf, redteam_member, mock_
     response_accept = OnboardingAcknowledgeClearanceLevelView.as_view()(
         setup_request(rf.get("step_4_trusted_acknowledge_clearance_level"), redteam_member.user),
         organization_code=redteam_member.organization.code,
-        ooi=url.primary_key,
     )
 
     assertContains(
@@ -315,13 +315,10 @@ def test_step_4_onboarding_acknowledge_clearance_level(rf, redteam_member, mock_
 
 
 @pytest.mark.parametrize("clearance_level", [-1, 0])
-def test_step_4_onboarding_acknowledge_clearance_level_no_clearance(
-    rf, redteam_member, clearance_level, mock_organization_view_octopoes, url
-):
+def test_step_4_onboarding_acknowledge_clearance_level_no_clearance(rf, redteam_member, clearance_level):
     response = OnboardingAcknowledgeClearanceLevelView.as_view()(
         setup_request(rf.get("step_4_trusted_acknowledge_clearance_level"), redteam_member.user),
         organization_code=redteam_member.organization.code,
-        ooi=url.primary_key,
     )
 
     assert response.status_code == 200
@@ -332,7 +329,6 @@ def test_step_4_onboarding_acknowledge_clearance_level_no_clearance(
     response = OnboardingAcknowledgeClearanceLevelView.as_view()(
         setup_request(rf.get("step_4_trusted_acknowledge_clearance_level"), redteam_member.user),
         organization_code=redteam_member.organization.code,
-        ooi=url.primary_key,
     )
     assertContains(response, "Unfortunately you cannot continue the onboarding.")
     assertContains(
@@ -343,9 +339,7 @@ def test_step_4_onboarding_acknowledge_clearance_level_no_clearance(
         response,
         "You need at least a clearance level of <strong>L"
         + str(DNS_REPORT_LEAST_CLEARANCE_LEVEL)
-        + "</strong> to scan <strong>"
-        + url.primary_key
-        + "</strong>",
+        + "</strong> to start a scan.",
     )
     assertContains(response, "Contact your administrator to receive a higher clearance.")
 
@@ -353,39 +347,53 @@ def test_step_4_onboarding_acknowledge_clearance_level_no_clearance(
 
 
 @pytest.mark.parametrize("member", ["superuser_member", "admin_member", "redteam_member", "client_member"])
-def test_step_5_onboarding_setup_scan_detail(request, member, rf, url):
+def test_step_5_onboarding_setup_scan_detail(request, member, rf):
     member = request.getfixturevalue(member)
 
     response = OnboardingSetupScanOOIAddView.as_view()(
         setup_request(rf.get("step_setup_scan_ooi_add", {"report_type": "dns-report"}), member.user),
         ooi_type="URL",
         organization_code=member.organization.code,
-        ooi=url.primary_key,
     )
 
     assert response.status_code == 200
 
     assertContains(response, "Onboarding")
-    assertContains(response, "Plugins")
+    assertNotContains(response, "4: Plugins")
+    assertNotContains(response, "5: Generating report")
     assertContains(response, "Add an object")
     assertContains(response, "Related objects")
     assertContains(response, "Skip onboarding")
 
 
 @pytest.mark.parametrize("member", ["superuser_member", "admin_member", "redteam_member", "client_member"])
+@pytest.mark.parametrize("already_exists", [False, True])
 def test_step_5_onboarding_setup_scan_detail_create_ooi(
-    request, member, rf, mock_organization_view_octopoes, url, mock_bytes_client
+    request, member, rf, mock_organization_view_octopoes, url, mock_bytes_client, already_exists
 ):
     member = request.getfixturevalue(member)
+    expected_ooi = URL(network=Network(name="internet").reference, raw=url.raw)
+    connector = mock_organization_view_octopoes()
+    if already_exists:
+        connector.get.return_value = expected_ooi
+    else:
+        connector.get.side_effect = ObjectNotFoundException("not found")
 
     response = OnboardingSetupScanOOIAddView.as_view()(
         setup_request(rf.post("step_setup_scan_ooi_add", {"url": url.raw}), member.user),
         ooi_type="URL",
         organization_code=member.organization.code,
-        ooi=url.primary_key,
     )
 
     assert response.status_code == 302
+    assert response.url == reverse(
+        "step_6_set_clearance_level",
+        kwargs={"organization_code": member.organization.code, "ooi": expected_ooi.primary_key},
+    )
+    if already_exists:
+        connector.save_declaration.assert_not_called()
+    else:
+        connector.save_declaration.assert_called_once()
 
 
 def test_step_5_onboarding_form_rejects_ip_address():
@@ -409,6 +417,7 @@ def test_step_5_onboarding_form_rejects_ip_address():
 def test_step_6_onboarding_set_clearance_level(
     rf, superuser_member, admin_member, redteam_member, client_member, mock_organization_view_octopoes, url
 ):
+    mock_organization_view_octopoes().get.return_value = url
     response_superuser = OnboardingSetClearanceLevelView.as_view()(
         setup_request(rf.get("step_6_set_clearance_level"), superuser_member.user),
         organization_code=superuser_member.organization.code,
@@ -443,6 +452,7 @@ def test_step_6_onboarding_set_clearance_level(
 
 
 def test_step_7_onboarding_clearance_level_introduction(rf, redteam_member, mock_organization_view_octopoes, url):
+    mock_organization_view_octopoes().get.return_value = url
     response = OnboardingClearanceLevelIntroductionView.as_view()(
         setup_request(rf.get("step_clearance_level_introduction"), redteam_member.user),
         organization_code=redteam_member.organization.code,
@@ -462,6 +472,7 @@ def test_step_7_onboarding_clearance_level_introduction(rf, redteam_member, mock
 
 @pytest.mark.parametrize("member", ["superuser_member", "redteam_member"])
 def test_step_8_onboarding_select_plugins(request, member, rf, mocker, mock_organization_view_octopoes, url):
+    mock_organization_view_octopoes().get.return_value = url
     mocker.patch("account.mixins.OrganizationView.katalogus_client")
     member = request.getfixturevalue(member)
     request = setup_request(rf.get("step_setup_scan_select_plugins"), member.user)
@@ -493,8 +504,9 @@ def test_step_8_onboarding_select_plugins_perms(request, member, rf, url):
 
 
 @pytest.mark.parametrize("member", ["superuser_member", "admin_member", "redteam_member", "client_member"])
-def test_step_9_onboarding_choose_report_type(request, member, rf, url):
+def test_step_9_onboarding_choose_report_type(request, member, rf, url, mock_organization_view_octopoes):
     member = request.getfixturevalue(member)
+    mock_organization_view_octopoes().get.return_value = url
     response = OnboardingChooseReportTypeView.as_view()(
         setup_request(rf.get("step_choose_report_type"), member.user),
         organization_code=member.organization.code,

@@ -38,13 +38,12 @@ class IntroductionStepsMixin(StepsMixin):
                 + get_selection(self.request),
             },
         ]
-        if hasattr(self, "ooi_id"):
+        if (ooi_id := getattr(self, "ooi_id", None)) is not None:
             steps.append(
                 {
                     "text": _("4: Plugins"),
                     "url": reverse_lazy(
-                        "step_9_choose_report_type",
-                        kwargs={"organization_code": self.organization.code, "ooi": self.ooi_id},
+                        "step_9_choose_report_type", kwargs={"organization_code": self.organization.code, "ooi": ooi_id}
                     )
                     + get_selection(self.request),
                 }
@@ -53,7 +52,7 @@ class IntroductionStepsMixin(StepsMixin):
                 {
                     "text": _("5: Generating report"),
                     "url": reverse_lazy(
-                        "step_10_report", kwargs={"organization_code": self.organization.code, "ooi": self.ooi_id}
+                        "step_10_report", kwargs={"organization_code": self.organization.code, "ooi": ooi_id}
                     )
                     + get_selection(self.request),
                 }

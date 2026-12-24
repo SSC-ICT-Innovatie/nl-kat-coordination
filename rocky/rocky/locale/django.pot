@@ -2373,8 +2373,8 @@ msgid ""
 "Unfortunately you cannot continue the onboarding. </br> Your administrator "
 "has trusted you with a clearance level of <strong>L%(tcl)s</strong>. </br> "
 "You need at least a clearance level of "
-"<strong>L%(dns_report_least_clearance_level)s</strong> to scan "
-"<strong>%(ooi)s</strong> </br> Contact your administrator to receive a "
+"<strong>L%(dns_report_least_clearance_level)s</strong> to start a scan. "
+"</br> Contact your administrator to receive a "
 "higher clearance."
 msgstr ""
 
@@ -2567,10 +2567,6 @@ msgstr ""
 #: onboarding/views.py
 #, python-brace-format
 msgid "{org_name} successfully updated."
-msgstr ""
-
-#: onboarding/views.py
-msgid "Creating an object"
 msgstr ""
 
 #: onboarding/views.py

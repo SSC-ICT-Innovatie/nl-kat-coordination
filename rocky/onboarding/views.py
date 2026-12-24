@@ -22,7 +22,6 @@ from reports.views.base import BaseReportView, get_selection
 from structlog import get_logger
 from tools.models import Organization, OrganizationMember
 from tools.ooi_helpers import get_or_create_ooi
-from tools.view_helpers import Breadcrumb
 
 from octopoes.models import OOI
 from octopoes.models.ooi.dns.zone import Hostname
@@ -37,7 +36,7 @@ from onboarding.view_helpers import (
 )
 from rocky.exceptions import RockyError
 from rocky.views.indemnification_add import IndemnificationAddView
-from rocky.views.ooi_view import SingleOOIMixin
+from rocky.views.mixins import OctopoesView, SingleOOIMixin
 from rocky.views.scheduler import SchedulerView
 
 User = get_user_model()
@@ -213,13 +212,12 @@ class OnboardingAcknowledgeClearanceLevelView(
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["ooi"] = self.request.GET.get("ooi", "")
         context["dns_report_least_clearance_level"] = DNS_REPORT_LEAST_CLEARANCE_LEVEL
         return context
 
 
 class OnboardingSetupScanOOIAddView(
-    OrganizationPermissionRequiredMixin, SingleOOIMixin, IntroductionStepsMixin, FormView
+    OrganizationPermissionRequiredMixin, OctopoesView, IntroductionStepsMixin, FormView
 ):
     """
     5. The user will create a URL object. Shows a form and validation to create object.
@@ -246,17 +244,6 @@ class OnboardingSetupScanOOIAddView(
                 kwargs={"organization_code": self.organization.code, "ooi": ooi.primary_key},
             )
         )
-
-    def build_breadcrumbs(self) -> list[Breadcrumb]:
-        return super().build_breadcrumbs() + [
-            {
-                "url": reverse(
-                    "step_6_set_clearance_level",
-                    kwargs={"organization_code": self.organization.code, "ooi": self.ooi_id},
-                ),
-                "text": _("Creating an object"),
-            }
-        ]
 
 
 class OnboardingSetClearanceLevelView(
