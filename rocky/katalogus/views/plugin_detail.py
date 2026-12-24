@@ -14,6 +14,7 @@ from katalogus.views.plugin_settings_list import PluginSettingsListView
 from octopoes.models import ScanLevel
 from octopoes.models.types import OOIType
 from rocky.scheduler import ScheduleResponse
+from rocky.views.mixins import OctopoesView
 from rocky.views.tasks import TaskListView
 
 
@@ -26,7 +27,7 @@ class PluginCoverImgView(OrganizationView):
         return file
 
 
-class PluginDetailView(TaskListView, PluginSettingsListView):
+class PluginDetailView(TaskListView, PluginSettingsListView, OctopoesView):
     def post(self, request, *args, **kwargs):
         if self.action == self.SCAN_OOIS:
             selected_oois = request.POST.getlist("ooi", [])
