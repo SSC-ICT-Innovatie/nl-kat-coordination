@@ -115,8 +115,9 @@ class ObservedAtMixin(ContextMixin, View):
 
     @property
     def is_temporal_route(self) -> bool:
-        """Does the current url (even though this mixin is applied) carry temporal arguments?"""
-        return self.request.resolver_match.kwargs and "temporal_context" in self.request.resolver_match.kwargs
+        """Does the current URL carry temporal arguments?"""
+        match = self.request.resolver_match
+        return match is not None and "temporal_context" in match.kwargs
 
     @cached_property
     def is_historic_view(self) -> bool:
