@@ -561,9 +561,9 @@ class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
         pk = pk or self.ooi_id
         try:
             if pk.startswith("AssetReport"):
-                ooi = self.octopoes_api_connector.get(Reference.from_str(pk), valid_time=self.endofday)
+                ooi = self.octopoes_api_connector.get(Reference.from_str(pk), valid_time=self.latertime())
             else:
-                ooi = self.octopoes_api_connector.get_report(Reference.from_str(pk), valid_time=self.endofday)
+                ooi = self.octopoes_api_connector.get_report(Reference.from_str(pk), valid_time=self.latertime())
             return ooi
         except Exception as e:
             # TODO: raise the exception but let the handling be done by  the method that implements "get_single_ooi"
@@ -616,7 +616,7 @@ class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
     def get_asset_reports(self) -> list[AssetReport]:
         return [
             report
-            for report in self.octopoes_api_connector.get_report(self.ooi.reference, self.observed_at).input_oois
+            for report in self.octopoes_api_connector.get_report(self.ooi.reference, self.latertime()).input_oois
             if isinstance(report, AssetReport)
         ]
 

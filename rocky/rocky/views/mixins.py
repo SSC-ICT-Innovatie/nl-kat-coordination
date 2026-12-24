@@ -157,6 +157,10 @@ class ObservedAtMixin(ContextMixin, View):
         """The current temporal context, but end of day, to allow for any subsequent ripples to have been applied."""
         return self.observed_at.replace(hour=23, minute=59, second=59, microsecond=999999)
 
+    def latertime(self, offset=5):
+        """The current temporal context, but a little later as given, defaults to 5 seconds."""
+        return self.observed_at + timedelta(seconds=offset)
+
     def get_temporal_url(self, observed_at: datetime | None) -> str:
         # resolver_match is set by Django's URL dispatcher; it is only absent when the view is
         # reached without going through URL resolution (e.g. an unresolved request). In that case
