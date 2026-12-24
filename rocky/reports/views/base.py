@@ -11,7 +11,7 @@ from crisis_room.forms import AddReportSectionDashboardItemForm
 from django.conf import settings
 from django.contrib import messages
 from django.forms import Form
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -557,8 +557,10 @@ class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
 
     add_dashboard_item_form = AddReportSectionDashboardItemForm
 
-    def get_single_ooi(self, pk: str | None = None, observed_at=None) -> OOI:
+    def get_single_ooi(self, pk: str | None = None) -> OOI:
         pk = pk or self.ooi_id
+        if not pk:
+            raise Http404("No OOI provided in the URL")
         try:
             if pk.startswith("AssetReport"):
                 ooi = self.octopoes_api_connector.get(Reference.from_str(pk), valid_time=self.latertime())
