@@ -588,7 +588,7 @@ class BoefjeScheduler(Scheduler):
                     caller=caller,
                 )
 
-    @override  # type: ignore[misc]
+    @override
     def push_item_to_queue(self, item: models.Task, create_schedule: bool = True) -> models.Task:
         """Some boefje scheduler specific logic before pushing the item to the
         queue.
@@ -906,7 +906,7 @@ class BoefjeScheduler(Scheduler):
 
         return tasks
 
-    @override  # type: ignore[misc]
+    @override
     def calculate_deadline(self, schedule: models.Schedule) -> models.Schedule:
         """Override Scheduler.calculate_deadline() to calculate the deadline
         for a task and based on the boefje interval."""
