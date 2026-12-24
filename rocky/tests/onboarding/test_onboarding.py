@@ -270,10 +270,9 @@ def test_step_2b_onboarding_organization_update(rf, superuser_member, admin_memb
 
 def test_step_4_onboarding_acknowledge_clearance_level(rf, redteam_member, mock_organization_view_octopoes, url):
     response = OnboardingAcknowledgeClearanceLevelView.as_view()(
-        setup_request(
-            rf.get("step_4_trusted_acknowledge_clearance_level", {"ooi": url.primary_key}), redteam_member.user
-        ),
+        setup_request(rf.get("step_4_trusted_acknowledge_clearance_level"), redteam_member.user),
         organization_code=redteam_member.organization.code,
+        ooi=url.primary_key,
     )
 
     assert response.status_code == 200
@@ -301,10 +300,9 @@ def test_step_4_onboarding_acknowledge_clearance_level(rf, redteam_member, mock_
     redteam_member.save()
 
     response_accept = OnboardingAcknowledgeClearanceLevelView.as_view()(
-        setup_request(
-            rf.get("step_4_trusted_acknowledge_clearance_level", {"ooi": url.primary_key}), redteam_member.user
-        ),
+        setup_request(rf.get("step_4_trusted_acknowledge_clearance_level"), redteam_member.user),
         organization_code=redteam_member.organization.code,
+        ooi=url.primary_key,
     )
 
     assertContains(
@@ -321,10 +319,9 @@ def test_step_4_onboarding_acknowledge_clearance_level_no_clearance(
     rf, redteam_member, clearance_level, mock_organization_view_octopoes, url
 ):
     response = OnboardingAcknowledgeClearanceLevelView.as_view()(
-        setup_request(
-            rf.get("step_4_trusted_acknowledge_clearance_level", {"ooi": url.primary_key}), redteam_member.user
-        ),
+        setup_request(rf.get("step_4_trusted_acknowledge_clearance_level"), redteam_member.user),
         organization_code=redteam_member.organization.code,
+        ooi=url.primary_key,
     )
 
     assert response.status_code == 200
@@ -333,10 +330,9 @@ def test_step_4_onboarding_acknowledge_clearance_level_no_clearance(
     redteam_member.save()
 
     response = OnboardingAcknowledgeClearanceLevelView.as_view()(
-        setup_request(
-            rf.get("step_4_trusted_acknowledge_clearance_level", {"ooi": url.primary_key}), redteam_member.user
-        ),
+        setup_request(rf.get("step_4_trusted_acknowledge_clearance_level"), redteam_member.user),
         organization_code=redteam_member.organization.code,
+        ooi=url.primary_key,
     )
     assertContains(response, "Unfortunately you cannot continue the onboarding.")
     assertContains(
@@ -357,13 +353,14 @@ def test_step_4_onboarding_acknowledge_clearance_level_no_clearance(
 
 
 @pytest.mark.parametrize("member", ["superuser_member", "admin_member", "redteam_member", "client_member"])
-def test_step_5_onboarding_setup_scan_detail(request, member, rf):
+def test_step_5_onboarding_setup_scan_detail(request, member, rf, url):
     member = request.getfixturevalue(member)
 
     response = OnboardingSetupScanOOIAddView.as_view()(
         setup_request(rf.get("step_setup_scan_ooi_add", {"report_type": "dns-report"}), member.user),
         ooi_type="URL",
         organization_code=member.organization.code,
+        ooi=url.primary_key,
     )
 
     assert response.status_code == 200
@@ -385,6 +382,7 @@ def test_step_5_onboarding_setup_scan_detail_create_ooi(
         setup_request(rf.post("step_setup_scan_ooi_add", {"url": url.raw}), member.user),
         ooi_type="URL",
         organization_code=member.organization.code,
+        ooi=url.primary_key,
     )
 
     assert response.status_code == 302
@@ -412,12 +410,14 @@ def test_step_6_onboarding_set_clearance_level(
     rf, superuser_member, admin_member, redteam_member, client_member, mock_organization_view_octopoes, url
 ):
     response_superuser = OnboardingSetClearanceLevelView.as_view()(
-        setup_request(rf.get("step_6_set_clearance_level", {"ooi": url.primary_key}), superuser_member.user),
+        setup_request(rf.get("step_6_set_clearance_level"), superuser_member.user),
         organization_code=superuser_member.organization.code,
+        ooi=url.primary_key,
     )
     response_redteam = OnboardingSetClearanceLevelView.as_view()(
-        setup_request(rf.get("step_6_set_clearance_level", {"ooi": url.primary_key}), redteam_member.user),
+        setup_request(rf.get("step_6_set_clearance_level"), redteam_member.user),
         organization_code=redteam_member.organization.code,
+        ooi=url.primary_key,
     )
 
     assert response_redteam.status_code == 200
@@ -430,20 +430,23 @@ def test_step_6_onboarding_set_clearance_level(
 
     with pytest.raises(PermissionDenied):
         OnboardingSetClearanceLevelView.as_view()(
-            setup_request(rf.get("step_6_set_clearance_level", {"ooi": url.primary_key}), admin_member.user),
+            setup_request(rf.get("step_6_set_clearance_level"), admin_member.user),
             organization_code=admin_member.organization.code,
+            ooi=url.primary_key,
         )
     with pytest.raises(PermissionDenied):
         OnboardingSetClearanceLevelView.as_view()(
-            setup_request(rf.get("step_6_set_clearance_level", {"ooi": url.primary_key}), client_member.user),
+            setup_request(rf.get("step_6_set_clearance_level"), client_member.user),
             organization_code=client_member.organization.code,
+            ooi=url.primary_key,
         )
 
 
 def test_step_7_onboarding_clearance_level_introduction(rf, redteam_member, mock_organization_view_octopoes, url):
     response = OnboardingClearanceLevelIntroductionView.as_view()(
-        setup_request(rf.get("step_clearance_level_introduction", {"ooi": url.primary_key}), redteam_member.user),
+        setup_request(rf.get("step_clearance_level_introduction"), redteam_member.user),
         organization_code=redteam_member.organization.code,
+        ooi=url.primary_key,
     )
 
     assert response.status_code == 200
@@ -461,9 +464,11 @@ def test_step_7_onboarding_clearance_level_introduction(rf, redteam_member, mock
 def test_step_8_onboarding_select_plugins(request, member, rf, mocker, mock_organization_view_octopoes, url):
     mocker.patch("account.mixins.OrganizationView.katalogus_client")
     member = request.getfixturevalue(member)
-    request = setup_request(rf.get("step_setup_scan_select_plugins", {"ooi": url.primary_key}), member.user)
+    request = setup_request(rf.get("step_setup_scan_select_plugins"), member.user)
 
-    response = OnboardingSetupScanSelectPluginsView.as_view()(request, organization_code=member.organization.code)
+    response = OnboardingSetupScanSelectPluginsView.as_view()(
+        request, organization_code=member.organization.code, ooi=url.primary_key
+    )
 
     assert response.status_code == 200
 
@@ -479,18 +484,21 @@ def test_step_8_onboarding_select_plugins(request, member, rf, mocker, mock_orga
 def test_step_8_onboarding_select_plugins_perms(request, member, rf, url):
     member = request.getfixturevalue(member)
 
-    request = setup_request(rf.get("step_setup_scan_select_plugins", {"ooi": url.primary_key}), member.user)
+    request = setup_request(rf.get("step_setup_scan_select_plugins"), member.user)
 
     with pytest.raises(PermissionDenied):
-        OnboardingSetupScanSelectPluginsView.as_view()(request, organization_code=member.organization.code)
+        OnboardingSetupScanSelectPluginsView.as_view()(
+            request, organization_code=member.organization.code, ooi=url.primary_key
+        )
 
 
 @pytest.mark.parametrize("member", ["superuser_member", "admin_member", "redteam_member", "client_member"])
 def test_step_9_onboarding_choose_report_type(request, member, rf, url):
     member = request.getfixturevalue(member)
     response = OnboardingChooseReportTypeView.as_view()(
-        setup_request(rf.get("step_choose_report_type", {"ooi": url.primary_key}), member.user),
+        setup_request(rf.get("step_choose_report_type"), member.user),
         organization_code=member.organization.code,
+        ooi=url.primary_key,
     )
 
     assert response.status_code == 200
@@ -511,7 +519,7 @@ def test_step_9a_onboarding_ooi_detail_scan(
     mock_bytes_client().upload_raw.return_value = "raw_id"
 
     response = OnboardingCreateReportRecipe.as_view()(
-        setup_request(rf.get("step_9a_setup_scan_ooi_detail", {"ooi": url.primary_key}), member.user),
+        setup_request(rf.get("step_9a_setup_scan_ooi_detail"), member.user),
         organization_code=member.organization.code,
         ooi=url.primary_key,
     )
@@ -602,12 +610,14 @@ def test_step_10_onboarding_scanning_boefjes(
     mock_bytes_client().upload_raw.return_value = "raw_id"
 
     request_url = (
-        reverse("step_10_report", kwargs={"organization_code": member.organization.code})
+        reverse("step_10_report", kwargs={"organization_code": member.organization.code, "ooi": url.primary_key})
         + f"?report_type=dns-report&ooi={url.primary_key}"
     )
 
     response = OnboardingReportView.as_view()(
-        setup_request(rf.post(request_url), member.user), organization_code=member.organization.code
+        setup_request(rf.post(request_url), member.user),
+        organization_code=member.organization.code,
+        ooi=url.primary_key,
     )
 
     assert response.status_code == 302
