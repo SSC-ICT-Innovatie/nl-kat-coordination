@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from account.forms import OnboardingOrganizationUpdateForm, OrganizationForm
 from account.mixins import OrganizationPermissionRequiredMixin, OrganizationView
@@ -327,12 +327,8 @@ class OnboardingSetupScanSelectPluginsView(
     plugins: ReportPlugins = DNSReport.plugins
 
     def get_plugins(self) -> dict[str, list[Plugin]]:
-        all_plugins = {}
-        for required_optional, plugin_ids in self.plugins.values():
-            plugins = self.katalogus_client.get_plugins(ids=list(plugin_ids))
-            all_plugins[required_optional] = plugins
-
-        return all_plugins
+        keys: tuple[Literal["required"], Literal["optional"]] = ("required", "optional")
+        return {key: self.katalogus_client.get_plugins(ids=list(self.plugins[key])) for key in keys}
 
     def post(self, request, *args, **kwargs):
         selected_plugins = request.POST.getlist("plugin", [])
