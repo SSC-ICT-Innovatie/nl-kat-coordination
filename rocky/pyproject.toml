@@ -84,7 +84,7 @@ dev = [
     "robotframework-otp>=1.1.0,<2",
     "robotframework-postgresqldb>=2.0.0,<3",
     "setuptools>=84.1.0,<85",
-    "sqlparse>=0.6.0",
+    "sqlparse>=0.6.1",
 ]
 
 [tool.uv]
