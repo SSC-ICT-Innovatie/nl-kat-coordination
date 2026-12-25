@@ -10,8 +10,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 19:00+0000\n"
-"PO-Revision-Date: 2026-12-08 10:51+0000\n"
+"POT-Creation-Date: 2026-12-11 08:48+0000\n"
+"PO-Revision-Date: 2026-12-23 18:52+0000\n"
 "Last-Translator: Wim Benes <fryskefirefox@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Frisian <https://hosted.weblate.org/projects/openkat/nl-kat-"
 "coordination/fy/>\n"
@@ -20,7 +20,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: account/admin.py
 msgid "Permissions"
@@ -2384,7 +2384,7 @@ msgstr "Selektearje in organisaasje om troch te gean."
 
 #: onboarding/forms.py
 msgid "explanation-organization-select"
-msgstr ""
+msgstr "explanation-organization-select"
 
 #: onboarding/templates/partials/onboarding_header.html
 msgid "Onboarding"
@@ -5452,6 +5452,14 @@ msgid "Show muted findings"
 msgstr "Dôve befiningen toane"
 
 #: tools/forms/findings.py
+msgid "Show false positives"
+msgstr "‘False-positives’ toane"
+
+#: tools/forms/findings.py
+msgid "Show accepted findings"
+msgstr "Akseptearre befiningen toane"
+
+#: tools/forms/findings.py
 msgid "Show muted and non-muted findings"
 msgstr "Dôve en net-dôve befiningen toane"
 
@@ -5498,6 +5506,22 @@ msgid ""
 msgstr ""
 "Alle Boefkes mei in scannivo dat leger is as of lyk is oan it "
 "frijwarringsnivo, meie dit objekt scanne."
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Muted"
+msgstr "Dôve"
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "False positive"
+msgstr "False positive"
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Accept"
+msgstr "Akseptearje"
+
+#: tools/forms/ooi.py
+msgid "Mark as"
+msgstr "Markearje as"
 
 #: tools/forms/ooi.py
 msgid "Expires by (UTC)"
@@ -6374,6 +6398,14 @@ msgid "Mute findings"
 msgstr "Befiningen dôvje"
 
 #: rocky/templates/findings/finding_list.html
+msgid "Unmark false positives"
+msgstr "Markearring ‘false-positive’ opheffe"
+
+#: rocky/templates/findings/finding_list.html
+msgid "Unmark accepted"
+msgstr "Markearring ‘akseptearre’ opheffe"
+
+#: rocky/templates/findings/finding_list.html
 msgid "Unmute findings"
 msgstr "Dôve befiningen opheffe"
 
@@ -7001,12 +7033,12 @@ msgid "Edit clearance level"
 msgstr "Frijwarringsnivo bewurkje"
 
 #: rocky/templates/oois/ooi_mute_finding.html
-msgid "Mute finding:"
-msgstr "Befining dôvje:"
+msgid "Suppress finding:"
+msgstr "Befining ûnderdrukke:"
 
 #: rocky/templates/oois/ooi_mute_finding.html
-msgid "Give a reason below why you want to mute this finding."
-msgstr "Jou hjirûnder in reden wêrom jo dizze befining dôvje wolle."
+msgid "Give a reason below why you want to suppress this finding."
+msgstr "Jou hjirûnder in reden wêrom’t jo dizze befining ûnderdrukke wolle."
 
 #: rocky/templates/oois/ooi_mute_finding.html
 #: rocky/templates/partials/mute_findings_modal.html
@@ -7526,6 +7558,10 @@ msgstr "Folgjende"
 #: rocky/templates/partials/mute_findings_modal.html
 msgid "You are muting the selected findings."
 msgstr "Jo dôvje de selektearre befiningen."
+
+#: rocky/templates/partials/mute_findings_modal.html
+msgid "Mark findings as:"
+msgstr "Befiningen markearje as:"
 
 #: rocky/templates/partials/mute_findings_modal.html
 msgid "Reason:"
@@ -8490,12 +8526,12 @@ msgid "Please select at least one finding."
 msgstr "Selektearje op syn minst ien befining."
 
 #: rocky/views/ooi_mute.py
-msgid "Finding(s) successfully unmuted."
-msgstr "Dôvjen befining(en) mei sukses opheven."
+msgid "Finding(s) successfully unmarked."
+msgstr "Markearring fan befining(en) mei sukses opheven."
 
 #: rocky/views/ooi_mute.py
-msgid "Finding(s) successfully muted."
-msgstr "Befining(en) mei sukses dôve."
+msgid "Finding(s) successfully suppressed."
+msgstr "Befining(en) mei sukses ûnderdrukt."
 
 #: rocky/views/ooi_tree.py
 msgid "Tree Visualisation"
@@ -8774,6 +8810,18 @@ msgstr "Rûge bestân kin net nei Bytes oplaad wurde: %s"
 #: rocky/views/upload_raw.py
 msgid "Raw file successfully added."
 msgstr "Rûge bestân mei sukses tafoege."
+
+#~ msgid "Mute finding:"
+#~ msgstr "Befining dôvje:"
+
+#~ msgid "Give a reason below why you want to mute this finding."
+#~ msgstr "Jou hjirûnder in reden wêrom jo dizze befining dôvje wolle."
+
+#~ msgid "Finding(s) successfully unmuted."
+#~ msgstr "Dôvjen befining(en) mei sukses opheven."
+
+#~ msgid "Finding(s) successfully muted."
+#~ msgstr "Befining(en) mei sukses dôve."
 
 #~ msgid "Clearance level has been set"
 #~ msgstr "Frijwarringsnivo is ynsteld"

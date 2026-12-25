@@ -16,8 +16,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 19:00+0000\n"
-"PO-Revision-Date: 2026-12-08 10:51+0000\n"
+"POT-Creation-Date: 2026-12-11 08:48+0000\n"
+"PO-Revision-Date: 2026-12-23 18:52+0000\n"
 "Last-Translator: Wim Benes <fryskefirefox@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Dutch <https://hosted.weblate.org/projects/openkat/nl-kat-"
 "coordination/nl/>\n"
@@ -26,7 +26,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: account/admin.py
 msgid "Permissions"
@@ -2393,7 +2393,7 @@ msgstr "Selecteer een organisatie om door te gaan."
 
 #: onboarding/forms.py
 msgid "explanation-organization-select"
-msgstr ""
+msgstr "explanation-organization-select"
 
 #: onboarding/templates/partials/onboarding_header.html
 msgid "Onboarding"
@@ -5472,6 +5472,14 @@ msgid "Show muted findings"
 msgstr "Gedempte bevindingen tonen"
 
 #: tools/forms/findings.py
+msgid "Show false positives"
+msgstr "‘False-positives’ tonen"
+
+#: tools/forms/findings.py
+msgid "Show accepted findings"
+msgstr "Geaccepteerde bevindingen tonen"
+
+#: tools/forms/findings.py
 msgid "Show muted and non-muted findings"
 msgstr "Gedempte en niet-gedempte bevindingen tonen"
 
@@ -5518,6 +5526,22 @@ msgid ""
 msgstr ""
 "Alle Boefjes met een scanniveau dat lager is dan of gelijk is aan het "
 "vrijwaringsniveau, mogen dit object scannen."
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Muted"
+msgstr "Gedempt"
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "False positive"
+msgstr "False positive"
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Accept"
+msgstr "Accepteren"
+
+#: tools/forms/ooi.py
+msgid "Mark as"
+msgstr "Markeren als"
 
 #: tools/forms/ooi.py
 msgid "Expires by (UTC)"
@@ -6403,6 +6427,14 @@ msgid "Mute findings"
 msgstr "Bevindingen dempen"
 
 #: rocky/templates/findings/finding_list.html
+msgid "Unmark false positives"
+msgstr "Markering ‘false-positive’ opheffen"
+
+#: rocky/templates/findings/finding_list.html
+msgid "Unmark accepted"
+msgstr "Markering ‘geaccepteerd’ opheffen"
+
+#: rocky/templates/findings/finding_list.html
 msgid "Unmute findings"
 msgstr "Onderdrukte bevindingen opheffen"
 
@@ -7031,12 +7063,12 @@ msgid "Edit clearance level"
 msgstr "Bewerk vrijwaringsniveau"
 
 #: rocky/templates/oois/ooi_mute_finding.html
-msgid "Mute finding:"
-msgstr "Bevinding dempen:"
+msgid "Suppress finding:"
+msgstr "Bevinding onderdrukken:"
 
 #: rocky/templates/oois/ooi_mute_finding.html
-msgid "Give a reason below why you want to mute this finding."
-msgstr "Geef hieronder een reden waarom u deze bevinding wilt dempen."
+msgid "Give a reason below why you want to suppress this finding."
+msgstr "Geef hieronder een reden waarom u deze bevinding wilt onderdrukken."
 
 #: rocky/templates/oois/ooi_mute_finding.html
 #: rocky/templates/partials/mute_findings_modal.html
@@ -7556,6 +7588,10 @@ msgstr "Volgende"
 #: rocky/templates/partials/mute_findings_modal.html
 msgid "You are muting the selected findings."
 msgstr "U onderdrukt de geselecteerde bevindingen."
+
+#: rocky/templates/partials/mute_findings_modal.html
+msgid "Mark findings as:"
+msgstr "Bevindingen markeren als:"
 
 #: rocky/templates/partials/mute_findings_modal.html
 msgid "Reason:"
@@ -8523,12 +8559,12 @@ msgid "Please select at least one finding."
 msgstr "Selecteer ten minste één bevinding."
 
 #: rocky/views/ooi_mute.py
-msgid "Finding(s) successfully unmuted."
-msgstr "Dempen bevinding(en) met succes opgeheven."
+msgid "Finding(s) successfully unmarked."
+msgstr "Markering van bevinding(en) met succes opgeheven."
 
 #: rocky/views/ooi_mute.py
-msgid "Finding(s) successfully muted."
-msgstr "Bevinding(en) met succes gedempt."
+msgid "Finding(s) successfully suppressed."
+msgstr "Bevinding(en) met succes onderdrukt."
 
 #: rocky/views/ooi_tree.py
 msgid "Tree Visualisation"
@@ -8807,6 +8843,18 @@ msgstr "Ruwe bestand kan niet naar Bytes worden geüpload: %s"
 #: rocky/views/upload_raw.py
 msgid "Raw file successfully added."
 msgstr "Ruwe bestand met succes toegevoegd."
+
+#~ msgid "Mute finding:"
+#~ msgstr "Bevinding dempen:"
+
+#~ msgid "Give a reason below why you want to mute this finding."
+#~ msgstr "Geef hieronder een reden waarom u deze bevinding wilt dempen."
+
+#~ msgid "Finding(s) successfully unmuted."
+#~ msgstr "Dempen bevinding(en) met succes opgeheven."
+
+#~ msgid "Finding(s) successfully muted."
+#~ msgstr "Bevinding(en) met succes gedempt."
 
 #~ msgid "The selected date is in the future. Please select a different date."
 #~ msgstr "De gekozen datum ligt in de toekomst. Kies een andere datum."
