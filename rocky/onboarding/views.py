@@ -260,7 +260,7 @@ class OnboardingSetClearanceLevelView(
     initial = {"level": DNS_REPORT_LEAST_CLEARANCE_LEVEL}
 
     def form_valid(self, form):
-        if not self.can_raise_clearance_level(self.ooi_id, DNS_REPORT_LEAST_CLEARANCE_LEVEL):
+        if not self.ooi_id or not self.can_raise_clearance_level(self.ooi_id, DNS_REPORT_LEAST_CLEARANCE_LEVEL):
             return self.get(self.request, self.args, self.kwargs)
         return redirect(
             reverse(
@@ -328,7 +328,7 @@ class OnboardingSetupScanSelectPluginsView(
 
     def get_plugins(self) -> dict[str, list[Plugin]]:
         all_plugins = {}
-        for required_optional, plugin_ids in self.plugins.items():
+        for required_optional, plugin_ids in self.plugins.values():
             plugins = self.katalogus_client.get_plugins(ids=list(plugin_ids))
             all_plugins[required_optional] = plugins
 
