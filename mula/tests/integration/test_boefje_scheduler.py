@@ -276,6 +276,39 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
         # Assert
         self.assertFalse(is_running)
 
+    def test_has_boefje_task_started_running_datastore_cancelled(self):
+        """When the latest task in the datastore was cancelled (e.g. because
+        its OOI was deleted), it is not running and should not block a new
+        task for the same boefje and OOI.
+        """
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        boefje = BoefjeFactory()
+        boefje_task = models.BoefjeTask(boefje=boefje, input_ooi=ooi.primary_key, organization=self.organisation.id)
+
+        task_db = models.Task(
+            scheduler_id=self.scheduler.scheduler_id,
+            organisation=self.organisation.id,
+            priority=1,
+            status=models.TaskStatus.CANCELLED,
+            type=models.BoefjeTask.type,
+            hash=boefje_task.hash,
+            data=boefje_task.model_dump(),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
+        )
+
+        # Mock: a cancelled task never ran, so bytes has no boefje meta for it
+        self.mock_get_latest_task_by_hash.return_value = task_db
+        self.mock_get_last_run_boefje.return_value = None
+
+        # Act
+        is_running = self.scheduler.has_boefje_task_started_running(task_db, None, boefje_task)
+
+        # Assert
+        self.assertFalse(is_running)
+
     def test_has_boefje_task_started_running_datastore_exception(self):
         # Arrange
         scan_profile = ScanProfileFactory(level=0)
@@ -516,7 +549,57 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
         # Assert
         self.assertFalse(has_passed)
 
-    def test_has_boefje_task_grace_period_passed_bytes_passed(self):
+    def test_push_boefje_task_reenables_disabled_schedule_within_grace_period(self):
+        """When a task is pushed for a disabled schedule, the schedule should
+        be re-enabled, even when the push itself is blocked by the grace
+        period: the grace check decides whether a task is pushed *now*, not
+        whether the schedule is still valid."""
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        boefje_task = models.BoefjeTask(
+            boefje=BoefjeFactory(), input_ooi=ooi.primary_key, organization=self.organisation.id
+        )
+
+        schedule = models.Schedule(
+            scheduler_id=self.scheduler.scheduler_id,
+            organisation=self.organisation.id,
+            hash=boefje_task.hash,
+            data=boefje_task.model_dump(),
+            enabled=False,
+            deadline_at=datetime.now(UTC) - timedelta(days=1),
+        )
+        schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)
+        self.assertFalse(schedule_db.enabled)
+
+        # A recently finished task: the grace period blocks a new push
+        task_db = models.Task(
+            scheduler_id=self.scheduler.scheduler_id,
+            organisation=self.organisation.id,
+            priority=1,
+            status=models.TaskStatus.COMPLETED,
+            type=models.BoefjeTask.type,
+            hash=boefje_task.hash,
+            data=boefje_task.model_dump(),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
+        )
+
+        # Mock
+        self.mock_get_latest_task_by_hash.return_value = task_db
+        self.mock_get_last_run_boefje.return_value = None
+        self.mock_get_plugin.return_value = PluginFactory(scan_level=0, consumes=[ooi.object_type])
+
+        # Act
+        self.scheduler.push_boefje_task(boefje_task, create_schedule=True, caller="test")
+
+        # Assert: no task was pushed (grace period), but the schedule is
+        # re-enabled with a fresh deadline
+        self.assertEqual(0, self.scheduler.queue.qsize())
+        reenabled_schedule_db = self.mock_ctx.datastores.schedule_store.get_schedule(schedule_db.id)
+        self.assertTrue(reenabled_schedule_db.enabled)
+        self.assertIsNotNone(reenabled_schedule_db.deadline_at)
+        self.assertGreater(reenabled_schedule_db.deadline_at, datetime.now(UTC))
         # Arrange
         scan_profile = ScanProfileFactory(level=0)
         ooi = OOIFactory(scan_profile=scan_profile)

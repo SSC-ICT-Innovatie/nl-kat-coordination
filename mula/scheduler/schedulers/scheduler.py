@@ -308,15 +308,20 @@ class Scheduler(abc.ABC):
             return item
 
         if not schedule_db.enabled:
-            self.logger.debug(
-                "Schedule %s is disabled, not updating deadline",
+            # A new task was pushed for a disabled schedule: the reason it was
+            # disabled (e.g. a deleted OOI or a disabled boefje) no longer
+            # holds, or was based on a point-in-time observation that is now
+            # outdated. Re-enable the schedule so it keeps being rescheduled,
+            # instead of silently never scheduling again.
+            self.logger.info(
+                "Schedule %s is disabled, re-enabling it because a new task was pushed for it",
                 schedule_db.id,
                 schedule_id=schedule_db.id,
                 item_id=item.id,
                 queue_id=self.queue.pq_id,
                 scheduler_id=self.scheduler_id,
             )
-            return item
+            schedule_db.enabled = True
 
         item.schedule_id = schedule_db.id
 
