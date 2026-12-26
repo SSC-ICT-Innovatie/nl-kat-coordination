@@ -48,10 +48,13 @@ class ScanProfileDetailView(FormView, OOIDetailView):
             clearance_type = self.request.POST["clearance_type"]
             super().post(request, *args, **kwargs)
             if clearance_type == ScanProfileType.INHERITED.value:
-                self.octopoes_api_connector.save_scan_profile(
-                    EmptyScanProfile(reference=self.ooi.reference), valid_time=self.observed_at, sync=True
-                )
-                logger.info("Scan profiles set to empty", event_code="800011", ooi=self.ooi.reference)
+                if self.is_temporal_view:
+                    messages.error(self.request, _("Cannot unset clearance level on future or historic times."))
+                else:
+                    self.octopoes_api_connector.save_scan_profile(
+                        EmptyScanProfile(reference=self.ooi.reference), valid_time=self.observed_at, sync=True
+                    )
+                    logger.info("Scan profiles set to empty", event_code="800011", ooi=self.ooi.reference)
         except (ValueError, KeyError):
             messages.error(
                 self.request, _("Cannot set clearance level. The clearance type must be inherited or declared.")
