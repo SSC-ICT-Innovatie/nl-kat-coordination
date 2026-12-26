@@ -7,7 +7,7 @@
 {% fill "content" %}
 <form id="new-dashboard-form"
       method="post"
-      action="{% url "add_dashboard" organization_code=organization.code %}">
+      action="{% app_url "add_dashboard" %}">
     {% csrf_token %}
     {% include "partials/form/fieldset.html" with fields=add_dashboard_form %}
 

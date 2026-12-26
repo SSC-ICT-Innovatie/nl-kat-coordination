@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from uuid import uuid4
 
 from django.forms import Form
@@ -6,7 +5,6 @@ from django.shortcuts import redirect
 from django.urls.base import reverse
 from django.utils.translation import gettext_lazy as _
 from tools.forms.finding_type import FindingAddForm
-from tools.view_helpers import get_ooi_url
 
 from octopoes.api.models import Declaration
 from octopoes.models import Reference
@@ -20,7 +18,6 @@ from octopoes.models.ooi.findings import (
     RetireJSFindingType,
     SnykFindingType,
 )
-from octopoes.models.types import OOI_TYPES
 from rocky.bytes_client import BytesClient
 from rocky.views.ooi_view import BaseOOIFormView
 
@@ -48,17 +45,30 @@ class FindingAddView(BaseOOIFormView):
     template_name = "findings/finding_add.html"
     form_class = FindingAddForm
 
-    def setup(self, request, *args, **kwargs):
-        super().setup(request, *args, **kwargs)
-        self.initial = {"ooi_id": request.GET.get("ooi_id")}
-
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
 
         context["breadcrumbs"] = [
-            {"url": reverse("finding_list", kwargs={"organization_code": self.organization.code}), "text": "Findings"},
             {
-                "url": reverse("finding_add", kwargs={"organization_code": self.organization.code}),
+                "url": reverse(
+                    "finding_list",
+                    kwargs={
+                        "organization_code": self.organization.code,
+                        "temporal_context": self.temporal_context,
+                        "ooi": self.ooi_id,
+                    },
+                ),
+                "text": "Findings",
+            },
+            {
+                "url": reverse(
+                    "finding_add",
+                    kwargs={
+                        "organization_code": self.organization.code,
+                        "temporal_context": self.temporal_context,
+                        "ooi": self.ooi_id,
+                    },
+                ),
                 "text": _("Add finding"),
             },
         ]
@@ -66,9 +76,8 @@ class FindingAddView(BaseOOIFormView):
         return context
 
     def get_form_kwargs(self):
-        kwargs = {"connector": self.octopoes_api_connector, "ooi_list": self.get_ooi_options()}
+        kwargs = {"connector": self.octopoes_api_connector, "ooi_id": self.ooi_id, "observed_at": self.observed_at}
         kwargs.update(super().get_form_kwargs())
-
         if "ooi_class" in kwargs:
             del kwargs["ooi_class"]
 
@@ -83,8 +92,6 @@ class FindingAddView(BaseOOIFormView):
     def form_valid(self, form):
         form_data = form.cleaned_data
 
-        ooi_id = form_data["ooi_id"]
-
         s: str = form_data["finding_type_ids"]
         finding_type_ids = s.replace(",", "\n").splitlines()
         finding_type_ids = [
@@ -93,10 +100,10 @@ class FindingAddView(BaseOOIFormView):
             if x.strip().startswith(("KAT-", "CVE-", "CWE-", "CAPEC-", "RetireJS-", "SNYK-"))
         ]
 
-        observed_at = datetime.combine(form_data.get("date"), datetime.min.time(), tzinfo=UTC)
-
         # Create finding for each finding type
-        ooi_ref = Reference.from_str(ooi_id)
+        ooi_ref = Reference.from_str(
+            str(self.ooi)
+        )  # by asking for self.ooi we check existence on the current timeline, and str returns the primary_key again
 
         proof = []  # Collect as much data as possible in a single proof
 
@@ -110,21 +117,20 @@ class FindingAddView(BaseOOIFormView):
                 description=form_data.get("description"),
                 reproduce=form_data.get("reproduce"),
             )
-            proof.append(Declaration(ooi=finding, valid_time=observed_at, task_id=str(task_id)))
-            proof.append(Declaration(ooi=finding_type, valid_time=observed_at, task_id=str(task_id)))
+            proof.append(Declaration(ooi=finding, valid_time=self.observed_at, task_id=str(task_id)))
+            proof.append(Declaration(ooi=finding_type, valid_time=self.observed_at, task_id=str(task_id)))
 
         self.bytes_client.add_manual_proof(task_id, BytesClient.raw_from_declarations(proof))
 
         self.octopoes_api_connector.save_many_declarations(proof, sync=True)
 
-        return redirect(get_ooi_url("ooi_detail", ooi_id, self.organization.code))
-
-    def get_ooi_options(self) -> list[tuple[str, str]]:
-        # Query to render form options
-        ooi_set = set(OOI_TYPES.values()).difference({Finding, FindingType})
-        objects = self.octopoes_api_connector.list_objects(ooi_set, valid_time=datetime.now(UTC)).items
-
-        # generate options
-        options = [(o.primary_key, o.get_ooi_type()) for o in objects]
-
-        return options
+        return redirect(
+            reverse(
+                "ooi_detail",
+                kwargs={
+                    "ooi": self.ooi_id,
+                    "organization_code": self.organization.code,
+                    "temporal_context": self.temporal_context,
+                },
+            )
+        )

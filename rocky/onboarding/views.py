@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 
 from account.forms import OnboardingOrganizationUpdateForm, OrganizationForm
 from account.mixins import OrganizationPermissionRequiredMixin, OrganizationView
@@ -22,7 +22,6 @@ from reports.views.base import BaseReportView, get_selection
 from structlog import get_logger
 from tools.models import Organization, OrganizationMember
 from tools.ooi_helpers import get_or_create_ooi
-from tools.view_helpers import Breadcrumb
 
 from octopoes.models import OOI
 from octopoes.models.ooi.dns.zone import Hostname
@@ -37,7 +36,7 @@ from onboarding.view_helpers import (
 )
 from rocky.exceptions import RockyError
 from rocky.views.indemnification_add import IndemnificationAddView
-from rocky.views.ooi_view import SingleOOIMixin, SingleOOITreeMixin
+from rocky.views.mixins import OctopoesView, SingleOOIMixin
 from rocky.views.scheduler import SchedulerView
 
 User = get_user_model()
@@ -213,13 +212,12 @@ class OnboardingAcknowledgeClearanceLevelView(
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["ooi"] = self.request.GET.get("ooi", "")
         context["dns_report_least_clearance_level"] = DNS_REPORT_LEAST_CLEARANCE_LEVEL
         return context
 
 
 class OnboardingSetupScanOOIAddView(
-    OrganizationPermissionRequiredMixin, IntroductionStepsMixin, SingleOOITreeMixin, FormView
+    OrganizationPermissionRequiredMixin, OctopoesView, IntroductionStepsMixin, FormView
 ):
     """
     5. The user will create a URL object. Shows a form and validation to create object.
@@ -229,9 +227,6 @@ class OnboardingSetupScanOOIAddView(
     current_step = 3
     permission_required = "tools.can_scan_organization"
     form_class = OnboardingCreateObjectURLForm
-
-    def setup(self, request, *args, **kwargs):
-        super().setup(request, *args, **kwargs)
 
     def get_or_create_url_object(self, url: str) -> OOI:
         network = Network(name="internet")
@@ -243,24 +238,16 @@ class OnboardingSetupScanOOIAddView(
     def form_valid(self, form):
         cleaned_url = form.cleaned_data["url"]
         ooi = self.get_or_create_url_object(cleaned_url)
-        selection = {"ooi": ooi.primary_key}
         return redirect(
-            reverse("step_6_set_clearance_level", kwargs={"organization_code": self.organization.code})
-            + get_selection(self.request, selection)
+            reverse(
+                "step_6_set_clearance_level",
+                kwargs={"organization_code": self.organization.code, "ooi": ooi.primary_key},
+            )
         )
-
-    def build_breadcrumbs(self) -> list[Breadcrumb]:
-        return super().build_breadcrumbs() + [
-            {
-                "url": reverse("step_6_set_clearance_level", kwargs={"organization_code": self.organization.code})
-                + get_selection(self.request),
-                "text": _("Creating an object"),
-            }
-        ]
 
 
 class OnboardingSetClearanceLevelView(
-    OrganizationPermissionRequiredMixin, IntroductionStepsMixin, SingleOOITreeMixin, FormView
+    OrganizationPermissionRequiredMixin, SingleOOIMixin, IntroductionStepsMixin, FormView
 ):
     """
     6. Set the actual clearance level on the object created before.
@@ -272,29 +259,24 @@ class OnboardingSetClearanceLevelView(
     form_class = OnboardingSetClearanceLevelForm
     initial = {"level": DNS_REPORT_LEAST_CLEARANCE_LEVEL}
 
-    def setup(self, request, *args, **kwargs):
-        super().setup(request, *args, **kwargs)
-        self.url = self.request.GET.get("ooi", "")
-        self.selection = {"ooi": self.url}
-
     def form_valid(self, form):
-        ooi = self.get_ooi(self.url)
-        if not self.can_raise_clearance_level(ooi, DNS_REPORT_LEAST_CLEARANCE_LEVEL):
+        if not self.ooi_id or not self.can_raise_clearance_level(self.ooi_id, DNS_REPORT_LEAST_CLEARANCE_LEVEL):
             return self.get(self.request, self.args, self.kwargs)
         return redirect(
-            reverse("step_7_clearance_level_introduction", kwargs={"organization_code": self.organization.code})
-            + get_selection(self.request, self.selection)
+            reverse(
+                "step_7_clearance_level_introduction",
+                kwargs={"organization_code": self.organization.code, "ooi": self.ooi_id},
+            )
         )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["ooi"] = self.url
         context["dns_report_least_clearance_level"] = DNS_REPORT_LEAST_CLEARANCE_LEVEL
         return context
 
 
 class OnboardingClearanceLevelIntroductionView(
-    OrganizationPermissionRequiredMixin, IntroductionStepsMixin, OrganizationView, TemplateView
+    OrganizationPermissionRequiredMixin, SingleOOIMixin, IntroductionStepsMixin, OrganizationView, TemplateView
 ):
     """
     7. Explanation what clearance levels mean.
@@ -327,13 +309,13 @@ class OnboardingClearanceLevelIntroductionView(
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["ooi"] = self.request.GET.get("ooi", "")
+        context["ooi"] = self.ooi_id
         context["boefjes"] = self.get_boefjes_tiles()
         return context
 
 
 class OnboardingSetupScanSelectPluginsView(
-    OrganizationPermissionRequiredMixin, IntroductionStepsMixin, OrganizationView, TemplateView
+    OrganizationPermissionRequiredMixin, SingleOOIMixin, IntroductionStepsMixin, OrganizationView, TemplateView
 ):
     """
     8. Shows the user all required and optional plugins to select from. Required plugins are mandatory to continue.
@@ -345,10 +327,8 @@ class OnboardingSetupScanSelectPluginsView(
     plugins: ReportPlugins = DNSReport.plugins
 
     def get_plugins(self) -> dict[str, list[Plugin]]:
-        return {
-            "required": self.katalogus_client.get_plugins(ids=list(self.plugins["required"])),
-            "optional": self.katalogus_client.get_plugins(ids=list(self.plugins["optional"])),
-        }
+        keys: tuple[Literal["required"], Literal["optional"]] = ("required", "optional")
+        return {key: self.katalogus_client.get_plugins(ids=list(self.plugins[key])) for key in keys}
 
     def post(self, request, *args, **kwargs):
         selected_plugins = request.POST.getlist("plugin", [])
@@ -371,7 +351,9 @@ class OnboardingSetupScanSelectPluginsView(
                 return self.get(request, *args, **kwargs)
         messages.success(request, _("Plugins successfully enabled."))
         return redirect(
-            reverse("step_9_choose_report_type", kwargs={"organization_code": self.organization.code})
+            reverse(
+                "step_9_choose_report_type", kwargs={"organization_code": self.organization.code, "ooi": self.ooi_id}
+            )
             + get_selection(self.request)
         )
 
@@ -382,7 +364,7 @@ class OnboardingSetupScanSelectPluginsView(
 
 
 class OnboardingChooseReportTypeView(
-    OrganizationPermissionRequiredMixin, IntroductionStepsMixin, OrganizationView, TemplateView
+    OrganizationPermissionRequiredMixin, SingleOOIMixin, IntroductionStepsMixin, OrganizationView, TemplateView
 ):
     """
     9. Choose a report type. Gives the user a choice of many report types. Ex. DNS report
@@ -421,14 +403,13 @@ class OnboardingCreateReportRecipe(
         run_findings_dashboard(self.organization)
 
         return redirect(
-            reverse("step_10_report", kwargs={"organization_code": self.organization.code})
+            reverse("step_10_report", kwargs={"organization_code": self.organization.code, "ooi": self.ooi_id})
             + get_selection(self.request, {"recipe_id": report_recipe.primary_key})
         )
 
     def get_ooi_pks(self) -> list[str]:
-        ooi = self.get_ooi(self.request.GET.get("ooi"))
-        if ooi.web_url is not None:
-            netloc = ooi.web_url.tokenized["netloc"]
+        if self.ooi.web_url is not None:
+            netloc = self.ooi.web_url.tokenized["netloc"]
             try:
                 name = netloc["name"]
             except KeyError:
@@ -441,7 +422,7 @@ class OnboardingCreateReportRecipe(
                     self.request, _("The onboarding DNS report requires a hostname, not an IP address or localhost.")
                 )
                 return []
-            hostname_ooi = [Hostname(name=name, network=ooi.network)]
+            hostname_ooi = [Hostname(name=name, network=self.ooi.network)]
             return [hostname_ooi[0].primary_key]
 
         messages.error(self.request, _("Web URL not found."))
@@ -450,11 +431,6 @@ class OnboardingCreateReportRecipe(
 
     def get_report_type_ids(self) -> list[str]:
         return [self.request.POST.get("report_type", "")]
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context["ooi"] = self.get_ooi(self.request.GET.get("ooi", ""))
-        return context
 
 
 class OnboardingReportView(
@@ -480,7 +456,12 @@ class OnboardingReportView(
                 "In the meantime get familiar with OpenKAT and visit the Reports History tab later."
             ),
         )
-        return redirect(reverse("report_history", kwargs={"organization_code": self.organization.code}))
+        return redirect(
+            reverse(
+                "report_history",
+                kwargs={"organization_code": self.organization.code, "temporal_context": self.temporal_context},
+            )
+        )
 
     def set_member_onboarded(self):
         member = OrganizationMember.objects.get(user=self.request.user, organization=self.organization)

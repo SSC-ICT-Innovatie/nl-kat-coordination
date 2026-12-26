@@ -142,10 +142,11 @@ task_buttons.forEach((button) => {
             data["timestamp"] + asyncoffset * 1000,
           )
             .toISOString()
-            .substring(0, 19); // strip milliseconds
+            .replace(/[-:]/g, "")
+            .replace(/\.\d{3}Z$/, "Z"); // strip milliseconds
           // Build HTML snippet for every yielded object.
           data["oois"].forEach((object) => {
-            object_list += `<li><a href='${url}/objects/detail/?observed_at=${data["valid_time_async"]}&ooi_id=${escapeHTMLEntities(encodeURIComponent(object))}'>${escapeHTMLEntities(object)}</a></li>`;
+            object_list += `<li><a href='${url}/at-${data["valid_time_async"]}/objects/${escapeHTMLEntities(encodeURIComponent(object))}'>${escapeHTMLEntities(object)}</a></li>`;
           });
           yielded_objects_element.innerHTML = `<ul>${object_list}</ul>`;
         } else if (task_type == "normalizer") {

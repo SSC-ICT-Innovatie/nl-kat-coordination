@@ -111,9 +111,10 @@ class BoefjeScheduler(Scheduler):
         # Convert body into a ScanProfileMutation
         mutation = models.ScanProfileMutation.model_validate_json(body)
         self.logger.debug(
-            "Received scan level mutation %s for: %s",
+            "Received scan level mutation %s for: %s @ %s",
             mutation.operation,
             mutation.primary_key,
+            mutation.valid_time,
             ooi_primary_key=mutation.primary_key,
             scheduler_id=self.scheduler_id,
         )

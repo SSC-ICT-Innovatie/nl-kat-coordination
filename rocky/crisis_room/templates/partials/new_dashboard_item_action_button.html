@@ -15,13 +15,13 @@
          aria-labelledby="add-item-dropdown-button">
         <ul>
             <li>
-                <a href="{% url "ooi_list" organization_code=organization.code %}">{% translate "Objects" %}</a>
+                <a href="{% app_url "ooi_list" %}">{% translate "Objects" %}</a>
             </li>
             <li>
-                <a href="{% url "finding_list" organization_code=organization.code %}">{% translate "Findings" %}</a>
+                <a href="{% app_url "finding_list" %}">{% translate "Findings" %}</a>
             </li>
             <li>
-                <a href="{% url "report_history" organization_code=organization.code %}">{% translate "Report section" %}</a>
+                <a href="{% app_url "report_history" %}">{% translate "Report section" %}</a>
             </li>
         </ul>
     </div>

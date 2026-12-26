@@ -36,10 +36,9 @@
                 </div>
                 <br>
                 <div class="button-container">
-                    <a href="{% url "step_8_setup_scan_select_plugins" organization.code %}?{{ request.GET.urlencode }}"
+                    <a href="{% app_url "step_8_setup_scan_select_plugins" ooi=ooi %}"
                        class="button">{% translate "Continue" %}</a>
-                    <a href="{% url "complete_onboarding" organization.code %}"
-                       class="button ghost">{% translate "Skip onboarding" %}</a>
+                    <a href="{% app_url "complete_onboarding" %}" class="button ghost">{% translate "Skip onboarding" %}</a>
                 </div>
             </div>
         </section>

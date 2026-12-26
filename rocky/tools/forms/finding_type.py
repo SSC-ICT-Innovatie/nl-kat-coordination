@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from typing import Any
 
 from django import forms
@@ -6,11 +5,8 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from octopoes.connector.octopoes import OctopoesAPIConnector
-from octopoes.models import Reference
-from octopoes.models.exception import ObjectNotFoundException
-from tools.forms.base import BaseRockyForm, DataListInput, DateTimeInput
+from tools.forms.base import BaseRockyForm
 from tools.forms.settings import (
-    FINDING_DATETIME_HELP_TEXT,
     FINDING_TYPE_IDS_HELP_TEXT,
     MANUAL_FINDING_ID_PREFIX,
     PIE_SCALE_CHOICES,
@@ -79,9 +75,6 @@ class FindingTypeAddForm(BaseRockyForm):
 
 
 class FindingAddForm(BaseRockyForm):
-    ooi_id = forms.CharField(
-        label="OOI", widget=DataListInput(attrs={"placeholder": _("Click to select one of the available options")})
-    )
     finding_type_ids = forms.CharField(
         label=_("Finding types"),
         widget=forms.Textarea(
@@ -108,31 +101,13 @@ CVE-2021-00000""",
         widget=forms.Textarea(attrs={"placeholder": _("Please explain how to reproduce your finding"), "rows": 3}),
         required=False,
     )
-    date = forms.DateTimeField(
-        label=_("Date/Time (UTC)"),
-        widget=DateTimeInput(format="%Y-%m-%dT%H:%M"),
-        initial=lambda: datetime.now(tz=UTC),
-        help_text=FINDING_DATETIME_HELP_TEXT,
-    )
 
-    def __init__(self, connector: OctopoesAPIConnector, ooi_list: list[tuple[str, str]], *args: Any, **kwargs: Any):
+    def __init__(self, connector: OctopoesAPIConnector, *args: Any, **kwargs: Any):
         self.octopoes_connector = connector
+        if "ooi_id" in kwargs:
+            self.ooi_id = kwargs["ooi_id"]
+            del kwargs["ooi_id"]
+        if "observed_at" in kwargs:
+            self.observed_at = kwargs["observed_at"]
+            del kwargs["observed_at"]
         super().__init__(*args, **kwargs)
-        self.set_choices_for_widget("ooi_id", ooi_list)
-
-    def clean_date(self):
-        data = self.cleaned_data["date"]
-
-        # date should not be in the future
-        if data > datetime.now(tz=UTC):
-            raise ValidationError(_("Doc! I'm from the future, I'm here to take you back!"))
-
-        return data
-
-    def clean_ooi_id(self):
-        try:
-            data = self.cleaned_data["ooi_id"]
-            self.octopoes_connector.get(Reference.from_str(data), datetime.now(UTC))
-            return data
-        except ObjectNotFoundException:
-            raise ValidationError(_("OOI doesn't exist"))

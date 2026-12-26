@@ -14,8 +14,7 @@
 </p>
 {% endfill %}
 {% fill "footer_buttons" %}
-<a class="button"
-   href="{% url "report_history" organization_code=organization.code %}">{% translate "Go to report history" %}</a>
+<a class="button" href="{% app_url "report_history" %}">{% translate "Go to report history" %}</a>
 <button class="ghost close-modal-button">{% translate "Cancel" %}</button>
 {% endfill %}
 {% endcomponent %}
