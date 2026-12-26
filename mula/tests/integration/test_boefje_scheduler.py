@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest import mock
 
+import httpx
 from scheduler import clients, config, models, schedulers, storage
 from scheduler.models import BoefjeConfig
 from scheduler.models.ooi import RunOn
@@ -2458,6 +2459,60 @@ class RescheduleTestCase(BoefjeSchedulerBaseTestCase):
         # Assert: schedule should still be enabled
         schedule_db_still_enabled = self.mock_ctx.datastores.schedule_store.get_schedule(schedule.id)
         self.assertTrue(schedule_db_still_enabled.enabled)
+
+    def test_process_rescheduling_octopoes_error_during_batch(self):
+        """When the batched fetch fails while it is being iterated (get_objects
+        is a generator, so connection errors surface there), the error must
+        not escape process_rescheduling: that stops the scheduler. The
+        schedule must be left alone, and no individual lookup made."""
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        plugin = PluginFactory(scan_level=0, consumes=[ooi.object_type])
+
+        boefje_task = models.BoefjeTask(
+            boefje=models.Boefje.model_validate(plugin.model_dump()),
+            input_ooi=ooi.primary_key,
+            organization=self.organisation.id,
+        )
+
+        schedule = models.Schedule(
+            scheduler_id=self.scheduler.scheduler_id,
+            organisation=self.organisation.id,
+            hash=boefje_task.hash,
+            data=boefje_task.model_dump(),
+            deadline_at=datetime.now(UTC) + timedelta(seconds=1),
+        )
+
+        schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)
+        time.sleep(2)
+
+        def failing_batch(*args, **kwargs):
+            # Same shape as production: the error is raised on iteration
+            raise httpx.ConnectError("[Errno -2] Name or service not known")
+            yield
+
+        # Mocks
+        self.mock_get_schedules.return_value = ([schedule_db], 1)
+        self.mock_get_objects.side_effect = failing_batch
+        self.mock_get_plugin.return_value = plugin
+
+        # Act: must not raise
+        with capture_logs() as cm:
+            self.scheduler.process_rescheduling()
+
+        # Assert: nothing queued, no individual lookup, schedule still enabled
+        self.assertEqual(0, self.scheduler.queue.qsize())
+        self.mock_get_object.assert_not_called()
+        schedule_db_still_enabled = self.mock_ctx.datastores.schedule_store.get_schedule(schedule.id)
+        self.assertTrue(schedule_db_still_enabled.enabled)
+
+        # Assert: the failure is logged, and the skip names it correctly
+        events = [log.get("event") for log in cm]
+        self.assertIn(
+            "Could not fetch objects from octopoes for rescheduling: [Errno -2] Name or service not known", events
+        )
+        self.assertIn("Skipping schedule, fetching OOIs from Octopoes failed earlier in this run", events)
 
     def test_process_rescheduling_boefje_not_found(self):
         """When boefje isn't found anymore for the schedule, we disable the schedule"""
