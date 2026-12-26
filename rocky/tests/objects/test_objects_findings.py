@@ -81,6 +81,7 @@ def test_mute_finding_button_is_visible(request, member, rf, mock_organization_v
     response = OOIDetailView.as_view()(
         setup_request(rf.get("ooi_detail", {"ooi_id": "Network|testnetwork"}), member.user),
         organization_code=member.organization.code,
+        temporal_context=None,
     )
 
     assert response.status_code == 200
@@ -99,6 +100,7 @@ def test_mute_finding_button_is_not_visible_without_perms(
     response = OOIDetailView.as_view()(
         setup_request(rf.get("ooi_detail", {"ooi_id": "Network|testnetwork"}), member.user),
         organization_code=member.organization.code,
+        temporal_context=None,
     )
 
     assert response.status_code == 200
@@ -129,7 +131,9 @@ def test_mute_finding_form_view_no_perms(request, member, rf, mock_organization_
     member = request.getfixturevalue(member)
     with pytest.raises(PermissionDenied):
         MuteFindingView.as_view()(
-            setup_request(rf.get("finding_mute"), member.user), organization_code=member.organization.code
+            setup_request(rf.get("finding_mute"), member.user),
+            organization_code=member.organization.code,
+            temporal_context=None,
         )
 
 
@@ -169,7 +173,9 @@ def test_mute_finding_post(
     mock_organization_view_octopoes().get_tree.return_value = ReferenceTree.model_validate(MUTED_FINDING_TREE_DATA)
     mock_scheduler.get_lazy_task_list.return_value = lazy_task_list_with_boefje
 
-    resulted_response = OOIDetailView.as_view()(resulted_request, organization_code=redteam_member.organization.code)
+    resulted_response = OOIDetailView.as_view()(
+        resulted_request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert resulted_response.status_code == 200
     assertContains(resulted_response, "Reason")
@@ -198,7 +204,9 @@ def test_muted_finding_button_not_presence(rf, mock_organization_view_octopoes, 
     }
 
     response = FindingListView.as_view()(
-        setup_request(rf.get("finding_list"), redteam_member.user), organization_code=redteam_member.organization.code
+        setup_request(rf.get("finding_list"), redteam_member.user),
+        organization_code=redteam_member.organization.code,
+        temporal_context=None,
     )
 
     assert response.status_code == 200
@@ -247,7 +255,9 @@ def test_muted_finding_button_presence_more_findings_and_post(
     }
 
     response = FindingListView.as_view()(
-        setup_request(rf.get("finding_list"), member.user), organization_code=member.organization.code
+        setup_request(rf.get("finding_list"), member.user),
+        organization_code=member.organization.code,
+        temporal_context=None,
     )
 
     assert response.status_code == 200
@@ -263,7 +273,9 @@ def test_muted_finding_button_presence_more_findings_and_post(
         rf.post("finding_mute_bulk", {"finding": [finding_1, finding_2], "reason": "testing"}), member.user
     )
 
-    response_post = MuteFindingsBulkView.as_view()(request, organization_code=member.organization.code)
+    response_post = MuteFindingsBulkView.as_view()(
+        request, organization_code=member.organization.code, temporal_context=None
+    )
 
     assert response_post.status_code == 302
 
@@ -298,7 +310,9 @@ def test_can_mute_findings_perms(rf, request, member, mock_organization_view_oct
     }
 
     response = FindingListView.as_view()(
-        setup_request(rf.get("finding_list"), member.user), organization_code=member.organization.code
+        setup_request(rf.get("finding_list"), member.user),
+        organization_code=member.organization.code,
+        temporal_context=None,
     )
 
     assert response.status_code == 200
@@ -349,14 +363,16 @@ def test_findings_list_filtering(
     }
 
     response = FindingListView.as_view()(
-        setup_request(rf.get("finding_list"), member.user), organization_code=member.organization.code
+        setup_request(rf.get("finding_list"), member.user),
+        organization_code=member.organization.code,
+        temporal_context=None,
     )
 
     assert response.status_code == 200
     assert len(response.context_data["object_list"]) == 2
 
     request_filtering = setup_request(rf.get("finding_list", {"severity": "low"}), member.user)
-    FindingListView.as_view()(request_filtering, organization_code=member.organization.code)
+    FindingListView.as_view()(request_filtering, organization_code=member.organization.code, temporal_context=None)
 
     assert mock_organization_view_octopoes().list_findings.mock_calls[1].kwargs["severities"] == {RiskLevelSeverity.LOW}
 
@@ -424,7 +440,9 @@ def test_mute_findings_modal_fields_belong_to_finding_list_form(
     }
 
     response = FindingListView.as_view()(
-        setup_request(rf.get("finding_list"), member.user), organization_code=member.organization.code
+        setup_request(rf.get("finding_list"), member.user),
+        organization_code=member.organization.code,
+        temporal_context=None,
     )
 
     assert response.status_code == 200
@@ -455,7 +473,9 @@ def test_mute_findings_bulk_stores_reason_and_expiry(
         redteam_member.user,
     )
 
-    response = MuteFindingsBulkView.as_view()(request, organization_code=redteam_member.organization.code)
+    response = MuteFindingsBulkView.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     muted = create_oois.call_args.args[2]
@@ -491,7 +511,9 @@ def test_mute_findings_bulk_kind(
         data["kind"] = posted_kind
 
     request = setup_request(rf.post("finding_mute_bulk", data), redteam_member.user)
-    response = MuteFindingsBulkView.as_view()(request, organization_code=redteam_member.organization.code)
+    response = MuteFindingsBulkView.as_view()(
+        request, organization_code=redteam_member.organization.code, temporal_context=None
+    )
 
     assert response.status_code == 302
     (muted_finding,) = create_oois.call_args.args[2]
@@ -530,6 +552,7 @@ def test_findings_list_muted_kind_filter(
     response = FindingListView.as_view()(
         setup_request(rf.get("finding_list", {"muted_findings": muted_findings}), redteam_member.user),
         organization_code=redteam_member.organization.code,
+        temporal_context=None,
     )
 
     assert response.status_code == 200
