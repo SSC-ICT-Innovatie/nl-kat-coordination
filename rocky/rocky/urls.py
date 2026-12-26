@@ -182,9 +182,11 @@ urlpatterns += i18n_patterns(
         OOIRelatedObjectAddView.as_view(),
         name="ooi_add_related",
     ),
-    path("<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/edit", OOIEditView.as_view(), name="ooi_edit"),
+    path("<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/edit/", OOIEditView.as_view(), name="ooi_edit"),
     path(
-        "<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/delete", OOIDeleteView.as_view(), name="ooi_delete"
+        "<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/delete/",
+        OOIDeleteView.as_view(),
+        name="ooi_delete",
     ),
     path(
         "<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/scan-profile/",
