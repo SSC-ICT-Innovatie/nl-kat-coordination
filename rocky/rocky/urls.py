@@ -91,6 +91,7 @@ urlpatterns += i18n_patterns(
         "<organization_code>/settings/indemnifications/", IndemnificationAddView.as_view(), name="indemnification_add"
     ),
     path("<organization_code>/<tc:temporal_context>/findings", FindingListView.as_view(), name="finding_list"),
+    path("<organization_code>/<tc:temporal_context>/findings/add/", FindingAddView.as_view(), name="finding_add"),
     path(
         "<organization_code>/<tc:temporal_context>/findings/mute/bulk/",
         MuteFindingsBulkView.as_view(),
@@ -99,7 +100,7 @@ urlpatterns += i18n_patterns(
     path(
         "<organization_code>/<tc:temporal_context>/findings/<ooi:ooi>/add/",
         FindingAddView.as_view(),
-        name="finding_add",
+        name="finding_add_for_ooi",
     ),
     path(
         "<organization_code>/<tc:temporal_context>/findings/<ooi:ooi>/mute/",
@@ -107,7 +108,9 @@ urlpatterns += i18n_patterns(
         name="finding_mute",
     ),
     path(
-        "<organization_code>/<tc:temporal_context>/findings/<ooi:ooi>", FindingListView.as_view(), name="finding_list"
+        "<organization_code>/<tc:temporal_context>/findings/<ooi:ooi>",
+        FindingListView.as_view(),
+        name="finding_list_for_ooi",
     ),
     path(
         "<organization_code>/<tc:temporal_context>/finding_type/add/",

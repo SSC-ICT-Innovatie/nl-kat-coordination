@@ -44,7 +44,7 @@ class OOIRelatedObjectManager(SingleOOITreeMixin):
 
         if ooi_type == "Finding":
             path = reverse(
-                "finding_add",
+                "finding_add_for_ooi",
                 kwargs={
                     "organization_code": self.organization.code,
                     "temporal_context": self.temporal_context,

@@ -6,7 +6,7 @@ from tests.conftest import setup_request
 
 def test_findings_add(rf, client_member, mock_organization_view_octopoes, network):
     mock_organization_view_octopoes().get.return_value = network
-    request = setup_request(rf.get("finding_add"), client_member.user)
+    request = setup_request(rf.get("finding_add_for_ooi"), client_member.user)
     response = FindingAddView.as_view()(
         request, organization_code=client_member.organization.code, temporal_context=None, ooi="Network|testnetwork"
     )
