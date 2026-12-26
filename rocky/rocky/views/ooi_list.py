@@ -166,7 +166,7 @@ class OOIListView(BreadcrumbsMixin, BaseOOIListView, OctopoesView, AddDashboardI
 
         if self.is_temporal_view:
             messages.add_message(
-                request, messages.ERROR, _("Could reset clearance levels to inherit on historic timelines")
+                request, messages.ERROR, _("Could not reset clearance levels to inherit on historic timelines")
             )
             return self.get(request, status=400, *args, **kwargs)
 
