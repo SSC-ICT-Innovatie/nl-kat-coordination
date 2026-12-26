@@ -5,9 +5,8 @@ from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 
 from octopoes.connector.octopoes import OctopoesAPIConnector
-from tools.forms.base import BaseRockyForm, DateTimeInput
+from tools.forms.base import BaseRockyForm
 from tools.forms.settings import (
-    FINDING_DATETIME_HELP_TEXT,
     FINDING_TYPE_IDS_HELP_TEXT,
     MANUAL_FINDING_ID_PREFIX,
     PIE_SCALE_CHOICES,
@@ -76,7 +75,6 @@ class FindingTypeAddForm(BaseRockyForm):
 
 
 class FindingAddForm(BaseRockyForm):
-    ooi_id = forms.CharField(label="OOI")
     finding_type_ids = forms.CharField(
         label=_("Finding types"),
         widget=forms.Textarea(
@@ -103,19 +101,13 @@ CVE-2021-00000""",
         widget=forms.Textarea(attrs={"placeholder": _("Please explain how to reproduce your finding"), "rows": 3}),
         required=False,
     )
-    date = forms.DateTimeField(
-        label=_("Date/Time (UTC)"),
-        widget=DateTimeInput(format="%Y-%m-%dT%H:%M"),
-        initial=None,
-        help_text=FINDING_DATETIME_HELP_TEXT,
-    )
 
     def __init__(self, connector: OctopoesAPIConnector, *args: Any, **kwargs: Any):
         self.octopoes_connector = connector
-        self.observed_at = kwargs["observed_at"]
-        self.ooi_id = kwargs["ooi_id"]
-        del kwargs["observed_at"]
-        del kwargs["ooi_id"]
+        if "ooi_id" in kwargs:
+            self.ooi_id = kwargs["ooi_id"]
+            del kwargs["ooi_id"]
+        if "observed_at" in kwargs:
+            self.observed_at = kwargs["observed_at"]
+            del kwargs["observed_at"]
         super().__init__(*args, **kwargs)
-        self.fields["ooi_id"].initial = self.ooi_id
-        self.fields["date"].initial = self.observed_at

@@ -1,4 +1,3 @@
-from datetime import UTC, datetime
 from uuid import uuid4
 
 from django.forms import Form
@@ -77,9 +76,8 @@ class FindingAddView(BaseOOIFormView):
         return context
 
     def get_form_kwargs(self):
-        kwargs = {"connector": self.octopoes_api_connector, "observed_at": self.observed_at, "ooi_id": self.ooi_id}
+        kwargs = {"connector": self.octopoes_api_connector, "ooi_id": self.ooi_id, "observed_at": self.observed_at}
         kwargs.update(super().get_form_kwargs())
-
         if "ooi_class" in kwargs:
             del kwargs["ooi_class"]
 
@@ -94,8 +92,6 @@ class FindingAddView(BaseOOIFormView):
     def form_valid(self, form):
         form_data = form.cleaned_data
 
-        ooi_id = form_data["ooi_id"]
-
         s: str = form_data["finding_type_ids"]
         finding_type_ids = s.replace(",", "\n").splitlines()
         finding_type_ids = [
@@ -104,10 +100,10 @@ class FindingAddView(BaseOOIFormView):
             if x.strip().startswith(("KAT-", "CVE-", "CWE-", "CAPEC-", "RetireJS-", "SNYK-"))
         ]
 
-        observed_at = datetime.combine(form_data.get("date"), datetime.min.time(), tzinfo=UTC)
-
         # Create finding for each finding type
-        ooi_ref = Reference.from_str(ooi_id)
+        ooi_ref = Reference.from_str(
+            str(self.ooi)
+        )  # by asking for self.ooi we check existence on the current timeline, and str returns the primary_key again
 
         proof = []  # Collect as much data as possible in a single proof
 
@@ -121,8 +117,8 @@ class FindingAddView(BaseOOIFormView):
                 description=form_data.get("description"),
                 reproduce=form_data.get("reproduce"),
             )
-            proof.append(Declaration(ooi=finding, valid_time=observed_at, task_id=str(task_id)))
-            proof.append(Declaration(ooi=finding_type, valid_time=observed_at, task_id=str(task_id)))
+            proof.append(Declaration(ooi=finding, valid_time=self.observed_at, task_id=str(task_id)))
+            proof.append(Declaration(ooi=finding_type, valid_time=self.observed_at, task_id=str(task_id)))
 
         self.bytes_client.add_manual_proof(task_id, BytesClient.raw_from_declarations(proof))
 
@@ -132,7 +128,7 @@ class FindingAddView(BaseOOIFormView):
             reverse(
                 "ooi_detail",
                 kwargs={
-                    "ooi": ooi_id,
+                    "ooi": self.ooi_id,
                     "organization_code": self.organization.code,
                     "temporal_context": self.temporal_context,
                 },
