@@ -53,6 +53,14 @@ def merge_ooi(ooi_new: OOI, ooi_old: OOI) -> tuple[OOI, bool]:
     return ooi_new.__class__.model_validate(data_old), changed
 
 
+# A scan profile is stored under the id "ScanProfile|<object reference>"
+# (XTDBScanProfileRepository.format_id), so an object's profile can be looked up
+# by id. Do not join on [?scan_profile :type "ScanProfile"] [?scan_profile :reference ?e]
+# instead: on organisations with a long history XTDB resolves every historical
+# scan profile for that join, which took tens of minutes per query (#5592).
+SCAN_PROFILE_LOOKUP = '[(str "ScanProfile|" ?e) ?scan_profile]'
+
+
 class OOIRepository(Repository):
     def __init__(self, event_manager: EventManager):
         self.event_manager = event_manager
@@ -354,23 +362,10 @@ class XTDBOOIRepository(OOIRepository):
         fields = [f"(pull ?e [{' '.join(pull_fields)}])"]
 
         if include_scan_levels:
-            fields.append("_scan_profile_type")
-            fields.append("_scan_level")
-            where_clause.extend(
-                [
-                    """
-                    (or-join [?e _scan_level _scan_profile_type]
-                      (and
-                        [?scan_profile :type "ScanProfile"]
-                        [?scan_profile :reference ?e]
-                        [?scan_profile :level _scan_level]
-                        [?scan_profile :scan_profile_type _scan_profile_type])
-                      (and
-                        [(identity nil) _scan_level]
-                        [(identity nil) _scan_profile_type]))
-                    """
-                ]
-            )
+            # pull gives nil for an object without a scan profile, so every
+            # object comes back exactly once.
+            fields.append("(pull ?scan_profile [:scan_profile_type :level])")
+            where_clause.append(SCAN_PROFILE_LOOKUP)
 
         data_query = f"""
         {{
@@ -397,8 +392,8 @@ class XTDBOOIRepository(OOIRepository):
         return [
             self.deserialize(
                 x[0],
-                scan_profile={"scan_profile_type": x[1], "level": x[2]}
-                if include_scan_levels and x[1] is not None
+                scan_profile={"scan_profile_type": x[1]["scan_profile_type"], "level": x[1]["level"]}
+                if include_scan_levels and x[1]
                 else None,
             )
             for x in res
@@ -424,31 +419,34 @@ class XTDBOOIRepository(OOIRepository):
             else ""
         )
 
-        order_statement = f":order-by [[_{order_by} :{asc_desc}]]"
+        order_variable = {"scan_level": "?scan_level", "object_type": "_object_type"}[order_by]
+        order_statement = f":order-by [[{order_variable} :{asc_desc}]]"
 
         args = ["[{object_types}]".format(object_types=" ".join(map(lambda t: str_val(t.get_object_type()), types)))]
-
         in_types = ["[_object_type ...]"]
 
-        # add scan level query / args
-        if scan_levels:
-            args.append(
-                "[{scan_levels}]".format(scan_levels=" ".join([str(scan_level.value) for scan_level in scan_levels]))
-            )
-            in_types.append("[_scan_level ...]")
-        scan_level_statement = "[?scan_profile :level _scan_level]"
+        # Only objects with a scan profile are listed. Each object's own profile
+        # is looked up by id (see SCAN_PROFILE_LOOKUP); the filters on level and
+        # type are only added when they are asked for.
+        scan_profile_statements = [
+            SCAN_PROFILE_LOOKUP,
+            "[(get-attr ?scan_profile :level) [?scan_level ...]]",
+            "[(get-attr ?scan_profile :scan_profile_type) [?scan_profile_type ...]]",
+        ]
 
-        # add scan profile query / args
-        scan_profile_statement = "[?scan_profile :scan_profile_type _scan_profile_type]"
+        if scan_levels:
+            args.append("#{{{scan_levels}}}".format(scan_levels=" ".join(str(level.value) for level in scan_levels)))
+            in_types.append("_scan_levels")
+            scan_profile_statements.append("[(contains? _scan_levels ?scan_level)]")
+
         if scan_profile_types:
             args.append(
-                "[{scan_profile_types}]".format(
-                    scan_profile_types=" ".join(
-                        [str_val(scan_profile_type.value) for scan_profile_type in scan_profile_types]
-                    )
+                "#{{{scan_profile_types}}}".format(
+                    scan_profile_types=" ".join(str_val(spt.value) for spt in scan_profile_types)
                 )
             )
-            in_types.append("[_scan_profile_type ...]")
+            in_types.append("_scan_profile_types")
+            scan_profile_statements.append("[(contains? _scan_profile_types ?scan_profile_type)]")
 
         count_query = """
                 {{
@@ -456,18 +454,14 @@ class XTDBOOIRepository(OOIRepository):
                         :find [(count ?e)]
                         :in [{in_types}]
                         :where [[?e :object_type _object_type]
-                                [?scan_profile :type "ScanProfile"]
-                                [?scan_profile :reference ?e]
-                                {scan_level_statement}
-                                {scan_profile_statement}
+                                {scan_profile_statements}
                                 {search_statement}]
                     }}
                     :in-args [{args}]
                 }}
                 """.format(
             in_types=" ".join(in_types),
-            scan_level_statement=scan_level_statement,
-            scan_profile_statement=scan_profile_statement,
+            scan_profile_statements=" ".join(scan_profile_statements),
             search_statement=search_statement,
             args=",".join(args),
         )
@@ -484,13 +478,10 @@ class XTDBOOIRepository(OOIRepository):
         data_query = """
                 {{
                     :query {{
-                        :find [(pull ?e [*]) _object_type _scan_profile_type _scan_level]
+                        :find [(pull ?e [*]) _object_type ?scan_profile_type ?scan_level]
                         :in [{in_types}]
                         :where [[?e :object_type _object_type]
-                                [?scan_profile :type "ScanProfile"]
-                                [?scan_profile :reference ?e]
-                                {scan_level_statement}
-                                {scan_profile_statement}
+                                {scan_profile_statements}
                                 {search_statement}]
                         {order_statement}
                         {query_limit}
@@ -500,8 +491,7 @@ class XTDBOOIRepository(OOIRepository):
                 }}
         """.format(
             in_types=" ".join(in_types),
-            scan_profile_statement=scan_profile_statement,
-            scan_level_statement=scan_level_statement,
+            scan_profile_statements=" ".join(scan_profile_statements),
             search_statement=search_statement,
             order_statement=order_statement,
             query_limit=query_limit,
@@ -540,10 +530,12 @@ class XTDBOOIRepository(OOIRepository):
     ) -> list[OOI]:
         query_in = ""
         query_args = ""
+        level_filter = ""
         if scan_levels:
             scan_levels_values = " ".join([str(scan_level.value) for scan_level in scan_levels])
-            query_in = ":in [[_scan_level ...]]"
-            query_args = f":in-args [[{scan_levels_values}]]"
+            query_in = ":in [_scan_levels]"
+            query_args = f":in-args [#{{{scan_levels_values}}}]"
+            level_filter = "[(contains? _scan_levels ?scan_level)]"
         query = f"""
             {{
                 :query {{
@@ -552,9 +544,9 @@ class XTDBOOIRepository(OOIRepository):
                     :where [
                         [?e :xt/id ?id]
                         [?e :object_type]
-                        [?scan_profile :type "ScanProfile"]
-                        [?scan_profile :reference ?e]
-                        [?scan_profile :level _scan_level]
+                        {SCAN_PROFILE_LOOKUP}
+                        [(get-attr ?scan_profile :level) [?scan_level ...]]
+                        {level_filter}
                     ]
                 }}
                 {query_args}
@@ -818,11 +810,13 @@ class XTDBOOIRepository(OOIRepository):
         self.session.listen_post_commit(lambda: self.event_manager.publish(event))
 
     def list_oois_without_scan_profile(self, valid_time: datetime) -> set[Reference]:
-        query = """
-            {:query {
-             :find [?ooi]
-             :where [[?ooi :object_type ?t]
-                    (not-join [?ooi] [?scan_profile :reference ?ooi] [?scan_profile :type "ScanProfile"])] }}
+        query = f"""
+            {{:query {{
+             :find [?e]
+             :where [[?e :object_type ?t]
+                    {SCAN_PROFILE_LOOKUP}
+                    [(get-attr ?scan_profile :type) ?scan_profile_type]
+                    [(empty? ?scan_profile_type)]] }}}}
         """
         response = self.session.client.query(query, valid_time=valid_time)
         return {Reference.from_str(row[0]) for row in response}
