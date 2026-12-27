@@ -182,3 +182,53 @@ def test_cve_without_cvss():
     ]
 
     assert expected == oois
+
+
+def test_cve_not_found_yields_nothing():
+    # The CVE API answers an unknown or not yet ingested CVE with HTTP 404 and
+    # this body, which the boefje stores as raw data. It used to raise
+    # KeyError: 'cve' and fail the normalizer task.
+    input_ooi = {"id": "CVE-2099-99999"}
+    raw = json.dumps({"detail": "CVE CVE-2099-99999 not found"}).encode()
+
+    assert list(run(input_ooi, raw)) == []
+
+
+def test_cve_without_record_yields_nothing():
+    input_ooi = {"id": "CVE-2099-99999"}
+
+    for raw in (b"{}", b"null", b"[]", json.dumps({"cve": None}).encode()):
+        assert list(run(input_ooi, raw)) == [], raw
+
+
+def test_cve_without_english_description():
+    # A record without an English description (or without descriptions) used
+    # to raise IndexError or KeyError; the score is still worth storing.
+    input_ooi = {"id": "CVE-2024-0002"}
+    raw = json.dumps(
+        {
+            "cve": {
+                "descriptions": [{"lang": "es", "value": "Una descripción."}],
+                "metrics": {"cvssMetricV31": [{"type": "Primary", "cvssData": {"baseScore": 9.8}}]},
+            }
+        }
+    ).encode()
+
+    oois = list(run(input_ooi, raw))
+
+    expected = [
+        NormalizerAffirmation(
+            ooi=CVEFindingType(
+                id="CVE-2024-0002",
+                description=None,
+                source="https://cve.circl.lu/cve/CVE-2024-0002",
+                risk_severity=RiskLevelSeverity.CRITICAL,
+                risk_score=9.8,
+            )
+        )
+    ]
+
+    assert expected == oois
+
+    raw_without_descriptions = json.dumps({"cve": {"metrics": {}}}).encode()
+    assert [o.ooi.description for o in run(input_ooi, raw_without_descriptions)] == [None]

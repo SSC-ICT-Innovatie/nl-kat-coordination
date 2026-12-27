@@ -28,14 +28,25 @@ def run(input_ooi: dict, raw: bytes) -> Iterable[NormalizerOutput]:
     cve_finding_type_id = input_ooi["id"]
     data = json.loads(raw)
 
-    descriptions = data["cve"]["descriptions"]
-    english_description = [description for description in descriptions if description["lang"] == "en"][0]
+    # The CVE API answers an unknown, reserved or not yet ingested CVE with a
+    # body like {"detail": "CVE ... not found"} (HTTP 404), which the boefje
+    # stores as raw data. Without a "cve" record there is nothing to affirm:
+    # affirming risk_severity UNKNOWN would overwrite the severity an earlier
+    # run stored (merge_ooi only skips None values).
+    cve = data.get("cve") if isinstance(data, dict) else None
+    if not isinstance(cve, dict):
+        logger.warning("No CVE record in the CVE API response for %s, nothing to update", cve_finding_type_id)
+        return
 
-    if not data["cve"]["metrics"]:
+    english_description = next(
+        (d.get("value") for d in cve.get("descriptions") or [] if isinstance(d, dict) and d.get("lang") == "en"), None
+    )
+
+    metrics = cve.get("metrics") or {}
+    if not metrics:
         risk_severity = RiskLevelSeverity.UNKNOWN
         risk_score = None
     else:
-        metrics = data["cve"]["metrics"]
         # NVD may return only a CVSS v4.0 metric (or a version we do not parse).
         # The old code fell through to metrics["cvssMetricV2"], raising KeyError
         # in that case, which aborts the normalizer and drops the finding type.
@@ -62,7 +73,7 @@ def run(input_ooi: dict, raw: bytes) -> Iterable[NormalizerOutput]:
     yield NormalizerAffirmation(
         ooi=CVEFindingType(
             id=cve_finding_type_id,
-            description=english_description["value"],
+            description=english_description,
             source=f"https://cve.circl.lu/cve/{cve_finding_type_id}",
             risk_severity=risk_severity,
             risk_score=risk_score,
