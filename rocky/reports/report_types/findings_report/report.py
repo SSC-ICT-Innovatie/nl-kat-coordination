@@ -53,8 +53,8 @@ class FindingsReport(Report):
         )
 
         # A finding is normally reported on the object it hangs on, but a CVE hangs on the bare
-        # Software OOI (#5321). Report those on the asset running that software instead, so the
-        # occurrence still names something the reader can act on.
+        # Software OOI (#5321). Report those on the assets running that software instead, once per
+        # install, so every occurrence names something the reader can act on.
         findings = [(ooi, ooi.ooi) for ooi in tree.store.values() if isinstance(ooi, Finding)]
         seen = {finding.reference for finding, _asset in findings}
         findings += [

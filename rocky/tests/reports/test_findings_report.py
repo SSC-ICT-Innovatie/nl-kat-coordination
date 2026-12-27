@@ -95,13 +95,10 @@ def test_findings_report_attributes_direct_findings_to_their_own_ooi(
             assert occurrence["affected_ooi"] == occurrence["finding"].ooi
 
 
-def test_findings_report_reports_shared_software_once(mock_octopoes_api_connector, valid_time, hostname, ipaddressv4):
-    """One package installed in two places is queried once and is one occurrence, on the first asset found."""
+def _software_findings_report(mock_octopoes_api_connector, valid_time, hostname, assets: list[str]):
+    """Report on a hostname whose tree holds one vulnerable package, installed on each of `assets`."""
     software = Software(name="nginx", version="1.0")
-    instances = [
-        SoftwareInstance(ooi=Reference.from_str(f"IPPort|testnetwork|1.1.1.1|tcp|{port}"), software=software.reference)
-        for port in (80, 443)
-    ]
+    instances = [SoftwareInstance(ooi=Reference.from_str(asset), software=software.reference) for asset in assets]
     finding_type = CVEFindingType(id="CVE-2024-0001", risk_score=9.8, risk_severity=RiskLevelSeverity.CRITICAL)
     finding = Finding(finding_type=finding_type.reference, ooi=software.reference, description="")
 
@@ -114,14 +111,36 @@ def test_findings_report_reports_shared_software_once(mock_octopoes_api_connecto
             }
         )
     }
+    # Keyed on the Software: a query per instance would raise a KeyError in the mock.
     mock_octopoes_api_connector.queries = {SOFTWARE_FINDINGS_PATH: {str(software.reference): [finding]}}
 
-    report = FindingsReport(mock_octopoes_api_connector)
-    data = report.generate_data(str(hostname.reference), valid_time)
+    return FindingsReport(mock_octopoes_api_connector).generate_data(str(hostname.reference), valid_time)
+
+
+def test_findings_report_counts_every_install_of_shared_software(mock_octopoes_api_connector, valid_time, hostname):
+    """One package on two ports is two installs: each is an occurrence, on its own asset."""
+    ports = ["IPPort|testnetwork|1.1.1.1|tcp|80", "IPPort|testnetwork|1.1.1.1|tcp|443"]
+    data = _software_findings_report(mock_octopoes_api_connector, valid_time, hostname, ports)
 
     occurrences = data["finding_types"][0]["occurrences"]
-    assert len(occurrences) == 1
-    assert occurrences[0]["affected_ooi"] == instances[0].ooi
+    assert sorted(str(occurrence["affected_ooi"]) for occurrence in occurrences) == sorted(ports)
+    assert data["summary"]["total_occurrences"] == 2
+    assert data["summary"]["total_by_severity"]["critical"] == 2
+    assert data["summary"]["total_finding_types"] == 1
+
+
+def test_findings_report_counts_paths_of_one_site_as_one_install(mock_octopoes_api_connector, valid_time, hostname):
+    """The same package seen on several paths of one site is one install; another port is another."""
+    urls = [
+        "HostnameHTTPURL|https|testnetwork|example.com|443|/blog/",
+        "HostnameHTTPURL|https|testnetwork|example.com|443|/",
+        "HostnameHTTPURL|https|testnetwork|example.com|8443|/",
+    ]
+    data = _software_findings_report(mock_octopoes_api_connector, valid_time, hostname, urls)
+
+    occurrences = data["finding_types"][0]["occurrences"]
+    assert sorted(str(occurrence["affected_ooi"]) for occurrence in occurrences) == [urls[1], urls[2]]
+    assert data["summary"]["total_occurrences"] == 2
 
 
 def test_findings_report_with_more_than_50_finding_types(
