@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 08:48+0000\n"
+"POT-Creation-Date: 2026-12-27 12:14+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7865,6 +7865,13 @@ msgstr ""
 
 #: rocky/views/paste_objects.py
 msgid "Failed to save data from the pasted objects"
+msgstr ""
+
+#: rocky/views/paste_objects.py
+msgid ""
+"The objects were added, but the pasted text could not be stored as evidence, "
+"so no clearance level was declared. Submitting the same objects again is "
+"safe."
 msgstr ""
 
 #: rocky/views/paste_objects.py

@@ -11,10 +11,11 @@ from django.utils.translation import gettext as _
 from django.views.generic.edit import FormView
 from httpx import HTTPError
 from tools.forms.paste_objects import CLEARANCE_LEVEL_CHOICES, CLEARANCE_LEVEL_EMPTY_LABEL, PasteObjectsForm
-from tools.ooi_blob import parse_ooi_blob, subnet_notices
+from tools.ooi_blob import ParsedEntry, parse_ooi_blob, subnet_notices
 
 from octopoes.api.models import Declaration
 from octopoes.connector import ConnectorException
+from octopoes.models import Reference
 from octopoes.models.exception import ObjectNotFoundException
 from octopoes.models.ooi.network import Network
 from rocky.exceptions import (
@@ -24,6 +25,18 @@ from rocky.exceptions import (
 )
 
 PASTE_OBJECTS_MIME_TYPE = "manual/txt"
+
+
+def unique_entries(parsed: list[ParsedEntry]) -> list[ParsedEntry]:
+    """The parsed entries without duplicates, in paste order.
+
+    The same value may appear more than once in a paste, but objects are
+    identified by their natural key, so each object is added once.
+    """
+    unique: dict[Reference, ParsedEntry] = {}
+    for entry in parsed:
+        unique.setdefault(entry.ooi.reference, entry)
+    return list(unique.values())
 
 
 class PasteObjects(OrganizationPermissionRequiredMixin, OrganizationView, FormView):
@@ -83,6 +96,14 @@ class PasteObjects(OrganizationPermissionRequiredMixin, OrganizationView, FormVi
             return super().form_valid(form)
         return self.render_review(form)
 
+    def form_invalid(self, form):
+        # Only the clearance level is validated at the review step. Show the
+        # review again with its error: the step 1 page does not render that
+        # field, so falling back to it hid the error.
+        if self.request.POST.get("step") == "2" and not {"objects", "network"} & form.errors.keys():
+            return self.render_review(form)
+        return super().form_invalid(form)
+
     def render_review(self, form):
         """Show the detected object types per line and the clearance level select."""
         parsed, errors = parse_ooi_blob(form.cleaned_data["objects"], form.cleaned_data["network"])
@@ -91,6 +112,9 @@ class PasteObjects(OrganizationPermissionRequiredMixin, OrganizationView, FormVi
             line_numbers = ", ".join(map(str, sorted(errors)))
             form.add_error("objects", _("Object(s) could not be created for line number(s): ") + line_numbers)
             return self.render_to_response(self.get_context_data(form=form, step=1))
+
+        # Count and list what will actually be added, as the success message does.
+        parsed = unique_entries(parsed)
 
         for field_name in ("objects", "network"):
             form.fields[field_name].widget = forms.HiddenInput()
@@ -116,9 +140,7 @@ class PasteObjects(OrganizationPermissionRequiredMixin, OrganizationView, FormVi
             self.add_error_notification(_("Object(s) could not be created for line number(s): ") + line_numbers)
             return False
 
-        # Deduplicate: the same value may appear more than once in the
-        # paste, but objects are identified by their natural key.
-        unique_entries = list({entry.ooi.reference: entry for entry in parsed}.values())
+        entries = unique_entries(parsed)
         network = Network(name=network_name)
         raw_input = form.cleaned_data["objects"].encode("utf-8")
         task_id = uuid4()
@@ -135,27 +157,38 @@ class PasteObjects(OrganizationPermissionRequiredMixin, OrganizationView, FormVi
         declarations = list(network_declarations)
         # Each entry's dependencies (e.g. a netblock's start IP) are
         # declared just before the entry itself.
-        for entry in unique_entries:
+        for entry in entries:
             for dependency in entry.dependencies:
                 declarations.append(Declaration(ooi=dependency, valid_time=valid_time, task_id=task_id))
             declarations.append(Declaration(ooi=entry.ooi, valid_time=valid_time, task_id=task_id))
 
         try:
             self.octopoes_api_connector.save_many_declarations(declarations, sync=True)
+        except (HTTPError, ConnectorException):
+            return self.add_error_notification(_("Failed to save data from the pasted objects"))
+
+        try:
             # The raw paste is stored as evidence so it stays auditable,
             # mirroring the CSV upload flow. Only after the save, so a
             # failed save does not leave evidence for objects that were
             # never added.
             self.bytes_client.add_manual_proof(task_id, raw_input, manual_mime_types={PASTE_OBJECTS_MIME_TYPE})
         except (HTTPError, ConnectorException):
-            return self.add_error_notification(_("Failed to save data from the pasted objects"))
+            # The objects do exist now. Say so, instead of reporting that
+            # nothing was saved; submitting the same paste again is safe.
+            return self.add_error_notification(
+                _(
+                    "The objects were added, but the pasted text could not be stored as evidence, "
+                    "so no clearance level was declared. Submitting the same objects again is safe."
+                )
+            )
 
         # Only after the objects exist: a declared profile for an object
         # that failed to save would linger as an orphan.
-        self.declare_clearances(form, unique_entries)
+        self.declare_clearances(form, entries)
 
         counts: dict[str, int] = {}
-        for entry in unique_entries:
+        for entry in entries:
             counts[entry.ooi.object_type] = counts.get(entry.ooi.object_type, 0) + 1
         summary = ", ".join(f"{count} × {object_type}" for object_type, count in sorted(counts.items()))
 
@@ -172,6 +205,10 @@ class PasteObjects(OrganizationPermissionRequiredMixin, OrganizationView, FormVi
             return
         try:
             self.raise_clearance_levels([entry.ooi.reference for entry in parsed], int(level))
+        # The next three cannot occur through this view today: without an
+        # indemnification can_set_clearance_level is False, and the level
+        # choices are capped at the member's max_clearance_level. They stay
+        # as defence in depth, in case either of those checks changes.
         except IndemnificationNotPresentException:
             self.add_error_notification(
                 _("Could not declare clearance level L%(level)s: indemnification not present at %(org)s.")
