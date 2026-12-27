@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import logging
 import re
 import ssl
 from collections.abc import Iterable
@@ -26,6 +27,8 @@ from octopoes.models.ooi.findings import Finding, KATFindingType
 from octopoes.models.ooi.network import IPAddressV4, IPAddressV6
 from octopoes.models.ooi.service import HostnameIPService
 
+logger = logging.getLogger(__name__)
+
 CERTIFICATE_RE = re.compile(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", flags=re.DOTALL)
 HOSTNAME_RE = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.?$")
 
@@ -36,9 +39,20 @@ def _trust_anchors() -> tuple[x509.Certificate, ...]:
     standard SSL context (/etc/ssl/certs/ca-certificates.crt on Debian)."""
     try:
         context = ssl.create_default_context()
-        return tuple(x509.load_der_x509_certificate(der) for der in context.get_ca_certs(binary_form=True))
+        ca_certs = context.get_ca_certs(binary_form=True)
     except OSError:
         return ()
+
+    # Parse each anchor on its own: one certificate that cryptography refuses
+    # (it already warns about a non-positive serial number in the Debian
+    # store) must not take the whole trust store, and every run, down with it.
+    anchors = []
+    for der in ca_certs:
+        try:
+            anchors.append(x509.load_der_x509_certificate(der))
+        except ValueError as exc:
+            logger.warning("Skipping a trust anchor that cannot be parsed: %s", exc)
+    return tuple(anchors)
 
 
 def _issued_by(certificate: x509.Certificate, issuer: x509.Certificate) -> bool:
