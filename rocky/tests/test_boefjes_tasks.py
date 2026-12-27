@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from django.http import Http404
 from django.utils.translation import override
@@ -5,6 +7,7 @@ from pytest_django.asserts import assertContains, assertNotContains
 
 from rocky.scheduler import SchedulerTooManyRequestError
 from rocky.views.bytes_raw import BytesRawView
+from rocky.views.task_detail import BoefjeTaskDetailView, DownloadTaskDetail
 from rocky.views.tasks import BoefjesTaskListView
 from tests.conftest import setup_request
 
@@ -131,3 +134,32 @@ def test_download_task_no_raw(rf, client_member, mock_bytes_client, bytes_raw_me
 
     assert response.status_code == 302
     assert list(request._messages)[0].message == "The task does not have any raw data."
+
+
+def test_boefje_task_detail_page(rf, client_member, mock_scheduler, task):
+    """The boefje task detail page renders: BoefjeTaskDetailView must set the
+    task_type that SchedulerView.setup reads."""
+    mock_scheduler.get_task_details.return_value = task
+    request = setup_request(rf.get("boefje_task_view"), client_member.user)
+
+    response = BoefjeTaskDetailView.as_view()(
+        request, organization_code=client_member.organization.code, task_id=task.id
+    )
+
+    assert response.status_code == 200
+    assertContains(response, "test-boefje")
+    assertContains(response, "Hostname|internet|mispo.es")
+
+
+def test_download_task_meta(rf, client_member, mock_scheduler, task):
+    """Downloading a task's metadata returns the task as JSON."""
+    mock_scheduler.get_task_details.return_value = task
+    request = setup_request(rf.get("download_task_meta"), client_member.user)
+
+    response = DownloadTaskDetail.as_view()(
+        request, organization_code=client_member.organization.code, task_id=str(task.id)
+    )
+
+    assert response.status_code == 200
+    assert response["Content-Disposition"] == f'attachment; filename="task_{task.id}.json"'
+    assert json.loads(response.content)["data"]["boefje"]["id"] == "test-boefje"

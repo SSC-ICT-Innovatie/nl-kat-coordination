@@ -12,6 +12,11 @@ from rocky.views.tasks import SchedulerView
 
 
 class DownloadTaskDetail(SchedulerView):
+    # SchedulerView.setup derives scheduler_id from task_type. This view serves
+    # boefje and normalizer tasks alike and never uses scheduler_id: it looks
+    # the task up by id.
+    task_type = "boefje"
+
     def get(self, request, *args, **kwargs):
         task_id = kwargs["task_id"]
         filename = "task_" + task_id + ".json"
@@ -37,6 +42,7 @@ class TaskDetailView(SchedulerView, TemplateView):
 
 
 class BoefjeTaskDetailView(TaskDetailView):
+    task_type = "boefje"
     template_name = "tasks/boefje_task_detail.html"
 
     def get_context_data(self, **kwargs):
