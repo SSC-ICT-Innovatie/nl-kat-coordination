@@ -1,4 +1,6 @@
+import json
 import subprocess
+from pathlib import Path
 
 from boefjes.plugins.kat_ssl_scan import main
 
@@ -148,14 +150,21 @@ def test_connection_failure_without_ssltest_is_error_boefje(mocker):
 
 
 def test_timeout_returns_error_timeout(mocker):
-    error = subprocess.TimeoutExpired(cmd=["sslscan"], timeout=120)
+    error = subprocess.TimeoutExpired(cmd=["sslscan"], timeout=main.TIMEOUT)
     error.stdout = b"partial"
     mocker.patch.object(main.subprocess, "run", side_effect=error)
 
     mime_types, content = main.run(_meta(_hostname_service()))[0]
 
     assert mime_types == {"error/timeout"}
-    assert content.startswith("sslscan of [192.0.2.10]:443 timed out after 120s")
+    assert content.startswith(f"sslscan of [192.0.2.10]:443 timed out after {main.TIMEOUT}s")
+
+
+def test_timeout_default_is_the_same_in_code_schema_and_description():
+    schema = json.loads((Path(main.__file__).parent / "schema.json").read_text())["properties"]["TIMEOUT"]
+
+    assert schema["default"] == main.TIMEOUT
+    assert f"Defaults to {main.TIMEOUT}." in schema["description"]
 
 
 def test_nonzero_exit_is_error_boefje(mocker):

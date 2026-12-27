@@ -28,7 +28,9 @@ def get_runtime_manager(
 
     session = sessionmaker(bind=get_engine())()
     plugin_service = PluginService(create_plugin_storage(session), create_config_storage(session), local_repository)
-    scheduler_client = SchedulerAPIClient(plugin_service, str(settings.scheduler_api), images, plugins)
+    scheduler_client = SchedulerAPIClient(
+        plugin_service, str(settings.scheduler_api), images, plugins, bytes_api_client=bytes_api_client
+    )
 
     item_handler: LocalBoefjeHandler | LocalNormalizerHandler | DockerBoefjeHandler
 

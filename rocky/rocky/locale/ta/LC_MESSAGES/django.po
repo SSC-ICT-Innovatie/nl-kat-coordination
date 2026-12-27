@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-05 12:02+0000\n"
+"POT-Creation-Date: 2026-11-25 19:00+0000\n"
 "PO-Revision-Date: 2026-09-30 19:12+0000\n"
 "Last-Translator: jan klopper <jan@underdark.nl>\n"
 "Language-Team: Tamil <https://hosted.weblate.org/projects/openkat/nl-kat-"
@@ -361,6 +361,7 @@ msgstr "உறுப்பினர் வகை"
 
 #: account/templates/account_detail.html
 #: crisis_room/templates/partials/crisis_room_findings_table.html
+#: onboarding/forms.py onboarding/templates/step_2a_organization_select.html
 #: rocky/templates/tasks/normalizers.html
 msgid "Organization"
 msgstr "அமைப்பு"
@@ -2305,6 +2306,18 @@ msgid ""
 "localhost."
 msgstr ""
 
+#: onboarding/forms.py
+msgid "--- Select an organization ---"
+msgstr ""
+
+#: onboarding/forms.py
+msgid "Please select an organization to proceed."
+msgstr ""
+
+#: onboarding/forms.py
+msgid "explanation-organization-select"
+msgstr ""
+
 #: onboarding/templates/partials/onboarding_header.html
 msgid "Onboarding"
 msgstr ""
@@ -2371,6 +2384,28 @@ msgstr ""
 msgid "Let's get started"
 msgstr "தொடங்குவோம்"
 
+#: onboarding/templates/step_2a_organization_select.html
+msgid "Select an organization"
+msgstr ""
+
+#: onboarding/templates/step_2a_organization_select.html
+msgid ""
+"You are already a member of one or more organizations. Select an existing "
+"organization to continue the onboarding in."
+msgstr ""
+
+#: onboarding/templates/step_2a_organization_select.html
+#: onboarding/templates/step_2b_organization_update.html
+#: onboarding/templates/step_3_indemnification_setup.html
+#: onboarding/templates/step_4_trusted_acknowledge_clearance_level.html
+#: onboarding/templates/step_7_clearance_level_introduction.html
+msgid "Continue"
+msgstr "தொடரவும்"
+
+#: onboarding/templates/step_2a_organization_select.html
+msgid "Or create a new organization"
+msgstr ""
+
 #: onboarding/templates/step_2a_organization_setup.html
 #: onboarding/templates/step_2b_organization_update.html
 #: rocky/templates/organizations/organization_add.html
@@ -2391,16 +2426,13 @@ msgstr "அமைப்பு விவரங்கள்"
 msgid "Submit"
 msgstr "சமர்ப்பிக்கவும்"
 
+#: onboarding/templates/step_2a_organization_setup.html
+msgid "Or select an existing organization"
+msgstr ""
+
 #: onboarding/templates/step_2b_organization_update.html
 msgid "Submit changes"
 msgstr "மாற்றங்களை சமர்ப்பிக்கவும்"
-
-#: onboarding/templates/step_2b_organization_update.html
-#: onboarding/templates/step_3_indemnification_setup.html
-#: onboarding/templates/step_4_trusted_acknowledge_clearance_level.html
-#: onboarding/templates/step_7_clearance_level_introduction.html
-msgid "Continue"
-msgstr "தொடரவும்"
 
 #: onboarding/templates/step_3_indemnification_setup.html
 msgid "Indemnification setup"

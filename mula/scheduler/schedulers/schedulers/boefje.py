@@ -4,6 +4,7 @@ from concurrent import futures
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
+import httpx
 from httpx import HTTPStatusError, ReadTimeout
 from opentelemetry import trace
 from pydantic import ValidationError
@@ -117,18 +118,19 @@ class BoefjeScheduler(Scheduler):
             scheduler_id=self.scheduler_id,
         )
 
-        # There should be an OOI in value
-        ooi = mutation.value
-        if ooi is None:
-            self.logger.debug("Mutation value is None, skipping", scheduler_id=self.scheduler_id)
-            return
-
-        # When the mutation is a delete operation, we need to remove all tasks
+        # When the mutation is a delete operation, we need to remove all tasks.
+        # Octopoes publishes delete mutations without a value
+        # (octopoes/events/manager.py), so this must run before the value check.
+        # The same primary key can exist in other organisations: only touch
+        # the tasks and schedules of the organisation the OOI was deleted in.
         if mutation.operation == models.MutationOperationType.DELETE:
             items, _ = self.ctx.datastores.pq_store.get_items(
                 scheduler_id=self.scheduler_id,
                 filters=filters.FilterRequest(
-                    filters=[filters.Filter(column="data", field="input_ooi", operator="eq", value=ooi.primary_key)]
+                    filters=[
+                        filters.Filter(column="data", field="input_ooi", operator="eq", value=mutation.primary_key),
+                        filters.Filter(column="organisation", operator="eq", value=mutation.client_id),
+                    ]
                 ),
             )
 
@@ -137,6 +139,27 @@ class BoefjeScheduler(Scheduler):
             task_ids = [str(item.id) for item in items]
             self.ctx.datastores.task_store.cancel_tasks(self.scheduler_id, task_ids)
 
+            # Disable all schedules for this ooi, so we do not keep
+            # rescheduling tasks for an ooi that no longer exists (#5667).
+            schedules, _, _ = self.ctx.datastores.schedule_store.get_schedules(
+                scheduler_id=self.scheduler_id,
+                organisation=mutation.client_id,
+                filters=filters.FilterRequest(
+                    filters=[
+                        filters.Filter(column="data", field="input_ooi", operator="eq", value=mutation.primary_key)
+                    ]
+                ),
+            )
+            for schedule in schedules:
+                schedule.enabled = False
+                self.ctx.datastores.schedule_store.update_schedule(schedule)
+
+            return
+
+        # There should be an OOI in value
+        ooi = mutation.value
+        if ooi is None:
+            self.logger.debug("Mutation value is None, skipping", scheduler_id=self.scheduler_id)
             return
 
         # What available boefjes do we have for this ooi?
@@ -306,13 +329,30 @@ class BoefjeScheduler(Scheduler):
                         organisation_id=org,
                     )
                     failed_orgs.add(org)
+                except (httpx.HTTPError, ValidationError) as error:
+                    # get_objects() is generator based: errors that occur
+                    # during its iteration (connection errors, error responses
+                    # after retries, deserialization errors) are raised here.
+                    # They must not propagate: an uncaught exception in this
+                    # loop thread shuts the whole scheduler process down, and
+                    # during a longer Octopoes outage the restarts turn into a
+                    # crash loop. Marking the organisation as failed makes this
+                    # run skip it, so nothing gets disabled based on a failing
+                    # fetch either.
+                    self.logger.error(
+                        "Could not fetch objects from octopoes for rescheduling: %s",
+                        error,
+                        scheduler_id=self.scheduler_id,
+                        organisation_id=org,
+                    )
+                    failed_orgs.add(org)
 
             for schedule in schedules:
                 try:
                     boefje_task = models.BoefjeTask.model_validate(schedule.data)
                     if boefje_task.organization in failed_orgs:
                         self.logger.debug(
-                            "Skipping schedule due to earlier ReadTimeout, unable to read OOI from Octopoes",
+                            "Skipping schedule, fetching OOIs from Octopoes failed earlier in this run",
                             input_ooi=boefje_task.input_ooi,
                             schedule_id=schedule.id,
                             organisation_id=boefje_task.organization,
@@ -369,6 +409,15 @@ class BoefjeScheduler(Scheduler):
                     if boefje_task.input_ooi:
                         # OOI still exists?
                         ooi = oois[boefje_task.organization][boefje_task.input_ooi]
+                        if not ooi:
+                            # The batch fetch above is the source of this
+                            # information, but it can silently omit objects
+                            # (e.g. due to replication or visibility lag in
+                            # octopoes). Before disabling the schedule based on
+                            # a single negative observation, verify the OOI
+                            # really does not exist anymore with an individual
+                            # lookup.
+                            ooi = self.ctx.services.octopoes.get_object(boefje_task.organization, boefje_task.input_ooi)
                         if not ooi:
                             self.logger.info(
                                 "OOI does not exist anymore, skipping and disabling schedule",

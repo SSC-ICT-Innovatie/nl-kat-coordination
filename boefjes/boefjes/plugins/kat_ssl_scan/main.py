@@ -4,7 +4,7 @@ from os import getenv
 # Can be overridden through the plugin settings, see schema.json. A hard
 # wall-clock budget, so a target that black-holes the connection cannot
 # stall the worker indefinitely.
-TIMEOUT = 120
+TIMEOUT = 300
 
 # Services sslscan can probe: directly TLS-capable, STARTTLS-capable, and
 # RDP (probed with the RDP preamble).

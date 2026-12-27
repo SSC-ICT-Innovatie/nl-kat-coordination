@@ -176,6 +176,17 @@ def verify_response(response: Response) -> None:
         raise KATalogusError("KATalogus request failed") from error
 
 
+def is_not_found(error: Exception) -> bool:
+    """Whether a KAT-alogus client error was caused by a 404. The client raises the same error for 403 and 404, so
+    look at the response that caused it."""
+    cause = error.__cause__
+    return (
+        isinstance(error, KATalogusNotAllowedError)
+        and isinstance(cause, HTTPStatusError)
+        and cause.response.status_code == codes.NOT_FOUND
+    )
+
+
 class KATalogusClient:
     def __init__(self, base_uri: str):
         self.session = httpx.Client(
@@ -196,6 +207,18 @@ class KATalogusClient:
             return False
 
         return True
+
+    def organization_deleted(self, organization_code: str) -> bool:
+        """Whether the KAT-alogus confirms that the organization does not exist. Only a 404 counts: a 403 or any
+        other error is raised, because it does not prove that the organization is gone."""
+        try:
+            self.session.get(f"/v1/organisations/{quote(organization_code)}")
+        except KATalogusNotAllowedError as error:
+            if is_not_found(error):
+                return True
+            raise
+
+        return False
 
     def create_organization(self, organization):
         self.session.post("/v1/organisations/", json={"id": organization.code, "name": organization.name})
