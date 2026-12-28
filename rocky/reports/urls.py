@@ -93,7 +93,7 @@ urlpatterns += [
 
 # View report urls
 urlpatterns += [
-    path("<ooi:ooi>/pdf/", ViewReportPDFView.as_view(), name="view_report_pdf"),
-    path("<ooi:ooi>/json/", ViewReportView.as_view(), name="view_report_json"),
-    path("<ooi:ooi>/", ViewReportView.as_view(), name="view_report"),
+    path("/pdf/<ooi:ooi>", ViewReportPDFView.as_view(), name="view_report_pdf"),
+    path("/json/<ooi:ooi>", ViewReportView.as_view(), name="view_report_json"),
+    path("/html/<ooi:ooi>", ViewReportView.as_view(), name="view_report"),
 ]

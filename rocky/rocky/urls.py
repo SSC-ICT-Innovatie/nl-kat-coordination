@@ -74,6 +74,8 @@ urlpatterns = [
     path("", include(tf_urls)),
     path("robots.txt", TemplateView.as_view(template_name="robots.txt", content_type="text/plain")),
 ]
+
+# For most routes the syntax should be: <organization>/<temporal>/<resource>/[<action>/]<identifier>
 urlpatterns += i18n_patterns(
     path("", include("account.urls"), name="account"),
     path("admin/", admin.site.urls),
@@ -98,12 +100,12 @@ urlpatterns += i18n_patterns(
         name="finding_mute_bulk",
     ),
     path(
-        "<organization_code>/<tc:temporal_context>/findings/<ooi:ooi>/add/",
+        "<organization_code>/<tc:temporal_context>/findings/add/<ooi:ooi>",
         FindingAddView.as_view(),
         name="finding_add_for_ooi",
     ),
     path(
-        "<organization_code>/<tc:temporal_context>/findings/<ooi:ooi>/mute/",
+        "<organization_code>/<tc:temporal_context>/findings/mute/<ooi:ooi>",
         MuteFindingView.as_view(),
         name="finding_mute",
     ),
@@ -117,17 +119,15 @@ urlpatterns += i18n_patterns(
         FindingTypeAddView.as_view(),
         name="finding_type_add",
     ),
+    path("<organization_code>/<tc:temporal_context>/objects/graph/<ooi:ooi>", OOIGraphView.as_view(), name="ooi_graph"),
     path(
-        "<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/graph/", OOIGraphView.as_view(), name="ooi_graph"
-    ),
-    path(
-        "<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/summary/",
+        "<organization_code>/<tc:temporal_context>/objects/summary/<ooi:ooi>",
         OOISummaryView.as_view(),
         name="ooi_summary",
     ),
-    path("<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/tree/", OOITreeView.as_view(), name="ooi_tree"),
+    path("<organization_code>/<tc:temporal_context>/objects/tree/<ooi:ooi>", OOITreeView.as_view(), name="ooi_tree"),
     path(
-        "<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/findings/",
+        "<organization_code>/<tc:temporal_context>/objects/findings/<ooi:ooi>",
         OOIFindingListView.as_view(),
         name="ooi_findings",
     ),
@@ -140,7 +140,7 @@ urlpatterns += i18n_patterns(
         name="organization_member_add_account_type",
     ),
     path(
-        "<organization_code>/members/add/<account_type>/",
+        "<organization_code>/members/add/<account_type>",
         OrganizationMemberAddView.as_view(),
         name="organization_member_add",
     ),
@@ -181,22 +181,24 @@ urlpatterns += i18n_patterns(
     ),
     path("<organization_code>/<tc:temporal_context>/objects/paste/", PasteObjects.as_view(), name="paste_objects"),
     path(
-        "<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/add-related/",
+        "<organization_code>/<tc:temporal_context>/objects/add-related/<ooi:ooi>",
         OOIRelatedObjectAddView.as_view(),
         name="ooi_add_related",
     ),
-    path("<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/edit/", OOIEditView.as_view(), name="ooi_edit"),
+    path("<organization_code>/<tc:temporal_context>/objects/edit/<ooi:ooi>", OOIEditView.as_view(), name="ooi_edit"),
     path(
-        "<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/delete/",
-        OOIDeleteView.as_view(),
-        name="ooi_delete",
+        "<organization_code>/<tc:temporal_context>/objects/delete/<ooi:ooi>", OOIDeleteView.as_view(), name="ooi_delete"
     ),
     path(
-        "<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>/scan-profile/",
+        "<organization_code>/<tc:temporal_context>/objects/scan-profile/<ooi:ooi>",
         ScanProfileDetailView.as_view(),
         name="scan_profile_detail",
     ),
-    path("<organization_code>/<tc:temporal_context>/objects/<ooi:ooi>", OOIDetailView.as_view(), name="ooi_detail"),
+    path(
+        "<organization_code>/<tc:temporal_context>/objects/details/<ooi:ooi>",
+        OOIDetailView.as_view(),
+        name="ooi_detail",
+    ),
     path("<organization_code>/tasks/", BoefjesTaskListView.as_view(), name="task_list"),
     path("<organization_code>/tasks/boefjes", BoefjesTaskListView.as_view(), name="boefjes_task_list"),
     path("<organization_code>/tasks/boefjes/<task_id>", BoefjeTaskDetailView.as_view(), name="boefje_task_view"),
