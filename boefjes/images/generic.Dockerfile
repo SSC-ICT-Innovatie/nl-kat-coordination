@@ -13,7 +13,6 @@ COPY --chown=nonroot boefjes/plugins/kat_adr_finding_types boefjes/plugins/kat_a
 COPY --chown=nonroot boefjes/plugins/kat_binaryedge boefjes/plugins/kat_binaryedge
 COPY --chown=nonroot boefjes/plugins/kat_censys boefjes/plugins/kat_censys
 COPY --chown=nonroot boefjes/plugins/kat_crt_sh boefjes/plugins/kat_crt_sh
-COPY --chown=nonroot boefjes/plugins/kat_cve_2023_34039 boefjes/plugins/kat_cve_2023_34039
 COPY --chown=nonroot boefjes/plugins/kat_cve_2023_35078 boefjes/plugins/kat_cve_2023_35078
 COPY --chown=nonroot boefjes/plugins/kat_cve_finding_types boefjes/plugins/kat_cve_finding_types
 COPY --chown=nonroot boefjes/plugins/kat_cwe_finding_types boefjes/plugins/kat_cwe_finding_types
