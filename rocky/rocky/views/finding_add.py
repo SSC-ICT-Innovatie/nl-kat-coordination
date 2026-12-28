@@ -47,49 +47,30 @@ class FindingAddView(BaseOOIFormView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-
-        if self.ooi_id:
-            context["breadcrumbs"] = [
-                {
-                    "url": reverse(
-                        "finding_list_for_ooi",
-                        kwargs={
-                            "organization_code": self.organization.code,
-                            "temporal_context": self.temporal_context,
-                            "ooi": self.ooi_id,
-                        },
-                    ),
-                    "text": "Findings",
-                },
-                {
-                    "url": reverse(
-                        "finding_add_for_ooi",
-                        kwargs={
-                            "organization_code": self.organization.code,
-                            "temporal_context": self.temporal_context,
-                            "ooi": self.ooi_id,
-                        },
-                    ),
-                    "text": _("Add finding"),
-                },
-            ]
-        else:
-            context["breadcrumbs"] = [
-                {
-                    "url": reverse(
-                        "finding_list",
-                        kwargs={"organization_code": self.organization.code, "temporal_context": self.temporal_context},
-                    ),
-                    "text": "Findings",
-                },
-                {
-                    "url": reverse(
-                        "finding_add",
-                        kwargs={"organization_code": self.organization.code, "temporal_context": self.temporal_context},
-                    ),
-                    "text": _("Add finding"),
-                },
-            ]
+        context["breadcrumbs"] = [
+            {
+                "url": reverse(
+                    "finding_list_for_ooi",
+                    kwargs={
+                        "organization_code": self.organization.code,
+                        "temporal_context": self.temporal_context,
+                        "ooi": self.ooi_id,
+                    },
+                ),
+                "text": "Findings",
+            },
+            {
+                "url": reverse(
+                    "finding_add_for_ooi",
+                    kwargs={
+                        "organization_code": self.organization.code,
+                        "temporal_context": self.temporal_context,
+                        "ooi": self.ooi_id,
+                    },
+                ),
+                "text": _("Add finding"),
+            },
+        ]
         return context
 
     def get_form_kwargs(self):

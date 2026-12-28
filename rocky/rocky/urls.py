@@ -93,7 +93,6 @@ urlpatterns += i18n_patterns(
         "<organization_code>/settings/indemnifications/", IndemnificationAddView.as_view(), name="indemnification_add"
     ),
     path("<organization_code>/<tc:temporal_context>/findings", FindingListView.as_view(), name="finding_list"),
-    path("<organization_code>/<tc:temporal_context>/findings/add/", FindingAddView.as_view(), name="finding_add"),
     path(
         "<organization_code>/<tc:temporal_context>/findings/mute/bulk/",
         MuteFindingsBulkView.as_view(),
