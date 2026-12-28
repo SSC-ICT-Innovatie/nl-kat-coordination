@@ -70,7 +70,7 @@ def test_ooi_edit_report_recipe_post(
 
     assert response.status_code == 302
 
-    response_url = "/en/{}/now/objects/ReportRecipe%7C{}"
+    response_url = "/en/{}/now/objects/details/ReportRecipe%7C{}"
     assert response.url == response_url.format(client_member.organization.code, report_recipe.recipe_id)
 
 

@@ -59,7 +59,7 @@ def test_scan_profile_submit(rf, redteam_member, mock_scheduler, mock_organizati
     ooi = quote("Network|testnetwork")
     request = setup_request(
         rf.post(
-            f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/",
+            f"/en/{redteam_member.organization.code}/now/objects/scan-profile/{ooi}",
             data={"scan_profile_type": "declared", "level": "1", "action": "change_clearance_level"},
         ),
         redteam_member.user,
@@ -69,7 +69,7 @@ def test_scan_profile_submit(rf, redteam_member, mock_scheduler, mock_organizati
     )
 
     assert response.status_code == 302
-    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/"
+    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/scan-profile/{ooi}"
 
 
 def test_scan_profile_submit_no_indemnification(
@@ -83,7 +83,7 @@ def test_scan_profile_submit_no_indemnification(
     ooi = quote("Network|testnetwork")
     request = setup_request(
         rf.post(
-            f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/",
+            f"/en/{redteam_member.organization.code}/now/objects/scan-profile/{ooi}",
             data={"scan_profile_type": "declared", "level": "1", "action": "change_clearance_level"},
         ),
         redteam_member.user,
@@ -93,7 +93,7 @@ def test_scan_profile_submit_no_indemnification(
     )
 
     assert response.status_code == 302
-    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/"
+    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/scan-profile/{ooi}"
 
 
 def test_scan_profile_no_permissions_acknowledged(
@@ -143,7 +143,7 @@ def test_scan_profile_submit_inherited(rf, redteam_member, mock_scheduler, mock_
     ooi = quote("Network|testnetwork")
     request = setup_request(
         rf.post(
-            f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/",
+            f"/en/{redteam_member.organization.code}/now/objects/scan-profile/{ooi}",
             data={"scan_profile_type": "inherited", "action": "change_clearance_level"},
         ),
         redteam_member.user,
@@ -153,5 +153,5 @@ def test_scan_profile_submit_inherited(rf, redteam_member, mock_scheduler, mock_
     )
 
     assert response.status_code == 302
-    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/{ooi}/scan-profile/"
+    assert response.url == f"/en/{redteam_member.organization.code}/now/objects/scan-profile/{ooi}"
     assert mock_organization_view_octopoes().get_tree.call_count == 1
