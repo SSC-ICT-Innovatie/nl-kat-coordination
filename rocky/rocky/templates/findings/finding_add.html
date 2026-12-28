@@ -10,7 +10,7 @@
         <article>
             <div class="layout-form">
                 <h1>{% translate "Add finding" %}</h1>
-                <form action="{% if ooi %}{% app_url "finding_add_for_ooi" ooi=ooi %}{% else %}{% app_url "finding_add" %}{% endif %}"
+                <form action="{% app_url "finding_add_for_ooi" ooi=ooi %}{% endif %}"
                       method="post"
                       class="help">
                     {% csrf_token %}
