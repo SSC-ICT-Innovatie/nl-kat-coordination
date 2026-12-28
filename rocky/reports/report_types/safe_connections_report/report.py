@@ -8,14 +8,7 @@ from octopoes.models import Reference
 from octopoes.models.ooi.dns.zone import Hostname
 from octopoes.models.ooi.network import IPAddressV4, IPAddressV6
 from reports.report_types.definitions import Report
-
-CIPHER_FINDINGS = [
-    "KAT-RECOMMENDATION-TLS-CIPHER",
-    "KAT-LOW-TLS-CIPHER",
-    "KAT-MEDIUM-TLS-CIPHER",
-    "KAT-HIGH-TLS-CIPHER",
-    "KAT-CRITICAL-TLS-CIPHER",
-]
+from reports.report_types.tls_report.report import CIPHER_FINDINGS
 
 
 class SafeConnectionsReport(Report):

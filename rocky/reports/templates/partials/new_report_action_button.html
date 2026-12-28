@@ -15,16 +15,16 @@
          aria-labelledby="add-item-dropdown-button">
         <ul>
             {% if asset_reports_enabled %}
-                {% url "generate_report_landing" organization.code as index_url_generate_report %}
+                {% app_url "generate_report_landing" as index_url_generate_report %}
                 <li {% if index_url_generate_report in request.path|urlencode %}aria-current="page"{% endif %}>
                     <a href="{{ index_url_generate_report }}?{{ request.GET.urlencode }}">{% translate "Separate report(s)" %}</a>
                 </li>
             {% endif %}
-            {% url "aggregate_report_landing" organization.code as index_url_aggregate_report %}
+            {% app_url "aggregate_report_landing" as index_url_aggregate_report %}
             <li {% if index_url_aggregate_report in request.path|urlencode %}aria-current="page"{% endif %}>
                 <a href="{{ index_url_aggregate_report }}?{{ request.GET.urlencode }}">{% translate "Aggregate report" %}</a>
             </li>
-            {% url "multi_report_landing" organization.code as index_url_multi_report %}
+            {% app_url "multi_report_landing" as index_url_multi_report %}
             <li {% if index_url_multi_report in request.path|urlencode %}aria-current="page"{% endif %}>
                 <a href="{{ index_url_multi_report }}?{{ request.GET.urlencode }}">{% translate "Multi report" %}</a>
             </li>

@@ -44,6 +44,7 @@ class TaskDetailView(SchedulerView, TemplateView):
 class BoefjeTaskDetailView(TaskDetailView):
     task_type = "boefje"
     template_name = "tasks/boefje_task_detail.html"
+    task_type = "boefje"
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

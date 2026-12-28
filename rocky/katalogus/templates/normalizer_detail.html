@@ -48,7 +48,7 @@
                         <ul>
                             {% for mime_type in plugin.consumes %}
                                 <li>
-                                    <a href="{% url "upload_raw_typed" organization_code=organization.code mime_type=mime_type|urlencode:"" %}">{{ mime_type }}</a>
+                                    <a href="{% app_url "upload_raw_typed" mime_type=mime_type|urlencode:"" %}">{{ mime_type }}</a>
                                 </li>
                             {% endfor %}
                         </ul>
@@ -67,7 +67,7 @@
                 <p>
                     {% if plugin.produces %}
                         {% for ooi_type in plugin.produces %}
-                            <a href="{% url "ooi_list" organization_code=organization.code %}?ooi_type={{ ooi_type|urlencode:"" }}">{{ ooi_type }}</a>
+                            <a href="{% app_url "ooi_list" %}?ooi_type={{ ooi_type|urlencode:"" }}">{{ ooi_type }}</a>
                             {% if not forloop.last %}-{% endif %}
                         {% endfor %}
                     {% else %}
