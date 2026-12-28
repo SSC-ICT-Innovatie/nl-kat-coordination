@@ -1,9 +1,11 @@
+from datetime import UTC, datetime
+
 import pytest
 from django.core.exceptions import PermissionDenied
 from django.template.loader import render_to_string
 from pytest_django.asserts import assertContains, assertNotContains
 
-from octopoes.models.ooi.findings import Finding, KATFindingType, RiskLevelSeverity
+from octopoes.models.ooi.findings import Finding, KATFindingType, MutedFindingKind, RiskLevelSeverity
 from octopoes.models.pagination import Paginated
 from octopoes.models.tree import ReferenceTree
 from rocky.views.finding_list import FindingListView
@@ -111,7 +113,7 @@ def test_mute_finding_form_view(request, member, rf, mock_organization_view_octo
     assertContains(response, "Reason:")
     assertContains(response, "Mute")
     assertContains(response, "Cancel")
-    assertContains(response, "Mute finding: ")
+    assertContains(response, "Suppress finding: ")
 
 
 @pytest.mark.parametrize("member", ["admin_member", "client_member"])
@@ -369,3 +371,136 @@ def test_findings_list_shows_current_proof_for_merged_cipher_finding(client_memb
 
     assert "Cipher B - current suite." in html
     assert "Cipher A - removed suite" not in html
+
+
+@pytest.mark.parametrize("member", ["superuser_member", "redteam_member"])
+def test_mute_findings_modal_fields_belong_to_finding_list_form(
+    rf, request, member, mock_organization_view_octopoes, network, finding_types
+):
+    member = request.getfixturevalue(member)
+    finding = Finding(finding_type=finding_types[0].reference, ooi=network.reference, proof="proof")
+    mock_organization_view_octopoes().list_findings.return_value = Paginated[Finding](count=1, items=[finding])
+    mock_organization_view_octopoes().load_objects_bulk.return_value = {
+        network.reference: network,
+        finding_types[0].reference: finding_types[0],
+    }
+
+    response = FindingListView.as_view()(
+        setup_request(rf.get("finding_list"), member.user), organization_code=member.organization.code
+    )
+
+    assert response.status_code == 200
+    # The modal's inputs live outside <form id="finding-list-form">: without the form attribute
+    # the browser never submits them with the selected findings.
+    assertContains(
+        response,
+        '<textarea name="reason" cols="5" rows="3" id="id_reason" form="finding-list-form"></textarea>',
+        html=True,
+    )
+    assertContains(
+        response,
+        '<input type="datetime-local" name="end_valid_time" id="id_end_valid_time" form="finding-list-form">',
+        html=True,
+    )
+
+
+def test_mute_findings_bulk_stores_reason_and_expiry(
+    rf, redteam_member, mock_organization_view_octopoes, mock_bytes_client, network, finding_types, mocker
+):
+    create_oois = mocker.patch("rocky.views.ooi_mute.create_oois")
+    finding = Finding(finding_type=finding_types[0].reference, ooi=network.reference, proof="proof")
+    request = setup_request(
+        rf.post(
+            "finding_mute_bulk",
+            {"finding": [finding.primary_key], "reason": "accepted risk", "end_valid_time": "2027-01-31T12:30"},
+        ),
+        redteam_member.user,
+    )
+
+    response = MuteFindingsBulkView.as_view()(request, organization_code=redteam_member.organization.code)
+
+    assert response.status_code == 302
+    muted = create_oois.call_args.args[2]
+    assert [m.reason for m in muted] == ["accepted risk"]
+    assert create_oois.call_args.args[4] == datetime(2027, 1, 31, 12, 30, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("posted_kind", "expected_kind"),
+    [
+        ("false_positive", MutedFindingKind.FALSE_POSITIVE),
+        ("accepted", MutedFindingKind.ACCEPTED),
+        ("muted", MutedFindingKind.MUTED),
+        ("bogus", MutedFindingKind.MUTED),
+        (None, MutedFindingKind.MUTED),
+    ],
+)
+def test_mute_findings_bulk_kind(
+    rf,
+    redteam_member,
+    mock_organization_view_octopoes,
+    mock_bytes_client,
+    network,
+    finding_types,
+    mocker,
+    posted_kind,
+    expected_kind,
+):
+    create_oois = mocker.patch("rocky.views.ooi_mute.create_oois")
+    finding = Finding(finding_type=finding_types[0].reference, ooi=network.reference)
+    data = {"finding": [finding.primary_key], "reason": "testing"}
+    if posted_kind is not None:
+        data["kind"] = posted_kind
+
+    request = setup_request(rf.post("finding_mute_bulk", data), redteam_member.user)
+    response = MuteFindingsBulkView.as_view()(request, organization_code=redteam_member.organization.code)
+
+    assert response.status_code == 302
+    (muted_finding,) = create_oois.call_args.args[2]
+    assert muted_finding.finding == finding.reference
+    assert muted_finding.kind == expected_kind
+
+
+@pytest.mark.parametrize(
+    ("muted_findings", "only_muted", "only_muted_kind", "unmute_label"),
+    [
+        ("false-positive", True, "false_positive", "Unmark false positives"),
+        ("accepted", True, "accepted", "Unmark accepted"),
+        ("muted", True, "muted", "Unmute findings"),
+        ("all", False, None, None),
+        ("non-muted", False, None, None),
+    ],
+)
+def test_findings_list_muted_kind_filter(
+    rf,
+    redteam_member,
+    mock_organization_view_octopoes,
+    network,
+    finding_types,
+    muted_findings,
+    only_muted,
+    only_muted_kind,
+    unmute_label,
+):
+    finding = Finding(finding_type=finding_types[0].reference, ooi=network.reference)
+    mock_organization_view_octopoes().list_findings.return_value = Paginated[Finding](count=1, items=[finding])
+    mock_organization_view_octopoes().load_objects_bulk.return_value = {
+        network.reference: network,
+        finding_types[0].reference: finding_types[0],
+    }
+
+    response = FindingListView.as_view()(
+        setup_request(rf.get("finding_list", {"muted_findings": muted_findings}), redteam_member.user),
+        organization_code=redteam_member.organization.code,
+    )
+
+    assert response.status_code == 200
+    kwargs = mock_organization_view_octopoes().list_findings.mock_calls[-1].kwargs
+    assert kwargs["only_muted"] is only_muted
+    assert kwargs["only_muted_kind"] == only_muted_kind
+    if unmute_label:
+        assertContains(response, unmute_label)
+    else:
+        assertContains(response, "Mute findings")
+        # the bulk modal's kind select must post with the finding checkboxes
+        assertContains(response, '<select name="kind" id="id_kind" form="finding-list-form">')

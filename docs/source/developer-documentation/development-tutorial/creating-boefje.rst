@@ -394,7 +394,7 @@ could add your own ``hello_katty`` target and add it to the ``images`` target as
 ::
 
     # Build the images for the containerized boefjes
-    images: dns-sec nmap export-http nikto adr-validator masscan nuclei ssl-certificates ssl-scan testssl-sh-ciphers webpage-capture wp-scan pdio-subfinder generic
+    images: dns-sec nmap export-http nikto adr-validator masscan nuclei ssl-certificates ssl-scan testssl-sh-ciphers webpage-capture wp-scan pdio-subfinder generic ssh
     ...
 
 **AFTER**
@@ -402,7 +402,7 @@ could add your own ``hello_katty`` target and add it to the ``images`` target as
 ::
 
     # Build the images for the containerized boefjes
-    images: hello_katty dns-sec nmap export-http nikto adr-validator masscan nuclei ssl-certificates ssl-scan testssl-sh-ciphers webpage-capture wp-scan pdio-subfinder generic
+    images: hello_katty dns-sec nmap export-http nikto adr-validator masscan nuclei ssl-certificates ssl-scan testssl-sh-ciphers webpage-capture wp-scan pdio-subfinder generic ssh
 
     hello_katty: base-image
        docker build -f boefjes/plugins/kat_hello_katty/boefje.Dockerfile -t openkat/hello_katty .
