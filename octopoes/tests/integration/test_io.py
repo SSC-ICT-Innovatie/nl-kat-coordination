@@ -79,17 +79,20 @@ def test_io(octopoes_api_connector: OctopoesAPIConnector, valid_time: datetime):
 def test_duplicate_origin_result_filter(octopoes_api_connector: OctopoesAPIConnector, valid_time: datetime):
     network1 = Network(name="1")
     network2 = Network(name="2")
+    task_id = uuid.uuid4()
     octopoes_api_connector.save_observation(
         Observation(
             method="normalizer_id",
             source=network1.reference,
             source_method=None,
-            task_id=uuid.uuid4(),
+            task_id=task_id,
             valid_time=valid_time,
             result=[network1, network1, network2, network2],
         )
     )
-    origin = octopoes_api_connector.list_origins(task_id={}, valid_time=valid_time)
+    # Filter on this observation's task: the bits worker adds inference
+    # origins for the Networks (ask_* bits) in the background.
+    origin = octopoes_api_connector.list_origins(task_id=task_id, valid_time=valid_time)
     assert len(origin) == 1
     assert len(origin[0].result) == 2
     assert origin[0].result[0] == network1.reference
