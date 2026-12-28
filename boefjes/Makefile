@@ -44,7 +44,7 @@ export REGISTRY=docker.underdark.nl/librekat
 
 # TODO: nikto cannot run as a worker as it uses a custom javascript image. We should differentiate between these images.
 # Build the images for the containerized boefjes
-images: dns-sec nmap export-http nikto adr-validator masscan nuclei ssl-certificates ssl-scan testssl-sh-ciphers webpage-capture wp-scan pdio-subfinder generic
+images: dns-sec nmap export-http nikto adr-validator masscan nuclei ssl-certificates ssl-scan testssl-sh-ciphers webpage-capture wp-scan pdio-subfinder generic ssh
 
 dns-sec: base-image
 	docker build -f */*/kat_dnssec/boefje.Dockerfile -t $(REGISTRY)/openkat-dns-sec:latest -t openkat/dns-sec .
@@ -87,6 +87,9 @@ pdio-subfinder: base-image
 
 generic: base-image
 	docker build -f */generic.Dockerfile -t $(REGISTRY)/openkat-generic:latest -t openkat/generic .
+
+ssh: base-image
+	docker build -f */ssh.Dockerfile -t $(REGISTRY)/openkat-ssh:latest -t openkat/ssh .
 
 
 ##

@@ -44,6 +44,8 @@ jobs:
             image: openkat-nikto
           - dockerfile: boefjes/images/generic.Dockerfile
             image: openkat-generic
+          - dockerfile: boefjes/images/ssh.Dockerfile
+            image: openkat-ssh
           - dockerfile: boefjes/boefjes/plugins/kat_adr_validator/boefje.Dockerfile
             image: openkat-adr-validator
           - dockerfile: boefjes/boefjes/plugins/kat_masscan/boefje.Dockerfile
