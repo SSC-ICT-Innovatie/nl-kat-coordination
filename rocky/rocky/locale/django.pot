@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 13:16+0000\n"
+"POT-Creation-Date: 2026-12-28 09:46+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3108,15 +3108,6 @@ msgstr ""
 msgid "No CVEs have been found."
 msgstr ""
 
-#: reports/report_types/api_report/report.py
-msgid "API Report"
-msgstr ""
-
-#: reports/report_types/api_report/report.py
-#: reports/report_types/findings_report/report.py
-msgid "Shows all the finding types and their occurrences."
-msgstr ""
-
 #: reports/report_types/dns_report/report.html
 msgid "Records found"
 msgstr ""
@@ -3212,6 +3203,10 @@ msgstr ""
 
 #: reports/report_types/findings_report/report.py
 msgid "Findings Report"
+msgstr ""
+
+#: reports/report_types/findings_report/report.py
+msgid "Shows all the finding types and their occurrences."
 msgstr ""
 
 #: reports/report_types/ipv6_report/report.html
