@@ -4,7 +4,7 @@ The security of our software is top priority. No matter how much effort we put i
 
 ## Please do the following
 
-Submit your findings via the appropriate projects Github security channel:
+Submit your findings via the appropriate project's GitHub security channel:
 
 `https://github.com/SSC-ICT-Innovatie/nl-kat-coordination/security/advisories/new`
 
@@ -28,7 +28,7 @@ In most cases this will be a workaround/mitigation first, followed by a fix and 
 - Repeatedly gain access to the system or sharing access with others.
 - Use brute force attacks, attacks on physical security, social engineering, distributed denial of service, spam or applications of third parties to gain access to the system.
 - Make reports that are Low effort or fully automated scans without a personal explanation or understanding of the issue.
-- Report that comprise of issues Dependabot or similar will have the capabiliy of telling us.
+- Report issues that Dependabot or similar tooling already tells us about.
 
 ## What we promise
 
@@ -40,4 +40,4 @@ In most cases this will be a workaround/mitigation first, followed by a fix and 
 
 We strive to resolve all problems as quickly as possible, and we would like to play an active role in the ultimate publication on the problem after it is resolved.
 
-This Responsible Disclosure policy is based on an example written by Floor Terra and the [Responsible Disclosure Guideline of the NCSC](https://english.ncsc.nl/publications/publications/2019/juni/01/coordinated-vulnerability-disclosure-the-guideline).
+This Responsible Disclosure policy is based on an example written by Floor Terra and the [Responsible Disclosure Guideline of the NCSC](https://english.ncsc.nl/publications/publications/2019/juni/01/coordinated-vulnerability-disclosure-the-guideline). <!-- codespell-ignore -->

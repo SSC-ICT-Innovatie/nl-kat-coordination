@@ -4,6 +4,7 @@ from concurrent import futures
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
+import httpx
 from httpx import HTTPStatusError, ReadTimeout
 from opentelemetry import trace
 from pydantic import ValidationError
@@ -110,9 +111,10 @@ class BoefjeScheduler(Scheduler):
         # Convert body into a ScanProfileMutation
         mutation = models.ScanProfileMutation.model_validate_json(body)
         self.logger.debug(
-            "Received scan level mutation %s for: %s",
+            "Received scan level mutation %s for: %s @ %s",
             mutation.operation,
             mutation.primary_key,
+            mutation.valid_time,
             ooi_primary_key=mutation.primary_key,
             scheduler_id=self.scheduler_id,
         )
@@ -328,13 +330,30 @@ class BoefjeScheduler(Scheduler):
                         organisation_id=org,
                     )
                     failed_orgs.add(org)
+                except (httpx.HTTPError, ValidationError) as error:
+                    # get_objects() is generator based: errors that occur
+                    # during its iteration (connection errors, error responses
+                    # after retries, deserialization errors) are raised here.
+                    # They must not propagate: an uncaught exception in this
+                    # loop thread shuts the whole scheduler process down, and
+                    # during a longer Octopoes outage the restarts turn into a
+                    # crash loop. Marking the organisation as failed makes this
+                    # run skip it, so nothing gets disabled based on a failing
+                    # fetch either.
+                    self.logger.error(
+                        "Could not fetch objects from octopoes for rescheduling: %s",
+                        error,
+                        scheduler_id=self.scheduler_id,
+                        organisation_id=org,
+                    )
+                    failed_orgs.add(org)
 
             for schedule in schedules:
                 try:
                     boefje_task = models.BoefjeTask.model_validate(schedule.data)
                     if boefje_task.organization in failed_orgs:
                         self.logger.debug(
-                            "Skipping schedule due to earlier ReadTimeout, unable to read OOI from Octopoes",
+                            "Skipping schedule, fetching OOIs from Octopoes failed earlier in this run",
                             input_ooi=boefje_task.input_ooi,
                             schedule_id=schedule.id,
                             organisation_id=boefje_task.organization,
@@ -391,6 +410,15 @@ class BoefjeScheduler(Scheduler):
                     if boefje_task.input_ooi:
                         # OOI still exists?
                         ooi = oois[boefje_task.organization][boefje_task.input_ooi]
+                        if not ooi:
+                            # The batch fetch above is the source of this
+                            # information, but it can silently omit objects
+                            # (e.g. due to replication or visibility lag in
+                            # octopoes). Before disabling the schedule based on
+                            # a single negative observation, verify the OOI
+                            # really does not exist anymore with an individual
+                            # lookup.
+                            ooi = self.ctx.services.octopoes.get_object(boefje_task.organization, boefje_task.input_ooi)
                         if not ooi:
                             self.logger.info(
                                 "OOI does not exist anymore, skipping and disabling schedule",
@@ -452,9 +480,57 @@ class BoefjeScheduler(Scheduler):
                 )
                 future.add_done_callback(self.log_future_exceptions)
 
+    def reenable_disabled_schedule(self, boefje_task: models.BoefjeTask) -> None:
+        """Re-enable the schedule for this task hash when it is disabled.
+
+        A schedule should reflect the current combination of ooi, boefje and
+        organisation. When a task is pushed for a disabled schedule, the
+        reason it was disabled (a deleted ooi, a disabled boefje, a scan
+        level that was too low, ...) no longer holds. Without re-enabling
+        here, a disable that is resolved within the grace period would never
+        be undone: the grace and running checks below stop the push, and the
+        rescheduling loop only considers enabled schedules, so the schedule
+        would stay disabled for good.
+        """
+        schedule_db = self.ctx.datastores.schedule_store.get_schedule_by_hash(boefje_task.hash)
+        if schedule_db is None or schedule_db.enabled:
+            return
+
+        self.logger.info(
+            "Schedule %s is disabled, re-enabling it because a new task is being pushed for it",
+            schedule_db.id,
+            schedule_id=schedule_db.id,
+            task_hash=boefje_task.hash,
+            boefje_id=boefje_task.boefje.id,
+            ooi_primary_key=boefje_task.input_ooi,
+            scheduler_id=self.scheduler_id,
+        )
+        schedule_db.enabled = True
+        schedule_db = self.calculate_deadline(schedule_db)
+        self.ctx.datastores.schedule_store.update_schedule(schedule_db)
+
     @exception_handler
     @tracer.start_as_current_span("BoefjeScheduler.push_boefje_task")
     def push_boefje_task(self, boefje_task: models.BoefjeTask, create_schedule: bool = True, caller: str = "") -> None:
+        # The checks below decide whether a task is pushed *now*, not whether
+        # the schedule for it is still valid. So re-enable a disabled schedule
+        # before them: otherwise a disable that is resolved within the grace
+        # period would never be undone.
+        if create_schedule:
+            try:
+                self.reenable_disabled_schedule(boefje_task)
+            except (ExternalServiceError, StorageError) as error:
+                # Not fatal for the push itself: the schedule stays disabled
+                # and a next push will try to re-enable it again.
+                self.logger.warning(
+                    "Could not re-enable disabled schedule for task hash %s: %s",
+                    boefje_task.hash,
+                    error,
+                    task_hash=boefje_task.hash,
+                    scheduler_id=self.scheduler_id,
+                    caller=caller,
+                )
+
         # TODO, let the database handle integrity, however upstream we have
         # decided that in that case we want to update the existing record on the
         # queue to reflect the pushed changes, which is not what we'd want in
@@ -659,11 +735,10 @@ class BoefjeScheduler(Scheduler):
             True if the task is still running, False otherwise.
         """
         # Is task still running according to the datastore?
-        if task_db is not None and task_db.status not in [
-            models.TaskStatus.FAILED,
-            models.TaskStatus.COMPLETED,
-            models.TaskStatus.TIMEOUT,
-        ]:
+        # CANCELLED is not an active status: a cancelled task (e.g. its OOI
+        # was deleted) never ran, so it should not block a new task for the
+        # same boefje and OOI from being pushed.
+        if task_db is not None and task_db.status in models.ACTIVE_TASK_STATUSES:
             self.logger.debug(
                 "Task is still running, according to the datastore", task_id=task_db.id, scheduler_id=self.scheduler_id
             )
