@@ -32,9 +32,12 @@ RUN apt-get update && \
     # Immutability (#5440): remove every package manager so nothing inside the
     # container can fetch or upgrade code at runtime — `npx playwright` pulling
     # the latest unpinned release is exactly how #3916 broke. The boefje only
-    # needs `node` (playwright's shebang); keep /usr/lib/node_modules/playwright.
-    rm -f /usr/bin/npm /usr/bin/npx /usr/bin/yarn /usr/bin/yarnpkg /usr/bin/corepack && \
-    rm -rf /usr/lib/node_modules/npm /usr/lib/node_modules/yarn /usr/lib/node_modules/corepack /root/.npm && \
+    # needs `node` (playwright's shebang); keep the global playwright package.
+    # Ask npm where it lives: the base image decides whether that is /usr or /usr/local.
+    NODE_PREFIX="$(npm prefix -g)" && \
+    (cd "${NODE_PREFIX}/bin" && rm -f npm npx yarn yarnpkg corepack) && \
+    (cd "${NODE_PREFIX}/lib/node_modules" && rm -rf npm yarn corepack) && \
+    rm -rf /root/.npm && \
     # The base image ships /ms-playwright world-writable so any user can install
     # browsers — strip the write bits so the nonroot runtime cannot download or
     # replace browser binaries either.
@@ -67,6 +70,12 @@ USER nonroot
 # needs no network. The webpage-capture image is built in containerized_boefjes,
 # so this runs in CI (its pull_request paths include this plugin).
 RUN playwright screenshot about:blank /tmp/smoke.png && rm -f /tmp/smoke.png
+
+# Regression guard for #5440: `rm -f` stays silent when the base image moves Node
+# (Playwright 1.66 went from /usr to /usr/local), so check that they are really gone.
+RUN for tool in npm npx yarn yarnpkg corepack; do \
+        if command -v "$tool"; then echo "$tool is still in the image" >&2; exit 1; fi; \
+    done
 
 COPY ./boefjes/worker ./worker
 COPY ./boefjes/logging.json logging.json
