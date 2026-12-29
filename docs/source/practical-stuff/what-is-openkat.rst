@@ -82,8 +82,7 @@ OpenKAT scans for vulnerabilities. If you find any, it is important that you dea
 
 Many organizations have their contact information in ``security.txt`` in the root of their domain, so you can reach the right people directly. Not every organization handles it equally professionally, but that's no reason not to want to use that standard yourself.
 
-If you find any vulnerabilities in the software of OpenKAT itself you can report them by e-mail to: security @ irealisatie.nl (remove the spaces).
-
+If you find any vulnerabilities in the software of OpenKAT itself, please report them via `GitHub private vulnerability reporting <https://github.com/SSC-ICT-Innovatie/nl-kat-coordination/security/advisories/new>`_, as described in our `Responsible Disclosure Statement <https://github.com/SSC-ICT-Innovatie/nl-kat-coordination/blob/main/SECURITY.md>`_.
 
 Where do I start with OpenKAT?
 ==============================
