@@ -40,7 +40,6 @@ def unique_entries(parsed: list[ParsedEntry]) -> list[ParsedEntry]:
     return list(unique.values())
 
 class PasteObjects(OrganizationPermissionRequiredMixin, ObservedAtMixin, OrganizationView, FormView):
-
     """Add objects by pasting a blob of IPv4/IPv6 addresses, subnets, hostnames and URLs.
 
     Works in two steps, like the dedicated subnet form: step 1 takes the
