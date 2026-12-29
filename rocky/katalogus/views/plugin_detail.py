@@ -14,6 +14,7 @@ from katalogus.views.plugin_settings_list import PluginSettingsListView
 from octopoes.models import ScanLevel
 from octopoes.models.types import OOIType
 from rocky.scheduler import ScheduleResponse
+from rocky.views.mixins import OctopoesView
 from rocky.views.tasks import TaskListView
 
 
@@ -26,7 +27,7 @@ class PluginCoverImgView(OrganizationView):
         return file
 
 
-class PluginDetailView(TaskListView, PluginSettingsListView):
+class PluginDetailView(TaskListView, PluginSettingsListView, OctopoesView):
     def post(self, request, *args, **kwargs):
         if self.action == self.SCAN_OOIS:
             selected_oois = request.POST.getlist("ooi", [])
@@ -90,6 +91,9 @@ class PluginDetailView(TaskListView, PluginSettingsListView):
         context["plugin"] = self.plugin.model_dump()
         self.check_plugin_type()
         context["plugin_settings"] = self.get_plugin_settings()
+        context["breadcrumbs"] = [
+            {"url": reverse("katalogus", kwargs={"organization_code": self.organization.code}), "text": _("KAT-alogus")}
+        ]
         return context
 
     def check_plugin_type(self):
@@ -105,19 +109,15 @@ class NormalizerDetailView(PluginDetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["breadcrumbs"] = [
-            {
-                "url": reverse("katalogus", kwargs={"organization_code": self.organization.code}),
-                "text": _("KAT-alogus"),
-            },
+        context["breadcrumbs"].append(
             {
                 "url": reverse(
                     "normalizer_detail",
                     kwargs={"organization_code": self.organization.code, "plugin_id": self.plugin.id},
                 ),
                 "text": self.plugin.name,
-            },
-        ]
+            }
+        )
 
         return context
 
@@ -142,25 +142,21 @@ class BoefjeDetailView(PluginDetailView):
         context["select_ooi_filter_form"] = SelectOOIFilterForm
         if "show_all" in self.request.GET:
             context["select_oois_form"] = SelectOOIForm(
-                oois=self.get_form_consumable_oois(), organization_code=self.organization.code
+                oois=self.get_form_consumable_oois(), organization=self.organization
             )
         else:
             context["select_oois_form"] = SelectOOIForm(
-                oois=self.get_form_filtered_consumable_oois(), organization_code=self.organization.code
+                oois=self.get_form_filtered_consumable_oois(), organization=self.organization
             )
 
-        context["breadcrumbs"] = [
-            {
-                "url": reverse("katalogus", kwargs={"organization_code": self.organization.code}),
-                "text": _("KAT-alogus"),
-            },
+        context["breadcrumbs"].append(
             {
                 "url": reverse(
                     "boefje_detail", kwargs={"organization_code": self.organization.code, "plugin_id": self.plugin.id}
                 ),
                 "text": self.plugin.name,
-            },
-        ]
+            }
+        )
 
         return context
 
