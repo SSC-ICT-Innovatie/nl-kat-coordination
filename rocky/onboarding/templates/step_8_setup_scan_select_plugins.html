@@ -49,8 +49,7 @@
                     {% csrf_token %}
                     <div class="button-container">
                         <button type="submit">{% translate "Enable and continue" %}</button>
-                        <a href="{% url "complete_onboarding" organization.code %}"
-                           class="button ghost">{% translate "Skip onboarding" %}</a>
+                        <a href="{% app_url "complete_onboarding" %}" class="button ghost">{% translate "Skip onboarding" %}</a>
                     </div>
                 </form>
             </div>

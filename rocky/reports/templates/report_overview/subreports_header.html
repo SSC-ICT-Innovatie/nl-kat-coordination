@@ -2,8 +2,7 @@
 
 <div>
     <div class="horizontal-view">
-        <a class="button ghost"
-           href="{% url 'report_history' organization.code %}">
+        <a class="button ghost" href="{% app_url 'report_history' %}">
             <span class="icon ti-chevron-left"></span>{% translate "Back to Reports History" %}
         </a>
     </div>
@@ -11,7 +10,7 @@
         <h1>{% translate "Asset reports" %}</h1>
         <p>
             {% translate "An overview of all underlying reports of" %}
-            <a href="{% url "view_report" organization.code %}?report_id={{ report_ooi }}&amp;observed_at={{ report_ooi.observed_at|date:"Y-m-d H:i:s.u" }}"
+            <a href="{% app_url "view_report" ooi=report_ooi temporal_context=report_ooi.observed_at %}"
                title="{% translate "Shows report details" %}">{{ report_ooi.name }}</a>
         </p>
     </div>
