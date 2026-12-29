@@ -147,7 +147,7 @@ class AddObjectListDashboardItemForm(OOIFilterForm, AddDashboardItemForm):
 
         limit = int(self.cleaned_data.get("limit", 10))
 
-        return {"order_by": order_by, "sorting_order": sorting_order, "limit": limit} | query
+        return {"order_by": order_by, "sorting_order": sorting_order, "limit": limit, "observed_at": None} | query
 
 
 class AddFindingListDashboardItemForm(FindingFilterForm, AddDashboardItemForm):
@@ -185,7 +185,7 @@ class AddFindingListDashboardItemForm(FindingFilterForm, AddDashboardItemForm):
         order_by, sorting_order = self.cleaned_data.get("order_by", "").split("-", 1)
         limit = int(self.cleaned_data.get("limit", 10))
 
-        return {"order_by": order_by, "sorting_order": sorting_order, "limit": limit} | query
+        return {"order_by": order_by, "sorting_order": sorting_order, "limit": limit, "observed_at": None} | query
 
 
 class AddReportSectionDashboardItemForm(AddDashboardItemForm):
