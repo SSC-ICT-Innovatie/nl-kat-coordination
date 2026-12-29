@@ -111,9 +111,10 @@ class BoefjeScheduler(Scheduler):
         # Convert body into a ScanProfileMutation
         mutation = models.ScanProfileMutation.model_validate_json(body)
         self.logger.debug(
-            "Received scan level mutation %s for: %s",
+            "Received scan level mutation %s for: %s @ %s",
             mutation.operation,
             mutation.primary_key,
+            mutation.valid_time,
             ooi_primary_key=mutation.primary_key,
             scheduler_id=self.scheduler_id,
         )
@@ -334,9 +335,9 @@ class BoefjeScheduler(Scheduler):
                     # during its iteration (connection errors, error responses
                     # after retries, deserialization errors) are raised here.
                     # They must not propagate: an uncaught exception in this
-                    # loop thread stops the thread permanently, after which no
-                    # schedules are rescheduled anymore until the scheduler is
-                    # restarted. Marking the organisation as failed makes this
+                    # loop thread shuts the whole scheduler process down, and
+                    # during a longer Octopoes outage the restarts turn into a
+                    # crash loop. Marking the organisation as failed makes this
                     # run skip it, so nothing gets disabled based on a failing
                     # fetch either.
                     self.logger.error(
@@ -352,7 +353,7 @@ class BoefjeScheduler(Scheduler):
                     boefje_task = models.BoefjeTask.model_validate(schedule.data)
                     if boefje_task.organization in failed_orgs:
                         self.logger.debug(
-                            "Skipping schedule due to earlier ReadTimeout, unable to read OOI from Octopoes",
+                            "Skipping schedule, fetching OOIs from Octopoes failed earlier in this run",
                             input_ooi=boefje_task.input_ooi,
                             schedule_id=schedule.id,
                             organisation_id=boefje_task.organization,

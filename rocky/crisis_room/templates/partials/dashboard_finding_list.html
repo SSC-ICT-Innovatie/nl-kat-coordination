@@ -12,8 +12,7 @@
 </div>
 <div class="toolbar">
     {% with params=dashboard_item.get_query_url %}
-        <a class="button ghost"
-           href="{% url "finding_list" organization_code=organization.code %}?{{ params }}">
+        <a class="button ghost" href="{% app_url "finding_list" %}?{{ params }}">
             {% translate "Go to findings" %}
             <span class="icon ti-chevron-right" aria-hidden="true"></span>
         </a>

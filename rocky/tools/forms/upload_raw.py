@@ -1,5 +1,3 @@
-from datetime import UTC, datetime
-
 from django import forms
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
@@ -7,8 +5,7 @@ from django.utils.translation import gettext as _
 from octopoes.connector.octopoes import OctopoesAPIConnector
 from octopoes.models import Reference
 from octopoes.models.exception import ObjectNotFoundException
-from tools.forms.base import BaseRockyForm, DataListInput, DateTimeInput
-from tools.forms.settings import RAW_FILE_DATETIME_HELP_TEXT
+from tools.forms.base import BaseRockyForm, DataListInput
 
 
 class UploadRawForm(BaseRockyForm):
@@ -35,24 +32,11 @@ class UploadRawForm(BaseRockyForm):
         ),
     )
 
-    date = forms.DateTimeField(
-        label=_("Date/Time (UTC)"), widget=DateTimeInput(format="%Y-%m-%dT%H:%M"), help_text=RAW_FILE_DATETIME_HELP_TEXT
-    )
-
-    def __init__(self, connector: OctopoesAPIConnector, ooi_list: list[tuple[str, str]], *args, **kwargs):
-        observed_at = kwargs.pop("observed_at", None)
+    def __init__(self, connector: OctopoesAPIConnector, observed_at, ooi_list: list[tuple[str, str]], *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.octopoes_connector = connector
         self.set_choices_for_widget("ooi_id", ooi_list)
-
-        if observed_at:
-            try:
-                parsed_date = datetime.strptime(observed_at, "%Y-%m-%d").replace(tzinfo=UTC).replace(hour=23, minute=59)
-                self.fields["date"].initial = parsed_date
-            except ValueError:
-                self.fields["date"].initial = datetime.now(tz=UTC)
-        else:
-            self.fields["date"].initial = datetime.now(tz=UTC)
+        self.observed_at = observed_at
 
     def clean_mime_types(self) -> set[str]:
         mime_types = self.cleaned_data["mime_types"]
@@ -61,16 +45,10 @@ class UploadRawForm(BaseRockyForm):
 
     def clean(self):
         cleaned_data = super().clean()
-
-        date = self.cleaned_data["date"]
         ooi_id = self.data["ooi_id"]
 
-        # date should not be in the future
-        if date > datetime.now(tz=UTC):
-            self.add_error("date", _("Doc! I'm from the future, I'm here to take you back!"))
-
         try:
-            cleaned_data["ooi"] = self.octopoes_connector.get(Reference.from_str(ooi_id), date)
+            cleaned_data["ooi"] = self.octopoes_connector.get(Reference.from_str(ooi_id), self.observed_at)
         except ObjectNotFoundException:
             self.add_error("ooi_id", _("OOI doesn't exist, try another valid time"))
 
