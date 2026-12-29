@@ -6,6 +6,7 @@ HAR from webpage-capture). The caller passes the reference the SoftwareInstances
 should attach to, so no OOIs are minted for third-party hosts the page loaded.
 """
 
+import re
 from collections.abc import Iterable
 from pathlib import Path
 from typing import cast
@@ -39,10 +40,42 @@ from octopoes.models.ooi.software import Software, SoftwareInstance
 
 DATA_DIRECTORY = Path(__file__).parent / "data"
 
+# The kinds of pattern that are searched in whole response bodies: scripts, stylesheets
+# and the HTML document (analyze_script_src_in_html searches scriptSrc patterns there).
+BODY_PATTERNS = ("scripts", "css", "html", "script_src")
+LEADING_WILDCARD = re.compile(r"^(?:\.[+*]\??)+")
+
+
+def without_leading_wildcard(regex: re.Pattern) -> re.Pattern:
+    """Drop an unanchored `.+` or `.*` from the start of a pattern.
+
+    `search` already tries every position, so the wildcard finds nothing extra (`.+x`
+    only refuses an `x` at the very start of a line). It does make the search quadratic
+    in the length of a line: from each position the wildcard runs to the end of the line
+    and backtracks. Minified JavaScript is one line of megabytes, on which a single such
+    pattern takes more than an hour.
+    """
+    stripped = LEADING_WILDCARD.sub("", regex.pattern)
+    if not stripped or stripped == regex.pattern:
+        return regex
+
+    return re.compile(stripped, regex.flags)
+
+
+def load_fingerprints() -> Fingerprints:
+    fingerprints = Fingerprints.model_validate_pattern(DATA_DIRECTORY.joinpath("technologies/*.json").as_posix())
+
+    for fingerprint in fingerprints.root.values():
+        for kind in BODY_PATTERNS:
+            for pattern in getattr(fingerprint, kind):
+                pattern.regex = without_leading_wildcard(pattern.regex)
+
+    return fingerprints
+
 
 def software_from_har(raw: bytes, target: Reference) -> Iterable[NormalizerOutput]:
     """Yield Software + SoftwareInstance(ooi=target) for each Wappalyzer detection."""
-    fingerprints = Fingerprints.model_validate_pattern(DATA_DIRECTORY.joinpath("technologies/*.json").as_posix())
+    fingerprints = load_fingerprints()
     categories = Categories.model_validate_file(DATA_DIRECTORY.joinpath("categories.json"))
     groups = Groups.model_validate_file(DATA_DIRECTORY.joinpath("groups.json"))
     har = Har.model_validate_json(raw)

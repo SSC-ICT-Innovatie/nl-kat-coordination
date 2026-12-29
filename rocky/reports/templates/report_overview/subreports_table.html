@@ -19,7 +19,7 @@
             {% for asset_report in asset_reports %}
                 <tr>
                     <td>
-                        <a href="{% url "view_report" organization.code %}?asset_report_id={{ asset_report.reference }}&observed_at={{ asset_report.observed_at|date:"Y-m-d H:i:s.u" }}"
+                        <a href="{% app_url "view_report" ooi=asset_report.reference temporal_context=asset_report.observed_at %}"
                            title="{% translate "Shows report details" %}">{{ asset_report.name }}</a>
                     </td>
                     <td>
@@ -30,7 +30,7 @@
                         </ul>
                     </td>
                     <td>
-                        <a href="{% ooi_url "ooi_detail" asset_report.input_ooi organization.code %}">{{ asset_report.input_ooi|human_readable }}</a>
+                        <a href="{% app_url "ooi_detail" ooi=asset_report.input_ooi %}">{{ asset_report.input_ooi|human_readable }}</a>
                     </td>
                     <td>{{ asset_report.observed_at|date }}</td>
                     <td>{{ asset_report.date_generated }}</td>

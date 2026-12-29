@@ -22,7 +22,7 @@
             {% endif %}
             <form class="inline"
                   method="post"
-                  action="{% url "update_dashboard_item" organization_code=organization.code %}">
+                  action="{% app_url "update_dashboard_item" organization_code=organization.code %}">
                 {% csrf_token %}
                 <input type="hidden"
                        name="dashboard_item"
@@ -48,7 +48,7 @@
             {% if dashboard_item.item.recipe %}
                 <form class="inline"
                       method="post"
-                      action="{% url "report_history" organization_code=organization.code %}">
+                      action="{% app_url "report_history" organization_code=organization.code %}">
                     {% csrf_token %}
                     <input type="hidden" name="dashboard" value="{{ dashboard.id }}">
                     {% if dashboard_item.data.parent_report %}
