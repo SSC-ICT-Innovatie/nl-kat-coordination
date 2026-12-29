@@ -29,8 +29,7 @@ logger = structlog.get_logger(__name__)
 
 class Health(OrganizationView, View):
     def get(self, request: HttpRequest, *args: Any, **kwargs: Any) -> JsonResponse:
-        octopoes_connector = self.octopoes_api_connector
-        rocky_health = get_rocky_health(self.organization.code, octopoes_connector)
+        rocky_health = get_rocky_health(self.organization.code, self.octopoes_api_connector)
         return JsonResponse(rocky_health.model_dump())
 
 
