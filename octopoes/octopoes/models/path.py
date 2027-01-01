@@ -6,6 +6,7 @@ from functools import cache
 from pyparsing import Literal, Opt, ParseException, Word, alphas
 
 from octopoes.models import OOI
+from octopoes.models.persistence import ScanLevelRule, ScanLevelRules
 from octopoes.models.types import (
     OOITYPE_BY_NAME,
     OOIType,
@@ -217,3 +218,21 @@ def get_max_scan_level_issuance(segment: Segment) -> int | None:
 
     field = segment.source_type.model_fields[segment.property_name]
     return (field.json_schema_extra or {}).get("max_issue_scan_level")
+
+
+@cache
+def get_scan_level_rule(segment: Segment) -> ScanLevelRule | None:
+    """Return the rule that decides per pair of objects what is issued over this segment, if there is one."""
+    if segment.direction == Direction.INCOMING:
+        if segment.target_type is None:
+            raise ValueError("Direction cannot be incoming if target type is None")
+
+        field = segment.target_type.model_fields[segment.property_name]
+    else:
+        field = segment.source_type.model_fields[segment.property_name]
+
+    for rules in field.metadata:
+        if isinstance(rules, ScanLevelRules):
+            return rules.inherit if segment.direction == Direction.INCOMING else rules.issue
+
+    return None

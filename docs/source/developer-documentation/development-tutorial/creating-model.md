@@ -57,6 +57,8 @@ class Greeting(OOI):
 
 As you can see, the `ReferenceField` function takes in 3 parameters. The first option is the type of the object being referenced. `max_issue_scan_level` gets used to set the clearance level of the IPAddress (which will be scanned again once a new Greeting OOI gets created and references this address), in our example, we set it to 0 because we don't want the address to be scanned again. And with `max_inherit_scan_level` we specify what clearance level our Greeting OOI should get. The clearance level of our Greeting OOI gets inherited by the IPAddress as long as it is lower than `max_inherit_scan_level`.
 
+Both levels can also depend on the two objects involved. In that case, pass a `ScanLevelRule` instead of a number: a maximum and a function that receives the object that gives the level and the object that receives it. `HTTPHeaderURL` in `octopoes/octopoes/models/ooi/web.py` uses this to give a redirect within the same domain a higher level than a redirect to another domain.
+
 Now that our model is finished we need to add it to the lists of existing OOIs. We can do this by going to `octopoes/octopoes/models/types.py` and importing our Model by saying:
 
 ```python
