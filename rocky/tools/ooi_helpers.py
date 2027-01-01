@@ -10,7 +10,7 @@ from pydantic import TypeAdapter
 
 from octopoes.api.models import Declaration
 from octopoes.connector.octopoes import OctopoesAPIConnector
-from octopoes.models import OOI
+from octopoes.models import OOI, Reference
 from octopoes.models.exception import ObjectNotFoundException
 from octopoes.models.ooi.findings import (
     CAPECFindingType,
@@ -22,7 +22,9 @@ from octopoes.models.ooi.findings import (
     RetireJSFindingType,
     SnykFindingType,
 )
-from octopoes.models.tree import ReferenceNode
+from octopoes.models.ooi.software import SoftwareInstance
+from octopoes.models.ooi.web import WebURL
+from octopoes.models.tree import ReferenceNode, ReferenceTree
 from octopoes.models.types import OOI_TYPES, get_relations
 from rocky.bytes_client import BytesClient
 from tools.models import OOIInformation
@@ -318,3 +320,62 @@ def create_oois(
 
     bytes_client.add_manual_proof(task_id, BytesClient.raw_from_declarations(declarations))
     api_connector.save_many_declarations(declarations, sync=True)
+
+
+# A CVE is a property of a software version, so its Finding hangs on the bare Software OOI
+# (#5321). Software is deliberately not traversable -- it is a shared node, and walking it would
+# fan out over every host running the same package -- so the object tree always stops at the
+# SoftwareInstance. The instance names its Software, which leaves one hop to walk explicitly.
+SOFTWARE_FINDINGS_PATH = "Software.<ooi[is Finding]"
+
+# Every source ends up in the query string, so a host with hundreds of packages would otherwise
+# build a request line past what the API server accepts.
+QUERY_MANY_CHUNK_SIZE = 50
+
+
+def install_key(asset: Reference) -> str:
+    """Identify the place software is installed, given the OOI its SoftwareInstance hangs on.
+
+    Software on another port or another site is another install, even when it is the same package.
+    One site is one install however many of its paths the software was seen on, so the path of a
+    URL -- the last part of its natural key -- is left out.
+    """
+    if issubclass(asset.class_type, WebURL):
+        return str(asset).rsplit("|", 1)[0]
+
+    return str(asset)
+
+
+def collect_installed_software(tree: ReferenceTree) -> dict[Reference, list[Reference]]:
+    """Map every Software with an instance in the tree to the OOIs it is installed on, one per install."""
+    installs: dict[Reference, dict[str, Reference]] = {}
+
+    for ooi in tree.store.values():
+        if isinstance(ooi, SoftwareInstance):
+            assets = installs.setdefault(ooi.software, {})
+            key = install_key(ooi.ooi)
+            # Several paths of one site: name the same one every time the report is generated.
+            assets[key] = min(assets.get(key, ooi.ooi), ooi.ooi)
+
+    return {software: list(assets.values()) for software, assets in installs.items()}
+
+
+def findings_on_software(
+    api_connector: OctopoesAPIConnector, installed_software: dict[Reference, list[Reference]], valid_time: datetime
+) -> list[tuple[Finding, Reference]]:
+    """Findings carried by these Software OOIs, once for every asset that software is installed on.
+
+    `installed_software` maps a Software to the OOIs it is installed on, as returned by
+    `collect_installed_software`. Each Software is queried once, however many installs it has.
+    """
+    findings: list[tuple[Finding, Reference]] = []
+    sources = list(installed_software)
+
+    for start in range(0, len(sources), QUERY_MANY_CHUNK_SIZE):
+        chunk = sources[start : start + QUERY_MANY_CHUNK_SIZE]
+
+        for source, ooi in api_connector.query_many(SOFTWARE_FINDINGS_PATH, valid_time, chunk):
+            if isinstance(ooi, Finding):
+                findings.extend((ooi, asset) for asset in installed_software[Reference.from_str(source)])
+
+    return findings

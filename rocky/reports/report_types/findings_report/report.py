@@ -2,11 +2,13 @@ from datetime import datetime
 from typing import Any
 
 from django.utils.translation import gettext_lazy as _
+from tools.ooi_helpers import collect_installed_software, findings_on_software
 
 from octopoes.models import Reference
 from octopoes.models.ooi.dns.zone import Hostname
 from octopoes.models.ooi.findings import Finding, RiskLevelSeverity
 from octopoes.models.ooi.network import IPAddressV4, IPAddressV6
+from octopoes.models.ooi.software import SoftwareInstance
 from octopoes.models.ooi.web import URL
 from reports.report_types.definitions import Report, ReportPlugins
 
@@ -47,23 +49,29 @@ class FindingsReport(Report):
             total_by_severity_per_finding_type[severity] = 0
 
         tree = self.octopoes_api_connector.get_tree(
-            reference, depth=TREE_DEPTH, types={Finding}, valid_time=valid_time
-        ).store
-
-        findings = [ooi for ooi in tree.values() if ooi.ooi_type == "Finding"]
-        all_finding_types = list(
-            self.octopoes_api_connector.load_objects_bulk(
-                {finding.finding_type for finding in findings}, valid_time
-            ).values()
+            reference, depth=TREE_DEPTH, types={Finding, SoftwareInstance}, valid_time=valid_time
         )
 
-        for finding in findings:
-            try:
-                finding_type = next(filter(lambda x: x.id == finding.finding_type.tokenized.id, all_finding_types))
-            except StopIteration:
-                continue
+        # A finding is normally reported on the object it hangs on, but a CVE hangs on the bare
+        # Software OOI (#5321). Report those on the assets running that software instead, once per
+        # install, so every occurrence names something the reader can act on.
+        findings = [(ooi, ooi.ooi) for ooi in tree.store.values() if isinstance(ooi, Finding)]
+        seen = {finding.reference for finding, _asset in findings}
+        findings += [
+            (finding, asset)
+            for finding, asset in findings_on_software(
+                self.octopoes_api_connector, collect_installed_software(tree), valid_time
+            )
+            if finding.reference not in seen
+        ]
+        finding_types_by_reference = self.octopoes_api_connector.load_objects_bulk(
+            {finding.finding_type for finding, _asset in findings}, valid_time
+        )
 
-            if finding_type.risk_severity is None:
+        for finding, affected_ooi in findings:
+            finding_type = finding_types_by_reference.get(finding.finding_type)
+
+            if finding_type is None or finding_type.risk_severity is None:
                 continue
 
             severity = finding_type.risk_severity.name.lower()
@@ -77,7 +85,7 @@ class FindingsReport(Report):
             else:
                 first_seen = "-"
 
-            finding_dict = {"finding": finding, "first_seen": first_seen}
+            finding_dict = {"finding": finding, "affected_ooi": affected_ooi, "first_seen": first_seen}
 
             if finding_type.id in finding_types:
                 finding_types[finding_type.id]["occurrences"].append(finding_dict)
