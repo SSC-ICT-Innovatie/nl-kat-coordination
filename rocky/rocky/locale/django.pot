@@ -106,16 +106,8 @@ msgid "The name of the organization."
 msgstr ""
 
 #: account/forms/account_setup.py
-msgid "explanation-organization-name"
-msgstr ""
-
-#: account/forms/account_setup.py
 #, python-brace-format
 msgid "A unique code of maximum {code_length} characters in length."
-msgstr ""
-
-#: account/forms/account_setup.py
-msgid "explanation-organization-code"
 msgstr ""
 
 #: account/forms/account_setup.py
