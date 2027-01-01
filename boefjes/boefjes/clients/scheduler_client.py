@@ -11,6 +11,7 @@ from jsonschema import ValidationError
 from jsonschema.validators import validate
 from pydantic import TypeAdapter
 
+from boefjes.clients.bytes_client import BytesAPIClient
 from boefjes.config import settings
 from boefjes.dependencies.plugins import PluginService
 from boefjes.worker.interfaces import SchedulerClientInterface, Task, TaskPop, TaskStatus, WorkerManager
@@ -29,6 +30,7 @@ class SchedulerAPIClient(SchedulerClientInterface):
         base_url: str,
         oci_images: list[str] | None = None,
         plugins: list[str] | None = None,
+        bytes_api_client: BytesAPIClient | None = None,
     ):
         self._session = Client(
             base_url=base_url, transport=HTTPTransport(retries=6), timeout=settings.outgoing_request_timeout
@@ -36,6 +38,9 @@ class SchedulerAPIClient(SchedulerClientInterface):
         self.plugin_service = plugin_service
         self.oci_images = oci_images
         self.plugins = plugins
+        self.bytes_api_client = bytes_api_client or BytesAPIClient(
+            str(settings.bytes_api), username=settings.bytes_username, password=settings.bytes_password
+        )
 
     @staticmethod
     def _verify_response(response: Response) -> None:
@@ -79,12 +84,73 @@ class SchedulerAPIClient(SchedulerClientInterface):
             if isinstance(task.data, BoefjeMeta):
                 try:
                     task.data = self._hydrate_boefje_meta(task.data)
-                except (ValidationError, ObjectNotFoundException):
+                except ObjectNotFoundException:
+                    # The input OOI does not exist anymore, so the boefje
+                    # cannot run. This is not an error, but a race between
+                    # scheduling and deletion (#5667): signal the deschedule
+                    # instead of failing the task.
+                    self._deschedule_deleted_input_ooi(task)
+                    continue
+                except ValidationError:
                     self.patch_task(task.id, TaskStatus.FAILED)
                     continue
             results.append(task)
 
         return results
+
+    def deschedule(self, task_hash: str) -> None:
+        """Deschedule the schedule for the given task hash: the schedule (if
+        any) is deleted and its pending tasks are cancelled. Idempotent, so
+        calling it for an already descheduled job is a no-op (#5667)."""
+        response = self._session.post("/schedules/deschedule", json={"hash": task_hash})
+        self._verify_response(response)
+
+    def _deschedule_deleted_input_ooi(self, task: Task) -> None:
+        """The input OOI of this task was deleted, so the boefje cannot run
+        anymore. Instead of failing the task (which would sprinkle the ops
+        task list with non-errors, see #5667), the worker itself writes the
+        output the boefje can no longer produce: a raw file with the
+        ``openkat/deschedule`` mimetype. The job is descheduled, and the
+        task is marked completed.
+
+        This mirrors how the worker saves a crashing boefje's stderr to
+        bytes in ``DockerBoefjeHandler``: worker-produced output for a
+        failure the boefje itself could not report.
+        """
+        boefje_meta = task.data
+        assert isinstance(boefje_meta, BoefjeMeta)
+
+        logger.info(
+            "Descheduling job because OOI does not exist anymore",
+            reference=boefje_meta.input_ooi,
+            boefje_id=boefje_meta.boefje.id,
+            ooi=boefje_meta.input_ooi,
+            task_id=boefje_meta.id,
+        )
+
+        now = datetime.datetime.now(datetime.UTC)
+        boefje_meta.started_at = now
+        boefje_meta.ended_at = now
+
+        try:
+            self.bytes_api_client.save_boefje_meta(boefje_meta)
+            self.bytes_api_client.save_raw(
+                str(boefje_meta.id),
+                f"Input OOI {boefje_meta.input_ooi} does not exist anymore; job was descheduled.",
+                {"openkat/deschedule"},
+            )
+        except HTTPError:
+            logger.exception("Could not save deschedule output to bytes", task_id=str(boefje_meta.id))
+
+        try:
+            if task.hash is not None:
+                self.deschedule(task.hash)
+        except HTTPError:
+            logger.warning("Could not deschedule schedule for task", task_id=str(boefje_meta.id))
+
+        # Note: when a dedicated task status for descheduled jobs lands
+        # (#5667 follow-up), this patch should use that status instead.
+        self.patch_task(task.id, TaskStatus.COMPLETED)
 
     def push_item(self, p_item: Task) -> None:
         if p_item.scheduler_id not in ["boefje", "normalizer"]:
@@ -121,7 +187,7 @@ class SchedulerAPIClient(SchedulerClientInterface):
         if input_ooi:
             reference = Reference.from_str(input_ooi)
             try:
-                ooi = octopoes_api_connector.get(reference, valid_time=datetime.datetime.now(datetime.timezone.utc))
+                ooi = octopoes_api_connector.get(reference, valid_time=datetime.datetime.now(datetime.UTC))
                 boefje_meta.arguments["input"] = ooi.serialize()
             except ObjectNotFoundException:
                 logger.info(
@@ -160,6 +226,31 @@ def get_system_env_settings_for_boefje(allowed_keys: list[str]) -> dict:
     return {key: value for key, value in boefje_env_variables().items() if key in allowed_keys}
 
 
+def _coerce_value(value: Any, schema_type: str) -> Any:
+    """Coerce a string env value to the type the JSON schema expects.
+
+    Environment variables are always strings, but a boefje schema may declare
+    a field as ``integer``, ``number`` or ``boolean``.  Without coercion the
+    subsequent ``jsonschema.validate`` call rejects the string (issue #3827).
+    Values that are already the right type (e.g. from the katalogus API) are
+    returned unchanged.
+    """
+    if not isinstance(value, str):
+        return value
+    try:
+        if schema_type == "integer":
+            return int(value)
+        if schema_type == "number":
+            return float(value)
+    except ValueError:
+        return value  # let jsonschema report the bad value
+    if schema_type == "boolean":
+        return {"true": True, "1": True, "yes": True, "false": False, "0": False, "no": False}.get(
+            value.strip().lower(), value
+        )
+    return value
+
+
 def get_environment_settings(boefje_meta: BoefjeMeta, schema: dict | None = None) -> dict[str, str]:
     try:
         katalogus_api = str(settings.katalogus_api).rstrip("/")
@@ -171,7 +262,8 @@ def get_environment_settings(boefje_meta: BoefjeMeta, schema: dict | None = None
         logger.exception("Error getting environment settings")
         raise
 
-    allowed_keys = schema.get("properties", []) if schema else []
+    properties = schema.get("properties", {}) if schema else {}
+    allowed_keys = list(properties)
     new_env = get_system_env_settings_for_boefje(allowed_keys)
 
     settings_from_katalogus = response.json()
@@ -179,6 +271,14 @@ def get_environment_settings(boefje_meta: BoefjeMeta, schema: dict | None = None
     for key, value in settings_from_katalogus.items():
         if key in allowed_keys:
             new_env[key] = value
+
+    # Environment variables are always strings, but the schema may require
+    # integer/number/boolean. Coerce before validation so env-based settings
+    # pass the schema check (issue #3827).
+    for key, value in new_env.items():
+        prop_schema = properties.get(key, {})
+        if isinstance(prop_schema, dict) and "type" in prop_schema:
+            new_env[key] = _coerce_value(value, prop_schema["type"])
 
     # The schema, besides dictating that a boefje cannot run if it is not matched, also provides an extra safeguard:
     # it is possible to inject code if arguments are passed that "escape" the call to a tool. Hence, we should enforce

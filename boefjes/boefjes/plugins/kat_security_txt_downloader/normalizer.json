@@ -8,6 +8,10 @@
   "produces": [
     "SecurityTXT",
     "Website",
-    "URL"
+    "HostnameIPService",
+    "URL",
+    "EmailAddress",
+    "EmailAddressInstance",
+    "Hostname"
   ]
 }

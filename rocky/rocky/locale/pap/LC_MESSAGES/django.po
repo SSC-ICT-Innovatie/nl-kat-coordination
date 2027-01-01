@@ -1,11 +1,12 @@
+# jan klopper <jan@underdark.nl>, 2026.
 #: reports/forms.py
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-08-20 07:38+0000\n"
-"PO-Revision-Date: 2025-08-22 09:39+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"POT-Creation-Date: 2026-12-28 09:46+0000\n"
+"PO-Revision-Date: 2026-09-30 19:33+0000\n"
+"Last-Translator: jan klopper <jan@underdark.nl>\n"
 "Language-Team: Papiamento <https://hosted.weblate.org/projects/openkat/nl-"
 "kat-coordination/pap/>\n"
 "Language: pap\n"
@@ -13,7 +14,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.13\n"
+"X-Generator: Weblate 2026.10.dev0\n"
 
 #: account/admin.py
 msgid "Permissions"
@@ -36,7 +37,8 @@ msgstr "Fechanan importante"
 #: reports/templates/report_overview/report_history_table.html
 #: reports/templates/report_overview/scheduled_reports_table.html
 #: reports/templates/report_overview/subreports_table.html
-#: tools/forms/boefje.py rocky/templates/organizations/organization_list.html
+#: tools/forms/boefje.py tools/forms/subnet.py
+#: rocky/templates/organizations/organization_list.html
 #: rocky/templates/organizations/organization_settings.html
 #: rocky/templates/partials/ooi_detail_related_object.html
 msgid "Name"
@@ -258,6 +260,11 @@ msgstr "Backup token"
 msgid "Clearance level has been set."
 msgstr ""
 
+#: account/mixins.py rocky/views/ooi_list.py rocky/views/paste_objects.py
+#, python-format
+msgid "Could not raise clearance levels to L%s on historic timelines"
+msgstr ""
+
 #: account/mixins.py
 #, python-format
 msgid ""
@@ -357,6 +364,7 @@ msgstr "Tipo di miembro"
 
 #: account/templates/account_detail.html
 #: crisis_room/templates/partials/crisis_room_findings_table.html
+#: onboarding/forms.py onboarding/templates/step_2a_organization_select.html
 #: rocky/templates/tasks/normalizers.html
 msgid "Organization"
 msgstr "Organisashon"
@@ -433,6 +441,7 @@ msgstr "Mánda"
 
 #: account/templates/password_reset.html
 #: account/templates/password_reset_confirm.html
+#: rocky/templates/oois/ooi_add_subnet.html rocky/templates/paste_objects.html
 msgid "Back"
 msgstr "Bai bèk"
 
@@ -828,7 +837,7 @@ msgstr ""
 #: rocky/templates/partials/ooi_report_findings_block.html
 #: rocky/templates/partials/ooi_report_findings_block_table.html
 #: rocky/views/finding_list.py rocky/views/finding_type_add.py
-#: rocky/views/ooi_view.py
+#: rocky/views/mixins.py rocky/views/ooi_view.py
 msgid "Findings"
 msgstr "Diskubrimentu"
 
@@ -882,6 +891,7 @@ msgid ""
 msgstr ""
 
 #: crisis_room/templates/organization_crisis_room_dashboard_items.html
+#: rocky/templates/paste_objects.html
 msgid "Add objects"
 msgstr ""
 
@@ -951,6 +961,7 @@ msgstr "Detayes"
 #: reports/templates/report_overview/scheduled_reports_table.html
 #: reports/templates/summary/selected_plugins.html
 #: rocky/templates/findings/finding_list.html
+#: rocky/templates/oois/ooi_detail_origins_observations.html
 #: rocky/templates/tasks/boefjes.html rocky/templates/tasks/normalizers.html
 #: rocky/templates/tasks/ooi_detail_task_list.html
 #: rocky/templates/tasks/plugin_detail_task_list.html
@@ -966,6 +977,7 @@ msgstr "Sera detayes"
 #: reports/templates/report_overview/scheduled_reports_table.html
 #: reports/templates/summary/selected_plugins.html
 #: rocky/templates/findings/finding_list.html
+#: rocky/templates/oois/ooi_detail_origins_observations.html
 #: rocky/templates/tasks/boefjes.html rocky/templates/tasks/normalizers.html
 #: rocky/templates/tasks/ooi_detail_task_list.html
 #: rocky/templates/tasks/plugin_detail_task_list.html
@@ -1221,11 +1233,14 @@ msgstr ""
 #: reports/templates/partials/report_ooi_list.html
 #: reports/templates/report_overview/report_history_table.html
 #: reports/templates/summary/ooi_selection.html tools/forms/ooi.py
-#: tools/view_helpers.py rocky/templates/admin/delete_confirmation.html
+#: tools/forms/paste_objects.py tools/view_helpers.py
+#: rocky/templates/admin/delete_confirmation.html
 #: rocky/templates/admin/delete_selected_confirmation.html
 #: rocky/templates/dashboard_client.html rocky/templates/dashboard_redteam.html
-#: rocky/templates/header.html rocky/views/ooi_add.py rocky/views/ooi_list.py
-#: rocky/views/ooi_view.py rocky/views/upload_csv.py rocky/views/upload_raw.py
+#: rocky/templates/header.html rocky/views/mixins.py rocky/views/ooi_add.py
+#: rocky/views/ooi_add_subnet.py rocky/views/ooi_list.py
+#: rocky/views/ooi_view.py rocky/views/paste_objects.py
+#: rocky/views/upload_csv.py rocky/views/upload_raw.py
 msgid "Objects"
 msgstr "Ophetonan"
 
@@ -1327,7 +1342,8 @@ msgstr ""
 #: katalogus/templates/change_clearance_level.html onboarding/forms.py
 #: reports/templates/partials/report_ooi_list.html
 #: reports/templates/summary/ooi_selection.html tools/forms/boefje.py
-#: tools/forms/ooi.py rocky/templates/oois/ooi_page_tabs.html
+#: tools/forms/ooi.py tools/forms/paste_objects.py tools/forms/subnet.py
+#: rocky/templates/oois/ooi_page_tabs.html
 #: rocky/templates/partials/explanations.html
 #: rocky/templates/scan_profiles/scan_profile_detail.html rocky/views/mixins.py
 msgid "Clearance level"
@@ -1695,7 +1711,7 @@ msgstr "Esaki ta un lista di e settings mas reciente pa tur plugins."
 msgid "Latest plugin settings"
 msgstr ""
 
-#: katalogus/templates/katalogus_settings.html
+#: katalogus/templates/katalogus_settings.html tools/forms/scheduler.py
 #: rocky/templates/tasks/ooi_detail_task_list.html
 msgid "Plugin"
 msgstr "Plugin"
@@ -2247,6 +2263,24 @@ msgstr "splikashon-nivel-di-autorisashon"
 msgid "Please enter a valid URL starting with 'http://' or 'https://'."
 msgstr ""
 
+#: onboarding/forms.py onboarding/views.py
+msgid ""
+"The onboarding DNS report requires a hostname, not an IP address or "
+"localhost."
+msgstr ""
+
+#: onboarding/forms.py
+msgid "--- Select an organization ---"
+msgstr ""
+
+#: onboarding/forms.py
+msgid "Please select an organization to proceed."
+msgstr ""
+
+#: onboarding/forms.py
+msgid "explanation-organization-select"
+msgstr ""
+
 #: onboarding/templates/partials/onboarding_header.html
 msgid "Onboarding"
 msgstr ""
@@ -2313,6 +2347,28 @@ msgstr ""
 msgid "Let's get started"
 msgstr "Laga nos kuminsa"
 
+#: onboarding/templates/step_2a_organization_select.html
+msgid "Select an organization"
+msgstr ""
+
+#: onboarding/templates/step_2a_organization_select.html
+msgid ""
+"You are already a member of one or more organizations. Select an existing "
+"organization to continue the onboarding in."
+msgstr ""
+
+#: onboarding/templates/step_2a_organization_select.html
+#: onboarding/templates/step_2b_organization_update.html
+#: onboarding/templates/step_3_indemnification_setup.html
+#: onboarding/templates/step_4_trusted_acknowledge_clearance_level.html
+#: onboarding/templates/step_7_clearance_level_introduction.html
+msgid "Continue"
+msgstr "Sigi"
+
+#: onboarding/templates/step_2a_organization_select.html
+msgid "Or create a new organization"
+msgstr ""
+
 #: onboarding/templates/step_2a_organization_setup.html
 #: onboarding/templates/step_2b_organization_update.html
 #: rocky/templates/organizations/organization_add.html
@@ -2333,16 +2389,13 @@ msgstr "Detayes di organisashon"
 msgid "Submit"
 msgstr "Abdiká"
 
+#: onboarding/templates/step_2a_organization_setup.html
+msgid "Or select an existing organization"
+msgstr ""
+
 #: onboarding/templates/step_2b_organization_update.html
 msgid "Submit changes"
 msgstr "Enviá kambionan"
-
-#: onboarding/templates/step_2b_organization_update.html
-#: onboarding/templates/step_3_indemnification_setup.html
-#: onboarding/templates/step_4_trusted_acknowledge_clearance_level.html
-#: onboarding/templates/step_7_clearance_level_introduction.html
-msgid "Continue"
-msgstr "Sigi"
 
 #: onboarding/templates/step_3_indemnification_setup.html
 msgid "Indemnification setup"
@@ -2386,9 +2439,8 @@ msgid ""
 "Unfortunately you cannot continue the onboarding. </br> Your administrator "
 "has trusted you with a clearance level of <strong>L%(tcl)s</strong>. </br> "
 "You need at least a clearance level of "
-"<strong>L%(dns_report_least_clearance_level)s</strong> to scan "
-"<strong>%(ooi)s</strong> </br> Contact your administrator to receive a "
-"higher clearance."
+"<strong>L%(dns_report_least_clearance_level)s</strong> to start a scan. </"
+"br> Contact your administrator to receive a higher clearance."
 msgstr ""
 
 #: onboarding/templates/step_4_trusted_acknowledge_clearance_level.html
@@ -2581,10 +2633,6 @@ msgstr "{org_name} a wòrdu krea ku èksito."
 #, python-brace-format
 msgid "{org_name} successfully updated."
 msgstr "{org_name} a wòrdu kambia ku èksito."
-
-#: onboarding/views.py
-msgid "Creating an object"
-msgstr "Kreando un opheto"
 
 #: onboarding/views.py
 msgid "Fetch the parent DNS zone of a hostname"
@@ -3764,6 +3812,14 @@ msgid "Certificate is not expiring soon"
 msgstr ""
 
 #: reports/report_types/web_system_report/report.html
+msgid "Certificate chain complete"
+msgstr ""
+
+#: reports/report_types/web_system_report/report.html
+msgid "Certificate matches the server name"
+msgstr ""
+
+#: reports/report_types/web_system_report/report.html
 msgid "No webservers have been found on this system."
 msgstr ""
 
@@ -3982,6 +4038,7 @@ msgid "Report names:"
 msgstr ""
 
 #: reports/templates/partials/report_names_form.html
+#: rocky/templates/forms/json_schema_form.html
 #: rocky/templates/forms/widgets/checkbox_group_table.html
 #: rocky/templates/oois/ooi_detail_add_related_object.html
 #: rocky/templates/partials/edit_ooi_clearance_level_modal.html
@@ -4219,7 +4276,8 @@ msgid "Low"
 msgstr ""
 
 #: reports/templates/partials/report_severity_totals_table.html
-#: tools/forms/scheduler.py rocky/templates/tasks/partials/stats.html
+#: tools/forms/scheduler.py rocky/scheduler.py
+#: rocky/templates/tasks/partials/stats.html
 msgid "Pending"
 msgstr "Pendiente"
 
@@ -4645,8 +4703,8 @@ msgstr ""
 
 #: reports/views/mixins.py
 msgid ""
-"No data could be found for %(report_types). Object(s) did not exist on "
-"%(date)s."
+"No data could be found for %(report_types). Object(s) did not exist on %"
+"(date)s."
 msgstr ""
 
 #: reports/views/multi_report.py
@@ -4671,13 +4729,13 @@ msgstr ""
 
 #: reports/views/report_overview.py
 msgid ""
-"Schedule disabled successfully. '{}' will not be generated automatically "
-"until the schedule is enabled again."
+"Schedule enabled successfully. '{}' will be generated according to schedule."
 msgstr ""
 
 #: reports/views/report_overview.py
 msgid ""
-"Schedule enabled successfully. '{}' will be generated according to schedule."
+"Schedule disabled successfully. '{}' will not be generated automatically "
+"until the schedule is enabled again."
 msgstr ""
 
 #: reports/views/report_overview.py
@@ -4750,10 +4808,6 @@ msgstr ""
 #: tools/forms/base.py
 msgid "Date"
 msgstr "Fecha"
-
-#: tools/forms/base.py tools/forms/scheduler.py
-msgid "The selected date is in the future. Please select a different date."
-msgstr ""
 
 #: tools/forms/boefje.py
 msgid "For example: -sTU --top-ports 1000"
@@ -4876,10 +4930,6 @@ msgid "Finding type already exists"
 msgstr "Tipo di diskubrimientu no ta èksisti"
 
 #: tools/forms/finding_type.py
-msgid "Click to select one of the available options"
-msgstr "Klik pa selektá ùn di e opcionnan dísponibel"
-
-#: tools/forms/finding_type.py
 #: rocky/templates/partials/finding_occurrence_definition_list.html
 msgid "Proof"
 msgstr "Prueba"
@@ -4900,18 +4950,6 @@ msgstr "Reprodusí diskubrimentu"
 msgid "Please explain how to reproduce your finding"
 msgstr "Por fabor splika kon ta reprodusí bo diskubrimentu"
 
-#: tools/forms/finding_type.py tools/forms/upload_raw.py
-msgid "Date/Time (UTC)"
-msgstr "Fecha/Tempu (UTC)"
-
-#: tools/forms/finding_type.py tools/forms/upload_raw.py
-msgid "Doc! I'm from the future, I'm here to take you back!"
-msgstr "Doc! Mi ta bin di futuro, mi tei pa hibabu bèk!"
-
-#: tools/forms/finding_type.py
-msgid "OOI doesn't exist"
-msgstr "OOI no ta èksisti"
-
 #: tools/forms/findings.py
 msgid "Show non-muted findings"
 msgstr "Mustra diskubrimentu non-muted"
@@ -4919,6 +4957,14 @@ msgstr "Mustra diskubrimentu non-muted"
 #: tools/forms/findings.py
 msgid "Show muted findings"
 msgstr "Mustra diskubrimentu muted"
+
+#: tools/forms/findings.py
+msgid "Show false positives"
+msgstr ""
+
+#: tools/forms/findings.py
+msgid "Show accepted findings"
+msgstr ""
 
 #: tools/forms/findings.py
 msgid "Show muted and non-muted findings"
@@ -4932,7 +4978,7 @@ msgstr "Filtra pa gravedat"
 msgid "Filter by muted findings"
 msgstr "Filtra pa diskubrimentu muted"
 
-#: tools/forms/findings.py tools/forms/ooi_form.py tools/forms/scheduler.py
+#: tools/forms/findings.py tools/forms/ooi_form.py
 msgid "Search"
 msgstr "Buska"
 
@@ -4968,8 +5014,29 @@ msgid ""
 "be allowed to scan this object."
 msgstr ""
 
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Muted"
+msgstr ""
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "False positive"
+msgstr ""
+
+#: tools/forms/ooi.py rocky/templates/partials/mute_findings_modal.html
+msgid "Accept"
+msgstr ""
+
+#: tools/forms/ooi.py
+msgid "Mark as"
+msgstr ""
+
 #: tools/forms/ooi.py
 msgid "Expires by (UTC)"
+msgstr ""
+
+#: tools/forms/ooi_form.py
+#, python-format
+msgid "Invalid cron expression: %(error)s"
 msgstr ""
 
 #: tools/forms/ooi_form.py
@@ -4994,6 +5061,37 @@ msgstr "Filtra pa nivel di autorisashon"
 msgid "Filter by clearance type"
 msgstr "Filtra pa tipo autorisashon"
 
+#: tools/forms/paste_objects.py
+msgid "--- Unchanged (no scan level requested) ----"
+msgstr ""
+
+#: tools/forms/paste_objects.py
+msgid ""
+"One object per line, or separated by commas. Each value may be an IPv4 or "
+"IPv6 address, a subnet, a hostname or a URL. The type of each value is "
+"detected automatically."
+msgstr ""
+
+#: tools/forms/paste_objects.py tools/forms/subnet.py
+#: rocky/templates/oois/ooi_add_subnet.html rocky/templates/paste_objects.html
+msgid "Network"
+msgstr "Nètwèrk"
+
+#: tools/forms/paste_objects.py
+msgid "Created objects belong to this network."
+msgstr ""
+
+#: tools/forms/paste_objects.py
+msgid "Requested scan level for the new objects. Other values are ignored."
+msgstr ""
+
+#: tools/forms/paste_objects.py
+#, python-format
+msgid ""
+"The paste contains too many values: at most %(max)s objects can be added at "
+"once."
+msgstr ""
+
 #: tools/forms/scheduler.py
 msgid "From"
 msgstr "Di"
@@ -5002,33 +5100,82 @@ msgstr "Di"
 msgid "To"
 msgstr "Pa"
 
-#: tools/forms/scheduler.py rocky/templates/tasks/partials/stats.html
+#: tools/forms/scheduler.py rocky/scheduler.py
+#: rocky/templates/tasks/partials/stats.html
 msgid "Cancelled"
 msgstr ""
 
-#: tools/forms/scheduler.py rocky/templates/tasks/partials/stats.html
+#: tools/forms/scheduler.py rocky/scheduler.py
+#: rocky/templates/tasks/partials/stats.html
 msgid "Completed"
 msgstr "Kompletá"
 
-#: tools/forms/scheduler.py rocky/templates/tasks/partials/stats.html
+#: tools/forms/scheduler.py rocky/scheduler.py
+#: rocky/templates/tasks/partials/stats.html
 msgid "Dispatched"
 msgstr "Despachá"
 
-#: tools/forms/scheduler.py rocky/templates/tasks/partials/stats.html
+#: tools/forms/scheduler.py rocky/scheduler.py
+#: rocky/templates/tasks/partials/stats.html
 msgid "Failed"
 msgstr ""
 
-#: tools/forms/scheduler.py rocky/templates/tasks/partials/stats.html
+#: tools/forms/scheduler.py rocky/scheduler.py
+#: rocky/templates/tasks/partials/stats.html
 msgid "Queued"
 msgstr "Enfila"
 
-#: tools/forms/scheduler.py rocky/templates/tasks/partials/stats.html
+#: tools/forms/scheduler.py rocky/scheduler.py
+#: rocky/templates/tasks/partials/stats.html
 msgid "Running"
+msgstr ""
+
+#: tools/forms/scheduler.py rocky/scheduler.py
+#: rocky/templates/tasks/partials/stats.html
+msgid "Timeout"
+msgstr ""
+
+#: tools/forms/scheduler.py
+msgid "Search (in OOI)"
 msgstr ""
 
 #: tools/forms/scheduler.py
 msgid "Search by object name"
 msgstr "Buska riba nómber di opheto"
+
+#: tools/forms/scheduler.py
+msgid "Input OOI"
+msgstr ""
+
+#: tools/forms/scheduler.py
+msgid "Select specific object"
+msgstr ""
+
+#: tools/forms/scheduler.py
+msgid "Search by plugin"
+msgstr ""
+
+#: tools/forms/scheduler.py
+msgid "Task id"
+msgstr ""
+
+#: tools/forms/scheduler.py
+msgid "Search by task ID"
+msgstr ""
+
+#: tools/forms/scheduler.py
+#, python-format
+msgid ""
+"The selected date (%s) is in the future. Please select a different date."
+msgstr ""
+
+#: tools/forms/scheduler.py
+msgid "'from'"
+msgstr ""
+
+#: tools/forms/scheduler.py
+msgid "'to'"
+msgstr ""
 
 #: tools/forms/settings.py
 msgid "--- Show all ----"
@@ -5124,9 +5271,9 @@ msgid ""
 "used as the basis for a form for the user. When the user enables this Boefje "
 "they can get the option to give extra information. For example, it can "
 "contain an API key that the script requires.</p> <p>More information about "
-"what the schema.json file looks like can be found <a href='https://docs."
-"openkat.nl/developer_documentation/development_tutorial/creating_a_boefje."
-"html'> here</a>.</p> "
+"what the schema.json file looks like can be found <a href='https://"
+"docs.openkat.nl/developer_documentation/development_tutorial/"
+"creating_a_boefje.html'> here</a>.</p> "
 msgstr ""
 
 #: tools/forms/settings.py
@@ -5154,6 +5301,24 @@ msgstr ""
 #: tools/forms/settings.py
 msgid "Depth of the tree."
 msgstr "Profundidát di mapa"
+
+#: tools/forms/subnet.py rocky/templates/oois/ooi_add_subnet.html
+msgid "Subnet (CIDR)"
+msgstr ""
+
+#: tools/forms/subnet.py
+msgid "For example 192.168.5.0/24."
+msgstr ""
+
+#: tools/forms/subnet.py
+msgid "Enter a valid CIDR, e.g. 192.168.5.0/24."
+msgstr ""
+
+#: tools/forms/subnet.py
+msgid ""
+"A subnet must contain more than one address. Add a single IP address as an "
+"IP address object."
+msgstr ""
 
 #: tools/forms/upload_csv.py
 msgid "Only CSV file supported"
@@ -5656,20 +5821,19 @@ msgid "Add finding"
 msgstr "Añadí diskubrimentu"
 
 #: rocky/templates/findings/finding_list.html
-#, fuzzy
-msgid "Findings @ "
-msgstr "Diskubrimentu"
+msgid "Findings "
+msgstr ""
 
 #: rocky/templates/findings/finding_list.html
-#, fuzzy, python-format
+#, python-format
 msgid ""
 "An overview of all findings OpenKAT found for organization "
 "<strong>%(organization_name)s</strong>. Each finding relates to an object. "
 "Click a finding for additional information."
 msgstr ""
-"Un relato general di tur diskubrimentu OpenKAT á enkontrá riba %(date)s. "
-"Kada diskubrimentu ta relatá na un opheto. Klék un diskubrimentu pa "
-"informashon adishonál."
+"Un bista di tur e resultadonan ku OpenKAT a haña pa organisashon "
+"<strong>%(organization_name)s</strong>. Kada hañamentu ta relashoná ku un "
+"opheto. Klik riba un hallazgo pa informashon adishonal."
 
 #: rocky/templates/findings/finding_list.html
 #, python-format
@@ -5680,6 +5844,14 @@ msgstr ""
 #: rocky/templates/partials/mute_findings_modal.html
 msgid "Mute findings"
 msgstr "Muta diskubrimentu"
+
+#: rocky/templates/findings/finding_list.html
+msgid "Unmark false positives"
+msgstr ""
+
+#: rocky/templates/findings/finding_list.html
+msgid "Unmark accepted"
+msgstr ""
 
 #: rocky/templates/findings/finding_list.html
 msgid "Unmute findings"
@@ -5702,7 +5874,21 @@ msgid "Privacy Statement"
 msgstr "Deklarashon di privasidat"
 
 #: rocky/templates/forms/json_schema_form.html
+msgid "Using config from"
+msgstr ""
+
+#: rocky/templates/forms/json_schema_form.html
+msgid "Currently unanswered."
+msgstr ""
+
+#: rocky/templates/forms/json_schema_form.html
 msgid "Fill out this form to answer the Question (again):"
+msgstr ""
+
+#: rocky/templates/forms/json_schema_form.html
+msgid ""
+"Note: an emptied field is stored as an empty answer, not reset to its "
+"default value."
 msgstr ""
 
 #: rocky/templates/graph-d3.html
@@ -5761,6 +5947,7 @@ msgid "Go to Objects"
 msgstr ""
 
 #: rocky/templates/indemnification_present.html
+#: rocky/templates/scan_profiles/scan_profile_detail.html
 msgid "Go to"
 msgstr "Bai na:"
 
@@ -5897,10 +6084,76 @@ msgstr ""
 msgid "Add %(display_type)s"
 msgstr "Añadí %(display_type)s"
 
+#: rocky/templates/oois/ooi_add_subnet.html
+msgid "Add a subnet"
+msgstr ""
+
+#: rocky/templates/oois/ooi_add_subnet.html
+msgid ""
+"Step 2 of 2: review the computed IP range and optionally set a clearance "
+"level. The subnet is added on submit."
+msgstr ""
+
+#: rocky/templates/oois/ooi_add_subnet.html
+msgid "Step 1 of 2: enter the subnet in CIDR notation."
+msgstr ""
+
+#: rocky/templates/oois/ooi_add_subnet.html
+#, python-format
+msgid ""
+"You must accept indemnification for organization %(organization_name)s "
+"before you can add subnets."
+msgstr ""
+
+#: rocky/templates/oois/ooi_add_subnet.html
+msgid "Go to indemnification settings"
+msgstr ""
+
+#: rocky/templates/oois/ooi_add_subnet.html
+#, python-format
+msgid ""
+"Your input \"%(cidr)s\" was interpreted as the subnet %(normalized)s/"
+"%(mask)s."
+msgstr ""
+
+#: rocky/templates/oois/ooi_add_subnet.html
+#, python-format
+msgid ""
+"With their default settings the nmap boefjes skip ranges larger than a /"
+"%(min_mask)s. Consider adding smaller blocks instead."
+msgstr ""
+
+#: rocky/templates/oois/ooi_add_subnet.html
+msgid "Start IP"
+msgstr ""
+
+#: rocky/templates/oois/ooi_add_subnet.html
+msgid "End IP"
+msgstr ""
+
+#: rocky/templates/oois/ooi_add_subnet.html
+msgid "Number of IPs added"
+msgstr ""
+
+#: rocky/templates/oois/ooi_add_subnet.html
+#, python-format
+msgid "%(counter)s address"
+msgid_plural "%(counter)s addresses"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rocky/templates/oois/ooi_add_subnet.html rocky/views/ooi_add_subnet.py
+msgid "Add subnet"
+msgstr ""
+
+#: rocky/templates/oois/ooi_add_subnet.html rocky/templates/paste_objects.html
+msgid "Next — review"
+msgstr ""
+
 #: rocky/templates/oois/ooi_add_type_select.html
 #: rocky/templates/oois/ooi_detail_add_related_object.html
 #: rocky/templates/partials/elements/ooi_add_type_select_form.html
-#: rocky/templates/partials/ooi_list_toolbar.html rocky/views/ooi_add.py
+#: rocky/templates/partials/ooi_list_toolbar.html
 msgid "Add object"
 msgstr "Añadí opheto"
 
@@ -5921,6 +6174,16 @@ msgstr "Bo ta sigur?"
 #, python-format
 msgid "Here you can delete the %(display_type)s."
 msgstr "Akinan bo por kita e %(display_type)s."
+
+#: rocky/templates/oois/ooi_delete.html
+#, python-format
+msgid ""
+"\n"
+"                        Deletion will take place at the current timestamp "
+"(%(observed_at)s). If the object has been observed at a later date, it will "
+"still exists from that point on.\n"
+"                    "
+msgstr ""
 
 #: rocky/templates/oois/ooi_delete.html
 msgid "To be deleted object(s)"
@@ -6018,6 +6281,10 @@ msgstr "Mira"
 msgid "to find and enable boefjes that can scan within the current level."
 msgstr "pa haña i aktivá boefjes ku por skan den e nivel recién."
 
+#: rocky/templates/oois/ooi_detail.html
+msgid "No scans can be started on historic or future views."
+msgstr ""
+
 #: rocky/templates/oois/ooi_detail_add_related_object.html
 #: rocky/templates/partials/ooi_detail_related_object.html
 msgid "Add related object"
@@ -6042,6 +6309,10 @@ msgstr "Eskohé un tipo di opheto pa agregá"
 #: rocky/templates/partials/elements/ooi_add_type_select_form.html
 msgid "Select an object type to add."
 msgstr "Eskohé un tipo di opheto pa agregá"
+
+#: rocky/templates/oois/ooi_detail_add_related_object.html
+msgid "No related object types are known for this Object type."
+msgstr ""
 
 #: rocky/templates/oois/ooi_detail_findings_list.html
 msgid "Overview of findings for"
@@ -6133,10 +6404,51 @@ msgstr ""
 msgid "Warning"
 msgstr "Advertensia"
 
+#: rocky/templates/oois/ooi_detail_origins_observations.html
+#: rocky/templates/tasks/partials/task_actions.html
+msgid "Loading..."
+msgstr ""
+
+#: rocky/templates/oois/ooi_detail_origins_observations.html
+#: rocky/templates/tasks/partials/task_actions.html
+msgid "Normalizer task"
+msgstr ""
+
+#: rocky/templates/oois/ooi_detail_origins_observations.html
+#: rocky/templates/tasks/partials/task_actions.html
+msgid "Consuming Raw file"
+msgstr ""
+
+#: rocky/templates/oois/ooi_detail_origins_observations.html
+#: rocky/templates/tasks/partials/task_actions.html
+msgid "Yielded objects"
+msgstr "Ophetonan generá"
+
+#: rocky/templates/oois/ooi_detail_origins_observations.html
+#: rocky/templates/tasks/partials/task_actions.html
+msgid "Yielded raw files for task"
+msgstr ""
+
+#: rocky/templates/oois/ooi_detail_origins_observations.html
+#: rocky/templates/tasks/boefje_task_detail.html
+#: rocky/templates/tasks/partials/task_actions.html
+msgid "Download meta and raw data"
+msgstr "Download meta data i data krudo"
+
+#: rocky/templates/oois/ooi_detail_origins_observations.html
+#: rocky/templates/tasks/partials/task_actions.html
+msgid "Origin boefje task"
+msgstr ""
+
+#: rocky/templates/oois/ooi_detail_origins_observations.html
+#: rocky/templates/tasks/partials/task_actions.html
+msgid "See all similar tasks"
+msgstr ""
+
 #: rocky/templates/oois/ooi_edit.html
 #, python-format
-msgid "Edit %(type)s: %(ooi_human_readable)s"
-msgstr "Editá %(type)s: %(ooi_human_readable)s"
+msgid "Edit: %(ooi_human_readable)s"
+msgstr ""
 
 #: rocky/templates/oois/ooi_edit.html
 msgid "Primary key fields cannot be edited."
@@ -6144,23 +6456,23 @@ msgstr "Primary key no por ser editá."
 
 #: rocky/templates/oois/ooi_edit.html
 #, python-format
-msgid "Save %(display_type)s"
-msgstr "Save %(display_type)s"
+msgid "Save %(ooi_human_readable)s"
+msgstr ""
 
 #: rocky/templates/oois/ooi_findings.html
 msgid "Currently no findings have been identified for OOI"
 msgstr ""
 
 #: rocky/templates/oois/ooi_list.html
-#, fuzzy, python-format
+#, python-format
 msgid ""
 "An overview of objects found for organization <strong>%(organization_name)s</"
 "strong>. Objects can be added manually or by running Boefjes. Click an "
 "object for additional information."
 msgstr ""
-"Un bista general di bo lista di ophetonan. Ophetonan por wòrdu añadí "
-"manualmente òf dor di ehekutá boefjes. </br> Klik riba un opheto pa mas "
-"informashon."
+"Un bista di ophetonan hañá pa organisashon <strong>%(organization_name)s</"
+"strong>. Ophetonan por wòrdu agregá manualmente òf dor di kore Boefjes. Klik "
+"riba un opheto pa informashon adishonal."
 
 #: rocky/templates/oois/ooi_list.html
 #: rocky/templates/scan_profiles/scan_profile_detail.html
@@ -6168,12 +6480,12 @@ msgid "Edit clearance level"
 msgstr ""
 
 #: rocky/templates/oois/ooi_mute_finding.html
-msgid "Mute finding:"
+msgid "Suppress finding:"
 msgstr ""
 
 #: rocky/templates/oois/ooi_mute_finding.html
-msgid "Give a reason below why you want to mute this finding."
-msgstr "Duna un motibu abao dikon bo ke muta e diskubrimentu aki."
+msgid "Give a reason below why you want to suppress this finding."
+msgstr ""
 
 #: rocky/templates/oois/ooi_mute_finding.html
 #: rocky/templates/partials/mute_findings_modal.html
@@ -6188,44 +6500,6 @@ msgstr "Muta"
 #: rocky/templates/oois/ooi_page_tabs.html
 msgid "List of views for OOI"
 msgstr "Lista di resulatadonan pa OOI"
-
-#: rocky/templates/oois/ooi_past_due_warning.html
-msgid "This object is past due"
-msgstr "E opheto aki a kaduka"
-
-#: rocky/templates/oois/ooi_past_due_warning.html
-msgid "This object is past due and has been deleted"
-msgstr "E opheto aki a kaduka i a wordu kita"
-
-#: rocky/templates/oois/ooi_past_due_warning.html
-msgid ""
-"This object is past due. You are viewing the object state in a past state."
-msgstr ""
-"E opheto aki a kaduka. Bo ta mirando e opheto aki den un estado den pasado."
-
-#: rocky/templates/oois/ooi_past_due_warning.html
-msgid ""
-"You will not be able to add Findings or other OOI's to past due objects."
-msgstr ""
-"Bo no por añadi diskubrimentunan òf otro OOI's na ophetonan ku a kaduka."
-
-#: rocky/templates/oois/ooi_past_due_warning.html
-#: rocky/templates/partials/hyperlink_ooi_id.html
-#, python-format
-msgid "Show details for %(name)s"
-msgstr "Mustra detayes pa %(name)s"
-
-#: rocky/templates/oois/ooi_past_due_warning.html
-msgid "View the current state"
-msgstr "Mustra e estado aktual"
-
-#: rocky/templates/oois/ooi_past_due_warning.html
-msgid ""
-"You will not be able to add Findings or other OOI's, this object has been "
-"deleted and is no longer available."
-msgstr ""
-"Bo no por añadi diskubrimentunan òf otro OOI's, e opheto aki a wordu kita i "
-"no ta aktualmente disponibel."
 
 #: rocky/templates/oois/ooi_summary.html
 msgid "Summary for"
@@ -6255,6 +6529,38 @@ msgstr "di e"
 msgid "shows the same objects."
 msgstr "mustrando e mesun ophetonan."
 
+#: rocky/templates/oois/ooi_temporal_warning.html
+msgid "You are looking at a historic view of this object."
+msgstr ""
+
+#: rocky/templates/oois/ooi_temporal_warning.html
+msgid ""
+"You are looking at a historic view of this object which has been deleted in "
+"the current timeline"
+msgstr ""
+
+#: rocky/templates/oois/ooi_temporal_warning.html
+msgid "You are looking at a future view of this object."
+msgstr ""
+
+#: rocky/templates/oois/ooi_temporal_warning.html
+#: rocky/templates/partials/hyperlink_ooi_id.html
+#, python-format
+msgid "Show details for %(name)s"
+msgstr "Mustra detayes pa %(name)s"
+
+#: rocky/templates/oois/ooi_temporal_warning.html
+msgid "View the current state"
+msgstr "Mustra e estado aktual"
+
+#: rocky/templates/oois/ooi_temporal_warning.html
+msgid ""
+"You will not be able to add Findings or other OOI's, this object has been "
+"deleted and is no longer available."
+msgstr ""
+"Bo no por añadi diskubrimentunan òf otro OOI's, e opheto aki a wordu kita i "
+"no ta aktualmente disponibel."
+
 #: rocky/templates/organizations/organization_add.html
 msgid ""
 "Please enter the following organization details. These details can be edited "
@@ -6276,6 +6582,7 @@ msgid "An overview of all organizations you are a member of."
 msgstr ""
 
 #: rocky/templates/organizations/organization_list.html
+#: rocky/templates/partials/organizations_menu_dropdown.html
 msgid "Add new organization"
 msgstr "Añadi organisashon nobo"
 
@@ -6448,6 +6755,13 @@ msgid ""
 "clearance levels."
 msgstr ""
 
+#: rocky/templates/partials/elements/ooi_add_type_select_form.html
+#, python-format
+msgid ""
+"Want to add multiple objects at once? <a href=\"%(url)s\">Paste a list of "
+"objects</a> and let OpenKAT detect the types."
+msgstr ""
+
 #: rocky/templates/partials/elements/ooi_detail_settings.html
 msgid "Observed at"
 msgstr "Observá na"
@@ -6525,8 +6839,20 @@ msgid "OOI"
 msgstr "OOI"
 
 #: rocky/templates/partials/explanations.html
+msgid "This OOI"
+msgstr ""
+
+#: rocky/templates/partials/explanations.html
 msgid "Origin"
 msgstr "Origen"
+
+#: rocky/templates/partials/explanations.html
+msgid "declared"
+msgstr ""
+
+#: rocky/templates/partials/explanations.html
+msgid "inherited from ↓"
+msgstr ""
 
 #: rocky/templates/partials/explanations.html
 msgid "Show clearance level inheritance"
@@ -6632,6 +6958,10 @@ msgid "Page"
 msgstr "Página"
 
 #: rocky/templates/partials/list_paginator.html
+msgid "Current"
+msgstr ""
+
+#: rocky/templates/partials/list_paginator.html
 msgid "Five Pages Forward"
 msgstr "Sinku pagina dilanti"
 
@@ -6645,6 +6975,10 @@ msgstr "Sigiénte"
 
 #: rocky/templates/partials/mute_findings_modal.html
 msgid "You are muting the selected findings."
+msgstr ""
+
+#: rocky/templates/partials/mute_findings_modal.html
+msgid "Mark findings as:"
 msgstr ""
 
 #: rocky/templates/partials/mute_findings_modal.html
@@ -6673,11 +7007,11 @@ msgid "Edit %(display_type)s"
 msgstr "Editá %(display_type)s"
 
 #: rocky/templates/partials/ooi_head.html
-#, python-format
-msgid ""
-"An overview of \"%(ooi)s\", object type \"%(type)s\". This shows general "
-"information and its related objects. It also gives the possibility to add "
-"additional related objects, or to scan for them."
+msgid "Data from:"
+msgstr ""
+
+#: rocky/templates/partials/ooi_head.html
+msgid "(Now)"
 msgstr ""
 
 #: rocky/templates/partials/ooi_list_toolbar.html
@@ -6688,6 +7022,11 @@ msgstr "Skèn pa ophetonan"
 #: rocky/templates/upload_csv.html rocky/views/upload_csv.py
 msgid "Upload CSV"
 msgstr "Subi CSV"
+
+#: rocky/templates/partials/ooi_list_toolbar.html
+#: rocky/templates/paste_objects.html rocky/views/paste_objects.py
+msgid "Paste objects"
+msgstr ""
 
 #: rocky/templates/partials/ooi_list_toolbar.html
 msgid "Export"
@@ -6780,6 +7119,16 @@ msgstr "siguinte"
 msgid "last"
 msgstr "ultimo"
 
+#: rocky/templates/partials/scan_level_indicator.html
+#, python-format
+msgid "Scan level %(level)s"
+msgstr ""
+
+#: rocky/templates/partials/scan_level_indicator.html
+#, python-format
+msgid "Clearance level %(level)s"
+msgstr ""
+
 #: rocky/templates/partials/secondary-menu.html
 msgid "User navigation"
 msgstr "Navegashon di usario"
@@ -6800,12 +7149,90 @@ msgstr "Perfil"
 msgid "Go to content"
 msgstr "Bai na e kontenido"
 
+#: rocky/templates/paste_objects.html
+msgid ""
+"Step 2 of 2: review the detected object types and optionally set a clearance "
+"level. The objects are added on submit."
+msgstr ""
+
+#: rocky/templates/paste_objects.html
+msgid ""
+"Step 1 of 2: paste your objects. Each line may contain an IPv4 or IPv6 "
+"address, a subnet, a hostname, or a URL — the type is detected automatically."
+msgstr ""
+
+#: rocky/templates/paste_objects.html
+msgid "These are the criteria for adding objects:"
+msgstr ""
+
+#: rocky/templates/paste_objects.html
+msgid ""
+"One object per line, or separated by commas. A single line may contain "
+"multiple values."
+msgstr ""
+
+#: rocky/templates/paste_objects.html
+msgid "A value starting with http:// or https:// is added as a URL."
+msgstr ""
+
+#: rocky/templates/paste_objects.html
+msgid "A subnet in CIDR notation (e.g. 192.0.2.0/24) is added as a netblock."
+msgstr ""
+
+#: rocky/templates/paste_objects.html
+msgid "An IPv4 or IPv6 address is added as an IP address."
+msgstr ""
+
+#: rocky/templates/paste_objects.html
+msgid "Anything else must be a valid hostname and is added as a hostname."
+msgstr ""
+
+#: rocky/templates/paste_objects.html
+msgid "These lines could not be interpreted and will not be added:"
+msgstr ""
+
+#: rocky/templates/paste_objects.html
+#, python-format
+msgid "Objects — %(num)s object will be added:"
+msgid_plural "Objects — %(num)s objects will be added:"
+msgstr[0] ""
+msgstr[1] ""
+
+#: rocky/templates/paste_objects.html
+#, python-format
+msgid "interpreted as %(network_address)s/%(mask)s"
+msgstr ""
+
+#: rocky/templates/paste_objects.html
+#, python-format
+msgid "nmap skips ranges larger than a /%(min_mask)s by default"
+msgstr ""
+
 #: rocky/templates/scan_profiles/scan_profile_detail.html
 msgid ""
 "The clearance level determines the level of boefje scans allowed on this "
 "object. An object inherits its clearance level from neighbouring objects. "
 "This means that the clearance level might stay the same, increase or "
 "decrease, depending on other declared clearance levels."
+msgstr ""
+
+#: rocky/templates/scan_profiles/scan_profile_detail.html
+msgid ""
+"Clearance levels of objects cannot be changed in the past. Changing a "
+"clearance level in the past cannot and should not produce tasks that cannot "
+"be executed in that timeframe. Any change to a clearance level should be set "
+"in the 'now'."
+msgstr ""
+
+#: rocky/templates/scan_profiles/scan_profile_detail.html
+msgid "now"
+msgstr ""
+
+#: rocky/templates/scan_profiles/scan_profile_detail.html
+msgid ""
+"Clearance levels of objects cannot be changed in the future. Changing a "
+"clearance level in the future would produce tasks for the future. Any change "
+"to a clearance level should be set in the 'now'."
 msgstr ""
 
 #: rocky/templates/scan_profiles/scan_profile_detail.html
@@ -6884,11 +7311,6 @@ msgstr ""
 "cu el a generá."
 
 #: rocky/templates/tasks/boefje_task_detail.html
-#: rocky/templates/tasks/partials/task_actions.html
-msgid "Download meta and raw data"
-msgstr "Download meta data i data krudo"
-
-#: rocky/templates/tasks/boefje_task_detail.html
 msgid "Download meta data"
 msgstr "Deskarga meta datonan"
 
@@ -6917,6 +7339,30 @@ msgstr "Fecha kreá"
 #: rocky/templates/tasks/boefjes.html rocky/templates/tasks/normalizers.html
 #: rocky/templates/tasks/reports.html
 msgid "Modified date"
+msgstr ""
+
+#: rocky/templates/tasks/boefjes.html rocky/templates/tasks/normalizers.html
+msgid "Filter on this plugin"
+msgstr ""
+
+#: rocky/templates/tasks/boefjes.html rocky/templates/tasks/normalizers.html
+msgid "Add filter on this plugin"
+msgstr ""
+
+#: rocky/templates/tasks/boefjes.html rocky/templates/tasks/partials/stats.html
+msgid "Filter on this status"
+msgstr ""
+
+#: rocky/templates/tasks/boefjes.html rocky/templates/tasks/partials/stats.html
+msgid "Add filter on this status"
+msgstr ""
+
+#: rocky/templates/tasks/boefjes.html rocky/templates/tasks/normalizers.html
+msgid "Filter on this ooi"
+msgstr ""
+
+#: rocky/templates/tasks/boefjes.html rocky/templates/tasks/normalizers.html
+msgid "Add filter on this ooi"
 msgstr ""
 
 #: rocky/templates/tasks/normalizers.html
@@ -6960,12 +7406,16 @@ msgid "List of tasks"
 msgstr "Lista di tareanan"
 
 #: rocky/templates/tasks/partials/task_actions.html
-msgid "Yielded objects"
-msgstr "Ophetonan generá"
+msgid "Processing input from Boefje task"
+msgstr ""
 
 #: rocky/templates/tasks/partials/task_actions.html
 msgid "Reschedule"
 msgstr "Kambia fecha"
+
+#: rocky/templates/tasks/partials/task_actions.html
+msgid "Related Normalizer tasks"
+msgstr ""
 
 #: rocky/templates/tasks/partials/task_actions.html
 msgid "Download task data"
@@ -7294,6 +7744,10 @@ msgid "Upload raw"
 msgstr "Karga CSV"
 
 #: rocky/views/bytes_raw.py
+msgid "Getting raw data failed, No such meta."
+msgstr ""
+
+#: rocky/views/bytes_raw.py
 msgid "Getting raw data failed."
 msgstr ""
 
@@ -7314,11 +7768,21 @@ msgid "Indemnification successfully set."
 msgstr "Indemnizashon pone ku èxito."
 
 #: rocky/views/mixins.py
-msgid "The selected date is in the future."
+msgid "Now"
 msgstr ""
 
 #: rocky/views/mixins.py
-msgid "Can not parse date, falling back to show current date."
+#, python-format
+msgid "Could not load origins for OOI: %s from octopoes"
+msgstr ""
+
+#: rocky/views/mixins.py
+msgid "Could not load normalizer metas from bytes"
+msgstr ""
+
+#: rocky/views/mixins.py
+#, python-format
+msgid "Could not load boefje %s from katalogus"
 msgstr ""
 
 #: rocky/views/mixins.py
@@ -7330,9 +7794,29 @@ msgid "Dashboard item has been added."
 msgstr ""
 
 #: rocky/views/ooi_add.py
+msgid "Type select"
+msgstr "Selektá tipo"
+
+#: rocky/views/ooi_add.py
 #, python-format
 msgid "Add %(ooi_type)s"
 msgstr "Añadí %(ooi_type)s"
+
+#: rocky/views/ooi_add_subnet.py
+msgid "You must accept indemnification before adding subnets."
+msgstr ""
+
+#: rocky/views/ooi_add_subnet.py
+msgid "Subnet added."
+msgstr ""
+
+#: rocky/views/ooi_detail.py
+msgid "Clearance levels cannot be set on historic views."
+msgstr ""
+
+#: rocky/views/ooi_detail.py
+msgid "Clearance levels cannot be set on future views."
+msgstr ""
 
 #: rocky/views/ooi_detail.py
 msgid ""
@@ -7345,6 +7829,10 @@ msgstr "Solamente Question OOIs por ser respondí."
 
 #: rocky/views/ooi_detail.py
 msgid "Question has been answered."
+msgstr ""
+
+#: rocky/views/ooi_detail.py
+msgid "Boefje tasks cannot be started from historic views."
 msgstr ""
 
 #: rocky/views/ooi_detail_related_object.py
@@ -7402,6 +7890,10 @@ msgid "Successfully set scan profile to %s for %d OOIs."
 msgstr ""
 
 #: rocky/views/ooi_list.py
+msgid "Could not reset clearance levels to inherit on historic timelines"
+msgstr ""
+
+#: rocky/views/ooi_list.py
 msgid "An error occurred while setting clearance levels to inherit."
 msgstr ""
 "Un error a sosodé durante e ajuste di nivelnan di autorisashon pa heredà."
@@ -7441,12 +7933,12 @@ msgid "Please select at least one finding."
 msgstr "Por fabor, selektá al menos un diskubrimentu."
 
 #: rocky/views/ooi_mute.py
-msgid "Finding(s) successfully unmuted."
+msgid "Finding(s) successfully unmarked."
 msgstr ""
 
 #: rocky/views/ooi_mute.py
-msgid "Finding(s) successfully muted."
-msgstr "Diskubrimentu(nan) mutá ku éksito."
+msgid "Finding(s) successfully suppressed."
+msgstr ""
 
 #: rocky/views/ooi_tree.py
 msgid "Tree Visualisation"
@@ -7586,6 +8078,48 @@ msgstr "Reskalkulá {number_of_bits} bits. Durashon: {duration}"
 msgid "Could not process your request, action required."
 msgstr ""
 
+#: rocky/views/paste_objects.py
+msgid "Object(s) could not be created for line number(s): "
+msgstr ""
+
+#: rocky/views/paste_objects.py
+msgid "Failed to save data from the pasted objects"
+msgstr ""
+
+#: rocky/views/paste_objects.py
+msgid "Object(s) successfully added: "
+msgstr ""
+
+#: rocky/views/paste_objects.py
+#, python-format
+msgid ""
+"Could not declare clearance level L%(level)s: indemnification not present at "
+"%(org)s."
+msgstr ""
+
+#: rocky/views/paste_objects.py
+#, python-format
+msgid ""
+"Could not declare clearance level L%(level)s: you were trusted a clearance "
+"level of L%(max)s. Contact your administrator to receive a higher clearance."
+msgstr ""
+
+#: rocky/views/paste_objects.py
+#, python-format
+msgid ""
+"Could not declare clearance level L%(level)s: you acknowledged a clearance "
+"level of L%(acknowledged)s. Please accept the clearance level first on your "
+"profile page to proceed."
+msgstr ""
+
+#: rocky/views/paste_objects.py
+msgid "Could not set the requested clearance level."
+msgstr ""
+
+#: rocky/views/scan_profile.py
+msgid "Cannot unset clearance level on future or historic times."
+msgstr ""
+
 #: rocky/views/scan_profile.py
 msgid ""
 "Cannot set clearance level. The clearance type must be inherited or declared."
@@ -7596,14 +8130,14 @@ msgid "Scans"
 msgstr "Skènnan"
 
 #: rocky/views/scheduler.py
-msgid "Your report has been scheduled."
-msgstr ""
-
-#: rocky/views/scheduler.py
 msgid ""
 "Your task is scheduled and will soon be started in the background. Results "
 "will be added to the object list when they are in. It may take some time, a "
 "refresh of the page may be needed to show the results."
+msgstr ""
+
+#: rocky/views/scheduler.py
+msgid "Your report has been scheduled."
 msgstr ""
 
 #: rocky/views/tasks.py
@@ -7655,6 +8189,20 @@ msgid "Object(s) could not be created for row number(s): "
 msgstr "Opheto(nan) no por a wordu krea pa e liña(nan): "
 
 #: rocky/views/upload_csv.py
+msgid "historic"
+msgstr ""
+
+#: rocky/views/upload_csv.py
+msgid "future"
+msgstr ""
+
+#: rocky/views/upload_csv.py
+#, python-brace-format
+msgid ""
+"Clearance levels could not be set, due to {temporal_type} date selected."
+msgstr ""
+
+#: rocky/views/upload_csv.py
 msgid "Object(s) successfully added."
 msgstr "Opheto(nan) añadi ku èxito."
 
@@ -7671,6 +8219,56 @@ msgstr ""
 #: rocky/views/upload_raw.py
 msgid "Raw file successfully added."
 msgstr "Arkivo crudo añadi ku èxito."
+
+#~ msgid "Creating an object"
+#~ msgstr "Kreando un opheto"
+
+#~ msgid "Click to select one of the available options"
+#~ msgstr "Klik pa selektá ùn di e opcionnan dísponibel"
+
+#~ msgid "Date/Time (UTC)"
+#~ msgstr "Fecha/Tempu (UTC)"
+
+#~ msgid "Doc! I'm from the future, I'm here to take you back!"
+#~ msgstr "Doc! Mi ta bin di futuro, mi tei pa hibabu bèk!"
+
+#~ msgid "OOI doesn't exist"
+#~ msgstr "OOI no ta èksisti"
+
+#, python-format
+#~ msgid "Edit %(type)s: %(ooi_human_readable)s"
+#~ msgstr "Editá %(type)s: %(ooi_human_readable)s"
+
+#, python-format
+#~ msgid "Save %(display_type)s"
+#~ msgstr "Save %(display_type)s"
+
+#~ msgid "Give a reason below why you want to mute this finding."
+#~ msgstr "Duna un motibu abao dikon bo ke muta e diskubrimentu aki."
+
+#~ msgid "Finding(s) successfully muted."
+#~ msgstr "Diskubrimentu(nan) mutá ku éksito."
+
+#, fuzzy
+#~ msgid "Findings @ "
+#~ msgstr "Diskubrimentu"
+
+#~ msgid "This object is past due"
+#~ msgstr "E opheto aki a kaduka"
+
+#~ msgid "This object is past due and has been deleted"
+#~ msgstr "E opheto aki a kaduka i a wordu kita"
+
+#~ msgid ""
+#~ "This object is past due. You are viewing the object state in a past state."
+#~ msgstr ""
+#~ "E opheto aki a kaduka. Bo ta mirando e opheto aki den un estado den "
+#~ "pasado."
+
+#~ msgid ""
+#~ "You will not be able to add Findings or other OOI's to past due objects."
+#~ msgstr ""
+#~ "Bo no por añadi diskubrimentunan òf otro OOI's na ophetonan ku a kaduka."
 
 #~ msgid "Clearance level has been set"
 #~ msgstr "Nivel di autorisashon a ser poni"
@@ -8130,9 +8728,6 @@ msgstr "Arkivo crudo añadi ku èxito."
 #~ msgid "scheme"
 #~ msgstr "programa"
 
-#~ msgid "Network"
-#~ msgstr "Nètwèrk"
-
 #~ msgid "Start scanning"
 #~ msgstr "Start skan"
 
@@ -8390,9 +8985,6 @@ msgstr "Arkivo crudo añadi ku èxito."
 
 #~ msgid "Blocked status"
 #~ msgstr "Status blòkiá"
-
-#~ msgid "Type select"
-#~ msgstr "Selektá tipo"
 
 #~ msgid "Add Account Type"
 #~ msgstr "Añadi Tipo di account"

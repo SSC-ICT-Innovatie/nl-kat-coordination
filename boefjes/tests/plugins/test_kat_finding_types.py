@@ -1,9 +1,29 @@
 import json
 import logging
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
 
 from boefjes.normalizer_models import NormalizerAffirmation
+from boefjes.plugins.kat_kat_finding_types import normalize
 from boefjes.plugins.kat_kat_finding_types.normalize import run
 from octopoes.models.ooi.findings import KATFindingType, RiskLevelSeverity
+
+CATALOG = Path(normalize.__file__).with_name("kat_finding_types.json").read_bytes()
+
+
+@pytest.mark.parametrize("finding_type_id", sorted(json.loads(CATALOG)))
+def test_kat_finding_types_every_catalog_entry_normalizes(finding_type_id):
+    # The boefje hands the whole catalog to the normalizer, so an entry the KATFindingType
+    # model rejects fails the task and leaves that finding type without severity or text.
+    try:
+        oois = list(run({"id": finding_type_id}, CATALOG))
+    except ValidationError as error:
+        pytest.fail(f"{finding_type_id} is rejected by the KATFindingType model: {error}")
+
+    assert len(oois) == 1
+    assert oois[0].ooi.risk_severity != RiskLevelSeverity.UNKNOWN
 
 
 def test_kat_finding_types_unknown_id_does_not_crash():

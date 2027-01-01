@@ -1,6 +1,7 @@
 import json
+from unittest.mock import patch
 
-from pytest_django.asserts import assertContains
+from pytest_django.asserts import assertContains, assertNotContains
 from reports.views.aggregate_report import (
     OOISelectionAggregateReportView,
     ReportTypesSelectionAggregateReportView,
@@ -88,7 +89,7 @@ def test_select_query_post_to_select_report_types(
     request = setup_request(
         rf.post(
             "aggregate_report_select_report_types",
-            {"observed_at": valid_time.strftime("%Y-%m-%d"), "object_selection": "query"},
+            {"observed_at": valid_time.strftime("%Y-%m-%d"), "object_selection": "query", "ooi": "all"},
         ),
         client_member.user,
     )
@@ -101,7 +102,11 @@ def test_select_query_post_to_select_report_types(
     assert response.context_data["selected_oois"] == []
 
     assertContains(response, "You have selected a live set in the previous step.")
-    assertContains(response, "this live set results in 0 objects.")
+    assertContains(response, f"this live set results in {len(listed_hostnames)} objects.")
+
+    # The live set is carried forward as the query, not as one field per object (#3390)
+    assertContains(response, 'name="ooi" value="all"')
+    assertNotContains(response, f'name="ooi" value="{listed_hostnames[0].primary_key}"')
 
 
 def test_change_ooi_selection_for_none_selection(
@@ -216,7 +221,7 @@ def test_report_types_selection(
     assert response.status_code == 307  # if all plugins are enabled the view will auto redirect to generate report
 
     # Redirect to export setup
-    assert response.headers["Location"] == "/en/test/reports/aggregate-report/export-setup/?"
+    assert response.headers["Location"] == "/en/test/now/reports/aggregate-report/export-setup/?"
 
 
 def test_save_aggregate_report_view(
@@ -314,7 +319,7 @@ def test_save_aggregate_report_view_scheduled(
     response = SaveAggregateReportView.as_view()(request, organization_code=client_member.organization.code)
 
     assert response.status_code == 302  # after post follows redirect, this to first create report ID
-    assert response.url == f"/en/{client_member.organization.code}/reports/scheduled-reports/"
+    assert response.url == f"/en/{client_member.organization.code}/now/reports/scheduled-reports/"
 
 
 def test_json_download_aggregate_report(
@@ -331,12 +336,14 @@ def test_json_download_aggregate_report(
         ("7b305f0d-c0a7-4ad5-af1e-31f81fc229c2", get_aggregate_report_from_bytes)
     ]
 
-    request = setup_request(
-        rf.get("view_report_json", {"json": "true", "report_id": f"{get_aggregate_report_ooi.primary_key}"}),
-        client_member.user,
-    )
+    request = setup_request(rf.get("view_report_json", {"json": "true"}), client_member.user)
 
-    json_response = ViewReportView.as_view()(request, organization_code=client_member.organization.code)
+    json_response = ViewReportView.as_view()(
+        request,
+        organization_code=client_member.organization.code,
+        ooi=get_aggregate_report_ooi.primary_key,
+        temportal_context=None,
+    )
 
     assert json_response.status_code == 200
 
@@ -344,3 +351,41 @@ def test_json_download_aggregate_report(
     json_compare_data = json.dumps(get_aggregate_report_data())
 
     assert json_response_data == json_compare_data
+
+
+def test_json_download_aggregate_report_with_organization_tags(
+    rf,
+    client_member,
+    get_aggregate_report_ooi,
+    get_aggregate_report_from_bytes,
+    mock_organization_view_octopoes,
+    mock_bytes_client,
+    mock_katalogus_client,
+):
+    """Regression guard for #4332: organization tags must be JSON serializable.
+
+    The JSON export passed OrganizationTag model instances to JsonResponse,
+    which raised TypeError. Tags should be serialized as their names, matching
+    the form the report runner itself uses.
+    """
+    with patch("katalogus.client.KATalogusClient"), patch("rocky.signals.OctopoesAPIConnector"):
+        client_member.organization.tags = ["tag-a", "tag-b"]
+        client_member.organization.save()
+
+    mock_organization_view_octopoes().get_report.return_value = get_aggregate_report_ooi
+    mock_bytes_client().get_raws.return_value = [
+        ("7b305f0d-c0a7-4ad5-af1e-31f81fc229c2", get_aggregate_report_from_bytes)
+    ]
+
+    request = setup_request(rf.get("view_report_json", {"json": "true"}), client_member.user)
+
+    json_response = ViewReportView.as_view()(
+        request,
+        organization_code=client_member.organization.code,
+        ooi=get_aggregate_report_ooi.primary_key,
+        temporal_context=None,
+    )
+
+    assert json_response.status_code == 200
+    data = json.loads(json_response.content)
+    assert data["organization_tags"] == ["tag-a", "tag-b"]

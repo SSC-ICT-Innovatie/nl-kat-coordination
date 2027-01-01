@@ -5,7 +5,7 @@ from django.utils.translation import gettext_lazy as _
 
 from octopoes.models import Reference
 from octopoes.models.ooi.dns.zone import Hostname
-from octopoes.models.ooi.findings import Finding, FindingType, RiskLevelSeverity
+from octopoes.models.ooi.findings import Finding, RiskLevelSeverity
 from octopoes.models.ooi.network import IPAddressV4, IPAddressV6
 from octopoes.models.ooi.web import URL
 from reports.report_types.definitions import Report, ReportPlugins
@@ -51,7 +51,11 @@ class FindingsReport(Report):
         ).store
 
         findings = [ooi for ooi in tree.values() if ooi.ooi_type == "Finding"]
-        all_finding_types = self.octopoes_api_connector.list_objects(types={FindingType}, valid_time=valid_time).items
+        all_finding_types = list(
+            self.octopoes_api_connector.load_objects_bulk(
+                {finding.finding_type for finding in findings}, valid_time
+            ).values()
+        )
 
         for finding in findings:
             try:

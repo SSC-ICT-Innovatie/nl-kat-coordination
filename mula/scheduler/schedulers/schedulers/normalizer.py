@@ -94,9 +94,18 @@ class NormalizerScheduler(Scheduler):
             )
             self.logger.debug("deschedule received for task", task=task)
             # lets disable the schedule that was responsible for this job.
+            # We disable instead of delete, as the schedule might still be
+            # responsible for historic tasks that were formed from it while
+            # the OOI existed (#5667).
             schedule = self.ctx.datastores.schedule_store.get_schedule_by_hash(task.hash)
-            if schedule:
-                self.ctx.datastores.schedule_store.delete_schedule(schedule.id)
+            if schedule and schedule.enabled:
+                schedule.enabled = False
+                self.ctx.datastores.schedule_store.update_schedule(schedule)
+
+            # Cancel any pending tasks for this job as well, so they do not
+            # pop later and error on the (possibly deleted) input object
+            # (#5667).
+            self.ctx.datastores.task_store.cancel_tasks_by_hash(task.hash)
             return
 
         # Check if the raw data doesn't contain an error mime-type,

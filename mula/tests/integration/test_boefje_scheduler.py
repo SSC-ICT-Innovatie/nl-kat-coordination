@@ -1,10 +1,11 @@
 import time
 import unittest
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest import mock
 
+import httpx
 from scheduler import clients, config, models, schedulers, storage
 from scheduler.models import BoefjeConfig
 from scheduler.models.ooi import RunOn
@@ -212,8 +213,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
         )
 
         task_db_second = models.Task(
@@ -224,11 +225,11 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
             status=models.TaskStatus.FAILED,
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
         )
 
-        bytes_task = BoefjeMetaFactory(boefje=boefje, input_ooi=ooi.primary_key, ended_at=datetime.now(timezone.utc))
+        bytes_task = BoefjeMetaFactory(boefje=boefje, input_ooi=ooi.primary_key, ended_at=datetime.now(UTC))
 
         # Mock
         self.mock_get_latest_task_by_hash.side_effect = [task_db_first, task_db_second]
@@ -240,6 +241,73 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
 
         # Second run
         is_running = self.scheduler.has_boefje_task_started_running(task_db_second, bytes_task, boefje_task)
+        self.assertFalse(is_running)
+
+    def test_has_boefje_task_started_running_datastore_timeout(self):
+        """When the task is found in the datastore with the timeout status,
+        the task is finished and should not block rescheduling.
+        """
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        boefje = BoefjeFactory()
+        boefje_task = models.BoefjeTask(boefje=boefje, input_ooi=ooi.primary_key, organization=self.organisation.id)
+
+        task_db = models.Task(
+            scheduler_id=self.scheduler.scheduler_id,
+            organisation=self.organisation.id,
+            priority=1,
+            status=models.TaskStatus.TIMEOUT,
+            type=models.BoefjeTask.type,
+            hash=boefje_task.hash,
+            data=boefje_task.model_dump(),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
+        )
+
+        bytes_task = BoefjeMetaFactory(boefje=boefje, input_ooi=ooi.primary_key, ended_at=datetime.now(UTC))
+
+        # Mock
+        self.mock_get_latest_task_by_hash.return_value = task_db
+        self.mock_get_last_run_boefje.return_value = bytes_task
+
+        # Act
+        is_running = self.scheduler.has_boefje_task_started_running(task_db, bytes_task, boefje_task)
+
+        # Assert
+        self.assertFalse(is_running)
+
+    def test_has_boefje_task_started_running_datastore_cancelled(self):
+        """When the latest task in the datastore was cancelled (e.g. because
+        its OOI was deleted), it is not running and should not block a new
+        task for the same boefje and OOI.
+        """
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        boefje = BoefjeFactory()
+        boefje_task = models.BoefjeTask(boefje=boefje, input_ooi=ooi.primary_key, organization=self.organisation.id)
+
+        task_db = models.Task(
+            scheduler_id=self.scheduler.scheduler_id,
+            organisation=self.organisation.id,
+            priority=1,
+            status=models.TaskStatus.CANCELLED,
+            type=models.BoefjeTask.type,
+            hash=boefje_task.hash,
+            data=boefje_task.model_dump(),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
+        )
+
+        # Mock: a cancelled task never ran, so bytes has no boefje meta for it
+        self.mock_get_latest_task_by_hash.return_value = task_db
+        self.mock_get_last_run_boefje.return_value = None
+
+        # Act
+        is_running = self.scheduler.has_boefje_task_started_running(task_db, None, boefje_task)
+
+        # Assert
         self.assertFalse(is_running)
 
     def test_has_boefje_task_started_running_datastore_exception(self):
@@ -285,7 +353,7 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
         ooi = OOIFactory(scan_profile=scan_profile)
         boefje = BoefjeFactory()
         task = models.BoefjeTask(boefje=boefje, input_ooi=ooi.primary_key, organization=self.organisation.id)
-        bytes_task = BoefjeMetaFactory(boefje=boefje, input_ooi=ooi.primary_key, ended_at=datetime.now(timezone.utc))
+        bytes_task = BoefjeMetaFactory(boefje=boefje, input_ooi=ooi.primary_key, ended_at=datetime.now(UTC))
 
         # Mock
         self.mock_get_latest_task_by_hash.return_value = None
@@ -313,8 +381,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
         )
 
         # Mock
@@ -341,8 +409,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc) - timedelta(seconds=self.mock_ctx.config.pq_grace_period),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC) - timedelta(seconds=self.mock_ctx.config.pq_grace_period),
         )
 
         # Mock
@@ -372,8 +440,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
         )
 
         # Mock
@@ -406,8 +474,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc) - timedelta(seconds=self.mock_ctx.config.pq_grace_period),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC) - timedelta(seconds=self.mock_ctx.config.pq_grace_period),
         )
 
         # Mock
@@ -435,8 +503,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc) - timedelta(seconds=self.mock_ctx.config.pq_grace_period),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC) - timedelta(seconds=self.mock_ctx.config.pq_grace_period),
         )
 
         # Mock
@@ -467,8 +535,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
         )
 
         # Mock
@@ -482,7 +550,57 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
         # Assert
         self.assertFalse(has_passed)
 
-    def test_has_boefje_task_grace_period_passed_bytes_passed(self):
+    def test_push_boefje_task_reenables_disabled_schedule_within_grace_period(self):
+        """When a task is pushed for a disabled schedule, the schedule should
+        be re-enabled, even when the push itself is blocked by the grace
+        period: the grace check decides whether a task is pushed *now*, not
+        whether the schedule is still valid."""
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        boefje_task = models.BoefjeTask(
+            boefje=BoefjeFactory(), input_ooi=ooi.primary_key, organization=self.organisation.id
+        )
+
+        schedule = models.Schedule(
+            scheduler_id=self.scheduler.scheduler_id,
+            organisation=self.organisation.id,
+            hash=boefje_task.hash,
+            data=boefje_task.model_dump(),
+            enabled=False,
+            deadline_at=datetime.now(UTC) - timedelta(days=1),
+        )
+        schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)
+        self.assertFalse(schedule_db.enabled)
+
+        # A recently finished task: the grace period blocks a new push
+        task_db = models.Task(
+            scheduler_id=self.scheduler.scheduler_id,
+            organisation=self.organisation.id,
+            priority=1,
+            status=models.TaskStatus.COMPLETED,
+            type=models.BoefjeTask.type,
+            hash=boefje_task.hash,
+            data=boefje_task.model_dump(),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
+        )
+
+        # Mock
+        self.mock_get_latest_task_by_hash.return_value = task_db
+        self.mock_get_last_run_boefje.return_value = None
+        self.mock_get_plugin.return_value = PluginFactory(scan_level=0, consumes=[ooi.object_type])
+
+        # Act
+        self.scheduler.push_boefje_task(boefje_task, create_schedule=True, caller="test")
+
+        # Assert: no task was pushed (grace period), but the schedule is
+        # re-enabled with a fresh deadline
+        self.assertEqual(0, self.scheduler.queue.qsize())
+        reenabled_schedule_db = self.mock_ctx.datastores.schedule_store.get_schedule(schedule_db.id)
+        self.assertTrue(reenabled_schedule_db.enabled)
+        self.assertIsNotNone(reenabled_schedule_db.deadline_at)
+        self.assertGreater(reenabled_schedule_db.deadline_at, datetime.now(UTC))
         # Arrange
         scan_profile = ScanProfileFactory(level=0)
         ooi = OOIFactory(scan_profile=scan_profile)
@@ -497,14 +615,14 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc) - timedelta(seconds=self.mock_ctx.config.pq_grace_period),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC) - timedelta(seconds=self.mock_ctx.config.pq_grace_period),
         )
 
         task_bytes = BoefjeMetaFactory(
             boefje=boefje,
             input_ooi=ooi.primary_key,
-            ended_at=datetime.now(timezone.utc) - timedelta(seconds=self.mock_ctx.config.pq_grace_period),
+            ended_at=datetime.now(UTC) - timedelta(seconds=self.mock_ctx.config.pq_grace_period),
         )
 
         # Mock
@@ -533,11 +651,11 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc) - timedelta(seconds=self.mock_ctx.config.pq_grace_period),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC) - timedelta(seconds=self.mock_ctx.config.pq_grace_period),
         )
 
-        task_bytes = BoefjeMetaFactory(boefje=boefje, input_ooi=ooi.primary_key, ended_at=datetime.now(timezone.utc))
+        task_bytes = BoefjeMetaFactory(boefje=boefje, input_ooi=ooi.primary_key, ended_at=datetime.now(UTC))
 
         # Mock
         self.mock_get_latest_task_by_hash.return_value = task_db
@@ -673,8 +791,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
         )
 
         # Mocks
@@ -979,8 +1097,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
         )
 
         self.mock_get_plugin.return_value = plugin
@@ -1028,8 +1146,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
         )
 
         self.mock_get_plugin.return_value = plugin
@@ -1064,7 +1182,7 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
         # day at midnight
         self.assertEqual(
             schedule_db.deadline_at,
-            datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1),
+            datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1),
         )
 
     def test_post_push_boefje_interval(self):
@@ -1083,8 +1201,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
         )
 
         self.mock_get_plugin.return_value = plugin
@@ -1116,7 +1234,7 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
 
         # Check if the deadline_at is set correctly with the interval
         # set to 1500 minutes (25 hours) to at least the next day
-        self.assertGreater(schedule_db.deadline_at, datetime.now(timezone.utc) + timedelta(days=1))
+        self.assertGreater(schedule_db.deadline_at, datetime.now(UTC) + timedelta(days=1))
 
     def test_pop(self):
         # Arrange
@@ -1137,8 +1255,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
         )
 
         # Mocks
@@ -1180,8 +1298,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
                 type=models.BoefjeTask.type,
                 hash=boefje_task.hash,
                 data=boefje_task.model_dump(),
-                created_at=datetime.now(timezone.utc),
-                modified_at=datetime.now(timezone.utc),
+                created_at=datetime.now(UTC),
+                modified_at=datetime.now(UTC),
             )
             original_tasks.append(task)
 
@@ -1221,8 +1339,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
                 type=models.BoefjeTask.type,
                 hash=boefje_task.hash,
                 data=boefje_task.model_dump(),
-                created_at=datetime.now(timezone.utc),
-                modified_at=datetime.now(timezone.utc),
+                created_at=datetime.now(UTC),
+                modified_at=datetime.now(UTC),
             )
             original_tasks.append(task)
 
@@ -1243,8 +1361,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
         )
 
         self.scheduler.push_item_to_queue(task)
@@ -1272,8 +1390,8 @@ class BoefjeSchedulerTestCase(BoefjeSchedulerBaseTestCase):
             type=models.BoefjeTask.type,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            created_at=datetime.now(timezone.utc),
-            modified_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
+            modified_at=datetime.now(UTC),
         )
 
         # Mocks
@@ -1596,6 +1714,95 @@ class ScanProfileMutationTestCase(BoefjeSchedulerBaseTestCase):
 
         task_db = self.mock_ctx.datastores.task_store.get_task(item.id)
         self.assertEqual(task_db.status, models.TaskStatus.CANCELLED)
+
+    def test_process_mutations_delete_disables_schedule(self):
+        """When an OOI is deleted, the schedule for that ooi should be
+        disabled, so no new tasks are scheduled for it (#5667)."""
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        boefje = PluginFactory(scan_level=0, consumes=[ooi.object_type])
+
+        mutation1 = models.ScanProfileMutation(
+            operation=models.MutationOperationType.CREATE,
+            primary_key=ooi.primary_key,
+            value=ooi,
+            client_id=self.organisation.id,
+        ).model_dump_json()
+
+        # Mocks
+        self.mock_get_boefjes_for_ooi.return_value = [boefje]
+
+        # Act
+        self.scheduler.process_mutations(mutation1)
+
+        # Assert: schedule should be created for this ooi
+        item = self.scheduler.queue.peek(0)
+        task_pq = models.BoefjeTask(**item.data)
+        schedule = self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(task_pq.hash)
+        self.assertIsNotNone(schedule)
+        self.assertTrue(schedule.enabled)
+
+        # Arrange
+        mutation2 = models.ScanProfileMutation(
+            operation=models.MutationOperationType.DELETE,
+            primary_key=ooi.primary_key,
+            value=None,
+            client_id=self.organisation.id,
+        ).model_dump_json()
+
+        # Act
+        self.scheduler.process_mutations(mutation2)
+
+        # Assert: schedule should be disabled, but not deleted
+        schedule = self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(task_pq.hash)
+        self.assertIsNotNone(schedule)
+        self.assertFalse(schedule.enabled)
+
+    def test_process_mutations_delete_without_value(self):
+        """Octopoes publishes delete mutations without a value. The schedule of
+        the deleted OOI must still be disabled and its queued task cancelled,
+        in the organisation the OOI was deleted in only (#5667)."""
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        boefje = PluginFactory(scan_level=0, consumes=[ooi.object_type])
+        other_organisation = OrganisationFactory()
+        self.mock_get_boefjes_for_ooi.return_value = [boefje]
+
+        for organisation in (self.organisation, other_organisation):
+            self.scheduler.process_mutations(
+                models.ScanProfileMutation(
+                    operation=models.MutationOperationType.CREATE,
+                    primary_key=ooi.primary_key,
+                    value=ooi,
+                    client_id=organisation.id,
+                ).model_dump_json()
+            )
+
+        queued, _ = self.mock_ctx.datastores.pq_store.get_items(self.scheduler.scheduler_id, None)
+        items = {item.organisation: item for item in queued}
+        self.assertEqual(set(items), {self.organisation.id, other_organisation.id})
+
+        # Act: the shape octopoes/events/manager.py publishes for a delete
+        self.scheduler.process_mutations(
+            models.ScanProfileMutation(
+                operation=models.MutationOperationType.DELETE,
+                primary_key=ooi.primary_key,
+                value=None,
+                client_id=self.organisation.id,
+            ).model_dump_json()
+        )
+
+        # Assert: the organisation the OOI was deleted in
+        own = items[self.organisation.id]
+        self.assertEqual(self.mock_ctx.datastores.task_store.get_task(own.id).status, models.TaskStatus.CANCELLED)
+        self.assertFalse(self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(own.hash).enabled)
+
+        # Assert: the other organisation is untouched
+        other = items[other_organisation.id]
+        self.assertEqual(self.mock_ctx.datastores.task_store.get_task(other.id).status, models.TaskStatus.QUEUED)
+        self.assertTrue(self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(other.hash).enabled)
 
     def test_process_mutations_op_create_run_on_create(self):
         """When a boefje has the run_on contains the setting create,
@@ -2181,7 +2388,7 @@ class RescheduleTestCase(BoefjeSchedulerBaseTestCase):
             organisation=self.organisation.id,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            deadline_at=datetime.now(timezone.utc) + timedelta(seconds=1),
+            deadline_at=datetime.now(UTC) + timedelta(seconds=1),
         )
 
         schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)
@@ -2226,7 +2433,7 @@ class RescheduleTestCase(BoefjeSchedulerBaseTestCase):
             organisation=self.organisation.id,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            deadline_at=datetime.now(timezone.utc) + timedelta(seconds=1),
+            deadline_at=datetime.now(UTC) + timedelta(seconds=1),
         )
 
         schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)
@@ -2270,7 +2477,7 @@ class RescheduleTestCase(BoefjeSchedulerBaseTestCase):
             organisation=self.organisation.id,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            deadline_at=datetime.now(timezone.utc) + timedelta(seconds=1),
+            deadline_at=datetime.now(UTC) + timedelta(seconds=1),
         )
 
         schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)
@@ -2279,6 +2486,8 @@ class RescheduleTestCase(BoefjeSchedulerBaseTestCase):
         # Mocks
         self.mock_get_schedules.return_value = ([schedule_db], 1)
         self.mock_get_objects.return_value = None
+        # The individual verification lookup also does not find the ooi
+        self.mock_get_object.return_value = None
         self.mock_get_plugin.return_value = plugin
 
         # Act
@@ -2290,6 +2499,103 @@ class RescheduleTestCase(BoefjeSchedulerBaseTestCase):
         # Assert: schedule should be disabled
         schedule_db_disabled = self.mock_ctx.datastores.schedule_store.get_schedule(schedule.id)
         self.assertFalse(schedule_db_disabled.enabled)
+
+    def test_process_rescheduling_ooi_missing_in_batch_but_exists(self):
+        """When the batch lookup of oois does not return the ooi, but the
+        individual lookup does, the schedule should not be disabled. The
+        batch result can be incomplete, and should not be trusted for
+        disabling a schedule on its own."""
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        plugin = PluginFactory(scan_level=0, consumes=[ooi.object_type])
+
+        boefje_task = models.BoefjeTask(
+            boefje=models.Boefje.model_validate(plugin.model_dump()),
+            input_ooi=ooi.primary_key,
+            organization=self.organisation.id,
+        )
+
+        schedule = models.Schedule(
+            scheduler_id=self.scheduler.scheduler_id,
+            organisation=self.organisation.id,
+            hash=boefje_task.hash,
+            data=boefje_task.model_dump(),
+            deadline_at=datetime.now(UTC) + timedelta(seconds=1),
+        )
+
+        schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)
+        time.sleep(2)
+
+        # Mocks: the batch fetch returns nothing, but the ooi is really there
+        self.mock_get_schedules.return_value = ([schedule_db], 1)
+        self.mock_get_objects.return_value = None
+        self.mock_get_object.return_value = ooi
+        self.mock_get_plugin.return_value = plugin
+
+        # Act
+        self.scheduler.process_rescheduling()
+
+        # Assert: item should be on queue
+        self.assertEqual(1, self.scheduler.queue.qsize())
+
+        # Assert: schedule should still be enabled
+        schedule_db_still_enabled = self.mock_ctx.datastores.schedule_store.get_schedule(schedule.id)
+        self.assertTrue(schedule_db_still_enabled.enabled)
+
+    def test_process_rescheduling_octopoes_error_during_batch(self):
+        """When the batched fetch fails while it is being iterated (get_objects
+        is a generator, so connection errors surface there), the error must
+        not escape process_rescheduling: that stops the scheduler. The
+        schedule must be left alone, and no individual lookup made."""
+        # Arrange
+        scan_profile = ScanProfileFactory(level=0)
+        ooi = OOIFactory(scan_profile=scan_profile)
+        plugin = PluginFactory(scan_level=0, consumes=[ooi.object_type])
+
+        boefje_task = models.BoefjeTask(
+            boefje=models.Boefje.model_validate(plugin.model_dump()),
+            input_ooi=ooi.primary_key,
+            organization=self.organisation.id,
+        )
+
+        schedule = models.Schedule(
+            scheduler_id=self.scheduler.scheduler_id,
+            organisation=self.organisation.id,
+            hash=boefje_task.hash,
+            data=boefje_task.model_dump(),
+            deadline_at=datetime.now(UTC) + timedelta(seconds=1),
+        )
+
+        schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)
+        time.sleep(2)
+
+        def failing_batch(*args, **kwargs):
+            # Same shape as production: the error is raised on iteration
+            raise httpx.ConnectError("[Errno -2] Name or service not known")
+            yield
+
+        # Mocks
+        self.mock_get_schedules.return_value = ([schedule_db], 1)
+        self.mock_get_objects.side_effect = failing_batch
+        self.mock_get_plugin.return_value = plugin
+
+        # Act: must not raise
+        with capture_logs() as cm:
+            self.scheduler.process_rescheduling()
+
+        # Assert: nothing queued, no individual lookup, schedule still enabled
+        self.assertEqual(0, self.scheduler.queue.qsize())
+        self.mock_get_object.assert_not_called()
+        schedule_db_still_enabled = self.mock_ctx.datastores.schedule_store.get_schedule(schedule.id)
+        self.assertTrue(schedule_db_still_enabled.enabled)
+
+        # Assert: the failure is logged, and the skip names it correctly
+        events = [log.get("event") for log in cm]
+        self.assertIn(
+            "Could not fetch objects from octopoes for rescheduling: [Errno -2] Name or service not known", events
+        )
+        self.assertIn("Skipping schedule, fetching OOIs from Octopoes failed earlier in this run", events)
 
     def test_process_rescheduling_boefje_not_found(self):
         """When boefje isn't found anymore for the schedule, we disable the schedule"""
@@ -2309,7 +2615,7 @@ class RescheduleTestCase(BoefjeSchedulerBaseTestCase):
             organisation=self.organisation.id,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            deadline_at=datetime.now(timezone.utc) + timedelta(seconds=1),
+            deadline_at=datetime.now(UTC) + timedelta(seconds=1),
         )
 
         schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)
@@ -2348,7 +2654,7 @@ class RescheduleTestCase(BoefjeSchedulerBaseTestCase):
             organisation=self.organisation.id,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            deadline_at=datetime.now(timezone.utc) + timedelta(seconds=1),
+            deadline_at=datetime.now(UTC) + timedelta(seconds=1),
         )
 
         schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)
@@ -2387,7 +2693,7 @@ class RescheduleTestCase(BoefjeSchedulerBaseTestCase):
             organisation=self.organisation.id,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            deadline_at=datetime.now(timezone.utc) + timedelta(seconds=1),
+            deadline_at=datetime.now(UTC) + timedelta(seconds=1),
         )
 
         schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)
@@ -2426,7 +2732,7 @@ class RescheduleTestCase(BoefjeSchedulerBaseTestCase):
             organisation=self.organisation.id,
             hash=boefje_task.hash,
             data=boefje_task.model_dump(),
-            deadline_at=datetime.now(timezone.utc) + timedelta(seconds=1),
+            deadline_at=datetime.now(UTC) + timedelta(seconds=1),
         )
 
         schedule_db = self.mock_ctx.datastores.schedule_store.create_schedule(schedule)

@@ -4,7 +4,7 @@ import threading
 import time
 from collections.abc import Callable
 from concurrent import futures
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import structlog
@@ -258,7 +258,7 @@ class Scheduler(abc.ABC):
         Args:
             item: The item from the priority queue.
         """
-        self.last_activity = datetime.now(timezone.utc)
+        self.last_activity = datetime.now(UTC)
 
         # We differentiate between the scheduler configuration if we should
         # create a schedule for the item, and or if it was specifically
@@ -308,21 +308,26 @@ class Scheduler(abc.ABC):
             return item
 
         if not schedule_db.enabled:
-            self.logger.debug(
-                "Schedule %s is disabled, not updating deadline",
+            # A new task was pushed for a disabled schedule: the reason it was
+            # disabled (e.g. a deleted OOI or a disabled boefje) no longer
+            # holds, or was based on a point-in-time observation that is now
+            # outdated. Re-enable the schedule so it keeps being rescheduled,
+            # instead of silently never scheduling again.
+            self.logger.info(
+                "Schedule %s is disabled, re-enabling it because a new task was pushed for it",
                 schedule_db.id,
                 schedule_id=schedule_db.id,
                 item_id=item.id,
                 queue_id=self.queue.pq_id,
                 scheduler_id=self.scheduler_id,
             )
-            return item
+            schedule_db.enabled = True
 
         item.schedule_id = schedule_db.id
 
         schedule_db = self.calculate_deadline(schedule_db)
         self.ctx.datastores.schedule_store.update_schedule(schedule_db)
-        self.ctx.datastores.task_store.update_task(item)
+        self.ctx.datastores.task_store.update_task(item.id, {"schedule_id": schedule_db.id})
 
         return item
 
@@ -357,7 +362,7 @@ class Scheduler(abc.ABC):
 
     def post_pop(self) -> None:
         """After an item is popped from the queue, we execute this function"""
-        self.last_activity = datetime.now(timezone.utc)
+        self.last_activity = datetime.now(UTC)
 
     def calculate_deadline(self, schedule: models.Schedule) -> models.Schedule:
         """Calculate the deadline for a schedule.
@@ -370,7 +375,7 @@ class Scheduler(abc.ABC):
             schedule.deadline_at = cron.next_run(schedule.schedule)
         elif self.auto_calculate_deadline:
             schedule.deadline_at = self.calculate_default_deadline(schedule)
-        elif schedule.deadline_at is not None and schedule.deadline_at < datetime.now(timezone.utc):
+        elif schedule.deadline_at is not None and schedule.deadline_at < datetime.now(UTC):
             schedule.deadline_at = None
 
         return schedule
@@ -380,7 +385,7 @@ class Scheduler(abc.ABC):
         auto_calculate_deadline attribute is set to True"""
         # We at least delay a job by the grace period
         minimum = self.ctx.config.pq_grace_period
-        deadline = datetime.now(timezone.utc) + timedelta(seconds=minimum)
+        deadline = datetime.now(UTC) + timedelta(seconds=minimum)
 
         # We want to delay the job by a random amount of time, in a range of 5 hours
         jitter_range_seconds = 5 * 60 * 60

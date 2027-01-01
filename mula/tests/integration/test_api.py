@@ -1,7 +1,7 @@
 import json
 import unittest
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from unittest import mock
 from urllib.parse import quote
@@ -739,7 +739,7 @@ class APITasksEndpointTestCase(APITemplateTestCase):
 
     def test_get_tasks_min_created_at_future(self):
         # Get tasks based on datetime for something in the future, should return 0 items
-        params = {"min_created_at": (datetime.now(timezone.utc) + timedelta(days=1)).isoformat()}
+        params = {"min_created_at": (datetime.now(UTC) + timedelta(days=1)).isoformat()}
         response = self.client.get("/tasks", params=params)
         self.assertEqual(200, response.status_code)
         self.assertEqual(0, len(response.json()["results"]))
@@ -865,7 +865,7 @@ class APIScheduleEndpointTestCase(APITemplateTestCase):
                 organisation=self.organisation.id,
                 hash=self.first_item.hash,
                 data=self.first_item.data,
-                deadline_at=datetime.now(timezone.utc) + timedelta(days=1),
+                deadline_at=datetime.now(UTC) + timedelta(days=1),
             )
         )
 
@@ -876,7 +876,7 @@ class APIScheduleEndpointTestCase(APITemplateTestCase):
                 organisation=self.organisation.id,
                 hash=self.second_item.hash,
                 data=self.second_item.data,
-                deadline_at=datetime.now(timezone.utc) + timedelta(days=2),
+                deadline_at=datetime.now(UTC) + timedelta(days=2),
             )
         )
 
@@ -1036,13 +1036,13 @@ class APIScheduleEndpointTestCase(APITemplateTestCase):
             utils.cron.next_run("*/5 * * * *"),
             # NOTE: Remove Z from the end of the string. Until 3.11
             # datetime.fromisoformat does not accept Z at the end of the string
-            datetime.fromisoformat(response.json().get("deadline_at")[:-1]).astimezone(timezone.utc),
+            datetime.fromisoformat(response.json().get("deadline_at")[:-1]).astimezone(UTC),
         )
 
     def test_post_schedule_explicit_deadline_at(self):
         """When a schedule is created, the deadline_at should be set if it is provided."""
         item = functions.create_task(self.scheduler.scheduler_id, self.organisation.id)
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         response = self.client.post(
             "/schedules",
             json={
@@ -1057,7 +1057,7 @@ class APIScheduleEndpointTestCase(APITemplateTestCase):
         self.assertEqual(
             # NOTE: Remove Z from the end of the string. Until 3.11
             # datetime.fromisoformat does not accept Z at the end of the string
-            datetime.fromisoformat(response.json().get("deadline_at")[:-1]).astimezone(timezone.utc),
+            datetime.fromisoformat(response.json().get("deadline_at")[:-1]).astimezone(UTC),
             now,
         )
 
@@ -1233,3 +1233,40 @@ class APIScheduleEndpointTestCase(APITemplateTestCase):
         response_get_task = self.client.get(f"/tasks/{response_post.json().get('id')}")
         self.assertEqual(200, response_get_task.status_code)
         self.assertIsNone(response_get_task.json().get("schedule_id"))
+
+    def test_deschedule_schedule(self):
+        """Descheduling a hash should disable the schedule and cancel its
+        pending tasks (#5667)."""
+        # Arrange: a schedule and a pending task sharing the same hash
+        item = functions.create_task(self.scheduler.scheduler_id, self.organisation.id)
+        schedule = self.mock_ctx.datastores.schedule_store.create_schedule(
+            models.Schedule(
+                scheduler_id=self.scheduler.scheduler_id,
+                organisation=self.organisation.id,
+                hash=item.hash,
+                data=item.data,
+                deadline_at=datetime.now(UTC) + timedelta(days=1),
+            )
+        )
+        self.mock_ctx.datastores.task_store.create_task(item)
+
+        self.assertTrue(self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(item.hash).enabled)
+        self.assertEqual(self.mock_ctx.datastores.task_store.get_task(item.id).status, models.TaskStatus.PENDING)
+
+        # Act
+        response = self.client.post("/schedules/deschedule", json={"hash": item.hash})
+
+        # Assert: schedule is disabled (not deleted, so it keeps its
+        # historic tasks), pending task is cancelled
+        self.assertEqual(204, response.status_code)
+        descheduled_schedule = self.mock_ctx.datastores.schedule_store.get_schedule_by_hash(item.hash)
+        self.assertIsNotNone(descheduled_schedule)
+        self.assertEqual(descheduled_schedule.id, schedule.id)
+        self.assertFalse(descheduled_schedule.enabled)
+        self.assertEqual(self.mock_ctx.datastores.task_store.get_task(item.id).status, models.TaskStatus.CANCELLED)
+
+    def test_deschedule_schedule_idempotent(self):
+        """Descheduling an already descheduled hash should be a no-op
+        (#5667)."""
+        response = self.client.post("/schedules/deschedule", json={"hash": "0" * 32})
+        self.assertEqual(204, response.status_code)

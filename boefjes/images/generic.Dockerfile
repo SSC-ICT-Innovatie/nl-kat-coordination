@@ -13,7 +13,6 @@ COPY --chown=nonroot boefjes/plugins/kat_adr_finding_types boefjes/plugins/kat_a
 COPY --chown=nonroot boefjes/plugins/kat_binaryedge boefjes/plugins/kat_binaryedge
 COPY --chown=nonroot boefjes/plugins/kat_censys boefjes/plugins/kat_censys
 COPY --chown=nonroot boefjes/plugins/kat_crt_sh boefjes/plugins/kat_crt_sh
-COPY --chown=nonroot boefjes/plugins/kat_cve_2023_34039 boefjes/plugins/kat_cve_2023_34039
 COPY --chown=nonroot boefjes/plugins/kat_cve_2023_35078 boefjes/plugins/kat_cve_2023_35078
 COPY --chown=nonroot boefjes/plugins/kat_cve_finding_types boefjes/plugins/kat_cve_finding_types
 COPY --chown=nonroot boefjes/plugins/kat_cwe_finding_types boefjes/plugins/kat_cwe_finding_types
@@ -38,7 +37,8 @@ COPY --chown=nonroot boefjes/plugins/kat_snyk boefjes/plugins/kat_snyk
 COPY --chown=nonroot boefjes/plugins/kat_snyk_finding_types boefjes/plugins/kat_snyk_finding_types
 COPY --chown=nonroot boefjes/plugins/kat_webpage_analysis boefjes/plugins/kat_webpage_analysis
 COPY --chown=nonroot boefjes/plugins/__init__.py boefjes/plugins/__init__.py
+COPY --chown=nonroot boefjes/plugins/helpers.py boefjes/plugins/helpers.py
 COPY --chown=nonroot boefjes/__init__.py boefjes/__init__.py
 
 RUN find ./boefjes -name 'requirements.txt' -execdir sh -c "cat {} && echo" \; | sort -u > /tmp/boefjes-requirements.txt
-RUN --mount=type=cache,target=/root/.cache pip install setuptools==78.1.0 && pip install -r /tmp/boefjes-requirements.txt
+RUN --mount=type=cache,target=/root/.cache pip install setuptools==84.1.0 && pip install -r /tmp/boefjes-requirements.txt

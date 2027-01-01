@@ -253,32 +253,29 @@ def downgrade() -> None:
     )
 
     connection = op.get_bind()
-    with connection.begin():
-        connection.execute(
-            sa.text("""
-            INSERT INTO settings (values, plugin_id, organisation_pk)
-            SELECT bc.settings, b.plugin_id, bc.organisation_pk from boefje_config bc
-            join boefje b on bc.boefje_id = b.id
-        """)
-        )
+    connection.execute(
+        sa.text("""
+        INSERT INTO settings (values, plugin_id, organisation_pk)
+        SELECT bc.settings, b.plugin_id, bc.organisation_pk from boefje_config bc
+        join boefje b on bc.boefje_id = b.id
+    """)
+    )
 
-    with connection.begin():
-        connection.execute(
-            sa.text("""
-            INSERT INTO plugin_state (enabled, plugin_id, organisation_pk)
-            SELECT bc.enabled, b.plugin_id, bc.organisation_pk from boefje_config bc
-            join boefje b on bc.boefje_id = b.id
-        """)
-        )
+    connection.execute(
+        sa.text("""
+        INSERT INTO plugin_state (enabled, plugin_id, organisation_pk)
+        SELECT bc.enabled, b.plugin_id, bc.organisation_pk from boefje_config bc
+        join boefje b on bc.boefje_id = b.id
+    """)
+    )
 
-    with connection.begin():
-        connection.execute(
-            sa.text("""
-            INSERT INTO plugin_state (enabled, plugin_id, organisation_pk)
-            SELECT nc.enabled, n.plugin_id, nc.organisation_pk from normalizer_config nc
-            join normalizer n on nc.normalizer_id = n.id
-        """)
-        )
+    connection.execute(
+        sa.text("""
+        INSERT INTO plugin_state (enabled, plugin_id, organisation_pk)
+        SELECT nc.enabled, n.plugin_id, nc.organisation_pk from normalizer_config nc
+        join normalizer n on nc.normalizer_id = n.id
+    """)
+    )
 
     op.drop_table("boefje_config")
     op.drop_table("normalizer_config")

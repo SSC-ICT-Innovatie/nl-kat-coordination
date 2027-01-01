@@ -132,8 +132,7 @@ TWOFACTOR_ENABLED = env.bool("TWOFACTOR_ENABLED", not REMOTE_USER_HEADER)
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["*"])
 
 SPAN_EXPORT_GRPC_ENDPOINT = env("SPAN_EXPORT_GRPC_ENDPOINT", default=None)
-if SPAN_EXPORT_GRPC_ENDPOINT is not None:
-    OpenTelemetryHelper.setup_instrumentation(SPAN_EXPORT_GRPC_ENDPOINT)
+# The instrumentation itself is set up at the end of this file, see there.
 
 # -----------------------------
 # EMAIL CONFIGURATION for SMTP
@@ -341,7 +340,7 @@ LANG_INFO = locale.LANG_INFO.copy()
 LANG_INFO.update(EXTRA_LANG_INFO)
 locale.LANG_INFO = LANG_INFO
 
-LANGUAGES = [("en", "en"), ("nl", "nl"), ("pap", "pap"), ("it", "it"), ("fy", "fy")]
+LANGUAGES = [("en", "en"), ("nl", "nl"), ("pap", "pap"), ("it", "it"), ("fy", "fy"), ("pl", "pl")]
 
 if env.bool("PIRATE", False):
     LANGUAGE_CODE = "en@pirate"
@@ -513,3 +512,9 @@ SILENCED_SYSTEM_CHECKS = ["staticfiles.W004"]
 ROCKY_OUTGOING_REQUEST_TIMEOUT = env.int("ROCKY_OUTGOING_REQUEST_TIMEOUT", default=30)
 
 ASSET_REPORTS = env.bool("ASSET_REPORTS", default=True)
+
+# Keep this at the end of the file. DjangoInstrumentor().instrument() adds its
+# request middleware to MIDDLEWARE, so MIDDLEWARE has to be complete by then:
+# called earlier, the middleware is lost and Rocky creates no server spans.
+if SPAN_EXPORT_GRPC_ENDPOINT is not None:
+    OpenTelemetryHelper.setup_instrumentation(SPAN_EXPORT_GRPC_ENDPOINT)

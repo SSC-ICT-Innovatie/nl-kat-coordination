@@ -1,10 +1,12 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from inspect import isclass
 from ipaddress import IPv4Address, IPv6Address
 from typing import Any, Literal, TypedDict, Union, get_args, get_origin
 
+from croniter import croniter
 from django import forms
+from django.core.exceptions import ValidationError
 from django.utils.translation import gettext_lazy as _
 from pydantic import AnyUrl, JsonValue
 from pydantic.fields import FieldInfo
@@ -14,7 +16,7 @@ from octopoes.models import OOI
 from octopoes.models.ooi.question import Question
 from octopoes.models.types import get_collapsed_types, get_relations
 from tools.enums import SCAN_LEVEL
-from tools.forms.base import BaseRockyForm, ObservedAtForm
+from tools.forms.base import BaseRockyForm
 from tools.forms.findings import FindingSearchForm, FindingSeverityMultiSelectForm, MutedFindingSelectionForm
 from tools.forms.settings import CLEARANCE_TYPE_CHOICES
 
@@ -32,8 +34,20 @@ class OOIForm(BaseRockyForm):
             self.fields[name] = field
 
     def clean(self):
-        super().clean()["user_id"] = self.user_id
-        return {key: value for key, value in super().clean().items() if value}
+        cleaned_data = super().clean()
+        cleaned_data["user_id"] = self.user_id
+        # Only drop "no input" values (None, ""), not valid falsy values like
+        # {} or [] which JSONField returns for empty dicts/lists (#3933).
+        return {key: value for key, value in cleaned_data.items() if value is not None and value != ""}
+
+    def clean_cron_expression(self):
+        value = self.cleaned_data.get("cron_expression")
+        if value:
+            try:
+                croniter(value)
+            except (ValueError, KeyError) as error:
+                raise ValidationError(_("Invalid cron expression: %(error)s") % {"error": str(error)}) from error
+        return value
 
     def get_fields(self) -> dict[str, forms.fields.Field]:
         return self.generate_form_fields()
@@ -70,7 +84,11 @@ class OOIForm(BaseRockyForm):
                 or annotation == dict[str, Any]
                 or annotation == dict[str, JsonValue]
             ):
-                fields[name] = forms.JSONField(**default_attrs)
+                # Django's JSONField treats {} and [] as empty values, but for
+                # dict/list fields these are valid values the model accepts.
+                json_field = forms.JSONField(**default_attrs)
+                json_field.empty_values = [None, ""]
+                fields[name] = json_field
             elif annotation is int or (hasattr(annotation, "__args__") and int in annotation.__args__):
                 fields[name] = forms.IntegerField(**default_attrs)
             elif isclass(annotation) and issubclass(annotation, Enum):
@@ -124,7 +142,7 @@ def generate_select_ooi_field(
     if initial:
         select_options.append((initial, initial))
 
-    oois = api_connector.list_objects({related_ooi_type}, datetime.now(timezone.utc)).items
+    oois = api_connector.list_objects({related_ooi_type}, datetime.now(UTC)).items
     select_options.extend([(ooi.primary_key, ooi.primary_key) for ooi in oois])
 
     if field.is_required() and len(oois) == 1:
@@ -236,19 +254,16 @@ class CustomMultipleHiddenInput(forms.MultipleHiddenInput):
         return super().render(name, value, attrs, renderer=renderer)
 
 
-class OOIFilterForm(OOISearchForm, ClearanceFilterForm, OOITypeMultiCheckboxForm, ObservedAtForm):
+class OOIFilterForm(OOISearchForm, ClearanceFilterForm, OOITypeMultiCheckboxForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["observed_at"].widget = forms.HiddenInput()
         self.fields["ooi_type"].widget = CustomMultipleHiddenInput()
         self.fields["clearance_level"].widget = CustomMultipleHiddenInput()
         self.fields["clearance_type"].widget = CustomMultipleHiddenInput()
         self.fields["search"].widget = forms.HiddenInput()
 
     def get_query(self) -> dict[str, Any]:
-        observed_at = self.cleaned_data.get("observed_at")
         return {
-            "observed_at": observed_at.strftime("%Y-%m-%d") if observed_at else None,
             "ooi_type": self.cleaned_data.get("ooi_type", []),
             "clearance_level": self.cleaned_data.get("clearance_level", []),
             "clearance_type": self.cleaned_data.get("clearance_type", []),
@@ -256,18 +271,15 @@ class OOIFilterForm(OOISearchForm, ClearanceFilterForm, OOITypeMultiCheckboxForm
         }
 
 
-class FindingFilterForm(FindingSearchForm, MutedFindingSelectionForm, FindingSeverityMultiSelectForm, ObservedAtForm):
+class FindingFilterForm(FindingSearchForm, MutedFindingSelectionForm, FindingSeverityMultiSelectForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["observed_at"].widget = forms.HiddenInput()
         self.fields["muted_findings"].widget = forms.HiddenInput()
         self.fields["severity"].widget = CustomMultipleHiddenInput()
         self.fields["search"].widget = forms.HiddenInput()
 
     def get_query(self) -> dict[str, Any]:
-        observed_at = self.cleaned_data.get("observed_at")
         return {
-            "observed_at": observed_at.strftime("%Y-%m-%d") if observed_at else None,
             "severity": self.cleaned_data.get("severity"),
             "muted_findings": self.cleaned_data.get("muted_findings", "non-muted"),
             "search": self.cleaned_data.get("search", ""),

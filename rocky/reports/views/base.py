@@ -1,6 +1,6 @@
 import json
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timedelta
 from operator import attrgetter
 from typing import Any, Literal, cast
 from uuid import uuid4
@@ -11,7 +11,7 @@ from crisis_room.forms import AddReportSectionDashboardItemForm
 from django.conf import settings
 from django.contrib import messages
 from django.forms import Form
-from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.http import urlencode
@@ -40,7 +40,7 @@ from reports.report_types.helpers import (
 )
 from reports.report_types.multi_organization_report.report import MultiOrganizationReport
 from reports.utils import JSONEncoder, debug_json_keys
-from rocky.views.mixins import AddDashboardItemFormMixin, ObservedAtMixin, OOIList
+from rocky.views.mixins import AddDashboardItemFormMixin, ObservedAtMixin, OOIList, SingleOOIMixin
 from rocky.views.ooi_view import BaseOOIListView, OOIFilterView
 from rocky.views.scheduler import SchedulerView
 
@@ -56,7 +56,7 @@ def get_selection(request: HttpRequest, pre_selection: Mapping[str, str | Sequen
 logger = structlog.get_logger(__name__)
 
 
-class ReportBreadcrumbs(OrganizationView, BreadcrumbsMixin):
+class ReportBreadcrumbs(ObservedAtMixin, OrganizationView, BreadcrumbsMixin):
     breadcrumbs_step: int = 1
 
     def setup(self, request, *args, **kwargs):
@@ -64,14 +64,14 @@ class ReportBreadcrumbs(OrganizationView, BreadcrumbsMixin):
         self.breadcrumbs = self.build_breadcrumbs()
 
     def get_kwargs(self):
-        return {"organization_code": self.organization.code}
+        return {"organization_code": self.organization.code, "temporal_context": self.temporal_context}
 
     def is_valid_breadcrumbs(self):
         return self.breadcrumbs_step < len(self.breadcrumbs)
 
     def build_breadcrumbs(self) -> list[Breadcrumb]:
-        kwargs = self.get_kwargs()
         selection = get_selection(self.request)
+        kwargs = self.get_kwargs()
 
         return [{"url": reverse("reports", kwargs=kwargs) + selection, "text": _("Reports")}]
 
@@ -154,14 +154,19 @@ class BaseReportView(OOIFilterView, ReportBreadcrumbs):
 
     def setup(self, request, *args, **kwargs):
         super().setup(request, *args, **kwargs)
-        self.selected_oois = self.get_ooi_pks()
+        # In live set mode the object list is resolved by the report runner, so
+        # the wizard only carries `ooi=all` and the filter querystring forward.
+        self.selected_oois = [] if self.is_live_set_selection() else self.get_ooi_pks()
         self.selected_report_types = self.get_report_type_ids()
 
     def get_ooi_selection(self) -> list[str]:
         return sorted(set(self.request.POST.getlist("ooi", [])))
 
+    def is_live_set_selection(self) -> bool:
+        return self.request.POST.get("object_selection", "") == "query"
+
     def all_oois_selected(self) -> bool:
-        return "all" in self.request.GET.getlist("ooi", [])
+        return "all" in self.request.GET.getlist("ooi", []) or "all" in self.get_ooi_selection()
 
     def get_ooi_pks(self) -> list[str]:
         if self.all_oois_selected():
@@ -169,6 +174,8 @@ class BaseReportView(OOIFilterView, ReportBreadcrumbs):
         return self.get_ooi_selection()
 
     def get_total_oois(self):
+        if self.all_oois_selected():
+            return OOIList(self.octopoes_api_connector, **self.get_queryset_params()).count
         return len(self.selected_oois)
 
     def get_report_ooi_types(self) -> set[type[OOI]]:
@@ -264,7 +271,7 @@ class BaseReportView(OOIFilterView, ReportBreadcrumbs):
         return report_types, len(report_types)
 
     def get_observed_at(self):
-        return self.observed_at if self.observed_at < datetime.now(timezone.utc) else datetime.now(timezone.utc)
+        return self.observed_at if self.observed_at < datetime.now(UTC) else datetime.now(UTC)
 
     def is_single_report(self) -> bool:
         return len(self.get_report_type_ids()) == 1
@@ -304,7 +311,7 @@ class BaseReportView(OOIFilterView, ReportBreadcrumbs):
             api_connector=self.octopoes_api_connector,
             bytes_client=self.bytes_client,
             ooi=report_recipe,
-            observed_at=datetime.now(timezone.utc),
+            observed_at=self.observed_at,
         )
         logger.info("ReportRecipe created", event_code=800091, report_recipe=report_recipe)
         return report_recipe
@@ -378,7 +385,8 @@ class ReportTypeSelectionView(BaseReportView, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["oois"] = self.get_oois()  # show listed oois in report type view.
+        if not self.all_oois_selected():
+            context["oois"] = self.get_oois()  # show listed oois in report type view.
         context["total_oois"] = self.get_total_oois()  # adds counter to the heading
 
         context["available_report_types"] = self.available_report_types  # shows tiles of report types
@@ -388,9 +396,6 @@ class ReportTypeSelectionView(BaseReportView, TemplateView):
         context["all_report_types_checked"] = len(self.get_report_type_ids()) == self.counted_report_types
 
         return context
-
-    def all_oois_selected(self) -> bool:
-        return "all" in self.request.POST.getlist("ooi", [])
 
 
 class ReportPluginView(BaseReportView, TemplateView):
@@ -536,10 +541,15 @@ class SaveReportView(BaseReportView, SchedulerView, FormView):
 
         self.create_report_schedule(report_recipe, start_datetime)
 
-        return redirect(reverse("scheduled_reports", kwargs={"organization_code": self.organization.code}))
+        return redirect(
+            reverse(
+                "scheduled_reports",
+                kwargs={"organization_code": self.organization.code, "temporal_context": self.temporal_context},
+            )
+        )
 
 
-class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboardItemFormMixin):
+class ViewReportView(SingleOOIMixin, TemplateView, AddDashboardItemFormMixin):
     """
     This will display reports using report_id from reports history.
     Will fetch Report OOI and recreate report with data saved in bytes.
@@ -547,12 +557,28 @@ class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboa
 
     add_dashboard_item_form = AddReportSectionDashboardItemForm
 
+    def get_single_ooi(self, pk: str | None = None, observed_at=None) -> OOI:
+        pk = pk or self.ooi_id
+        if not pk:
+            raise Http404("No OOI provided in the URL")
+        try:
+            validtime = observed_at + timedelta(seconds=5) if observed_at else self.latertime()
+            if pk.startswith("AssetReport"):
+                ooi = self.octopoes_api_connector.get(Reference.from_str(pk), valid_time=validtime)
+            else:
+                ooi = self.octopoes_api_connector.get_report(Reference.from_str(pk), valid_time=validtime)
+            return ooi
+        except Exception as e:
+            # TODO: raise the exception but let the handling be done by  the method that implements "get_single_ooi"
+            self.handle_connector_exception(e)
+            raise
+
     def setup(self, request, *args, **kwargs):
         super().setup(request, *args, **kwargs)
 
-        self.report_ooi = self.get_report_ooi()
+        self.report_type = get_report_by_id(self.ooi.report_type) if self.ooi.report_type else None
         self.report_data, self.input_oois, self.report_types, self.plugins = self.get_report_data()
-        self.recipe_ooi = self.get_recipe_ooi(self.report_ooi.report_recipe)
+        self.recipe_ooi = self.get_recipe_ooi(self.ooi.report_recipe)
 
     def post(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
         return self.add_to_dashboard()
@@ -562,7 +588,7 @@ class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboa
             response = {
                 "organization_code": self.organization.code,
                 "organization_name": self.organization.name,
-                "organization_tags": list(self.organization.tags.all()),
+                "organization_tags": [tag.name for tag in self.organization.tags.all()],
                 "data": self.report_data,
             }
 
@@ -580,39 +606,20 @@ class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboa
 
         return super().get(request, *args, **kwargs)
 
-    @property
-    def custom_observed_at(self):
-        return (
-            self.observed_at.replace(hour=23, minute=59, second=59, microsecond=999999)
-            if self.observed_at < datetime.now(timezone.utc)
-            else datetime.now(timezone.utc).replace(hour=23, minute=59, second=59, microsecond=999999)
-        )
-
-    def get_report_ooi(self) -> ReportOOI:
-        if "asset_report_id" in self.request.GET:
-            ooi_pk = self.request.GET.get("asset_report_id")
-            return self.octopoes_api_connector.get(Reference.from_str(ooi_pk), valid_time=self.custom_observed_at)
-
-        return self.octopoes_api_connector.get_report(
-            Reference.from_str(self.request.GET.get("report_id")), valid_time=self.custom_observed_at
-        )
-
     def get_recipe_ooi(self, recipe_id: str) -> ReportRecipe | None:
         return self.octopoes_api_connector.get(Reference.from_str(recipe_id), valid_time=self.observed_at)
 
     def get_template_names(self):
-        if self.report_ooi.report_type and issubclass(get_report_by_id(self.report_ooi.report_type), AggregateReport):
+        if self.report_type and issubclass(self.report_type, AggregateReport):
             return ["aggregate_report.html"]
-        if self.report_ooi.report_type and issubclass(
-            get_report_by_id(self.report_ooi.report_type), MultiOrganizationReport
-        ):
+        if self.report_type and issubclass(self.report_type, MultiOrganizationReport):
             return ["multi_report.html"]
         return ["generate_report.html"]
 
     def get_asset_reports(self) -> list[AssetReport]:
         return [
             report
-            for report in self.octopoes_api_connector.get_report(self.report_ooi.reference, self.observed_at).input_oois
+            for report in self.octopoes_api_connector.get_report(self.ooi.reference, self.latertime()).input_oois
             if isinstance(report, AssetReport)
         ]
 
@@ -665,19 +672,19 @@ class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboa
     ) -> tuple[
         dict[str, dict[str, dict[str, Any]]], list[AssetReport], list[dict[str, Any]], list[dict[str, list[Plugin]]]
     ]:
-        report_data: dict[str, Any] = self.get_report_data_from_bytes([self.report_ooi])[0][1]
+        report_data: dict[str, Any] = self.get_report_data_from_bytes([self.ooi])[0][1]
 
         report_types = self.get_report_types(report_data["input_data"]["report_types"])
         plugins = self.get_plugins(report_data["input_data"]["plugins"])
         oois = self.get_input_oois(report_data["input_data"]["input_oois"])
 
-        report_data[self.report_ooi.report_type] = {}
+        report_data[self.ooi.report_type] = {}
 
         for ooi in oois:
-            report_data[self.report_ooi.report_type][ooi.primary_key] = {
+            report_data[self.ooi.report_type][ooi.primary_key] = {
                 "data": report_data["report_data"],
-                "template": self.report_ooi.template,
-                "report_name": self.report_ooi.name,
+                "template": self.ooi.template,
+                "report_name": self.ooi.name,
             } | report_data["input_data"]
 
         return report_data, oois, report_types, plugins
@@ -687,13 +694,13 @@ class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboa
     ) -> tuple[
         dict[str, dict[str, dict[str, Any]]], list[AssetReport], list[dict[str, Any]], list[dict[str, list[Plugin]]]
     ]:
-        report_data = self.get_report_data_from_bytes([self.report_ooi])[0][1]
+        report_data = self.get_report_data_from_bytes([self.ooi])[0][1]
         report_types = self.get_report_types(report_data["input_data"]["report_types"])
         plugins = self.get_plugins(report_data["input_data"]["plugins"])
         if settings.ASSET_REPORTS:
-            oois = self.get_input_oois(list({asset_ooi.input_ooi for asset_ooi in self.report_ooi.input_oois}))
+            oois = self.get_input_oois(list({asset_ooi.input_ooi for asset_ooi in self.ooi.input_oois}))
         else:
-            oois = self.get_input_oois(list({input_ooi for input_ooi in self.report_ooi.input_oois}))
+            oois = self.get_input_oois(list({*self.ooi.input_oois}))
 
         return report_data, oois, report_types, plugins
 
@@ -720,14 +727,14 @@ class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboa
         oois = self.get_input_oois(list(ooi_pks))
         report_type_ids = {child_report.report_type for child_report in asset_reports}
         report_types = self.get_report_types(report_type_ids)
-        plugins = self.get_plugins(self.get_report_data_from_bytes([self.report_ooi])[0][1]["input_data"]["plugins"])
+        plugins = self.get_plugins(self.get_report_data_from_bytes([self.ooi])[0][1]["input_data"]["plugins"])
 
         return report_data, oois, report_types, plugins
 
     def get_report_data(self):
-        if issubclass(get_report_by_id(self.report_ooi.report_type), ConcatenatedReport):
+        if self.report_type and issubclass(self.report_type, ConcatenatedReport):
             return self.get_report_data_concatenated_report()
-        if issubclass(get_report_by_id(self.report_ooi.report_type), AggregateReport | MultiOrganizationReport):
+        if self.report_type and issubclass(self.report_type, AggregateReport | MultiOrganizationReport):
             return self.get_report_data_aggregate_report_or_multi_report()
 
         return self.get_report_data_single_report()
@@ -735,18 +742,34 @@ class ViewReportView(ObservedAtMixin, OrganizationView, TemplateView, AddDashboa
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["report_data"] = self.report_data
-        context["report_ooi"] = self.report_ooi
+        context["report_ooi"] = self.ooi
         context["recipe_ooi"] = self.recipe_ooi
         context["oois"] = self.input_oois
         context["report_types"] = self.report_types
         context["plugins"] = self.plugins
         context["report_download_json_url"] = url_with_querystring(
-            reverse("view_report", kwargs={"organization_code": self.organization.code}),
+            reverse(
+                "view_report",
+                kwargs={
+                    "organization_code": self.organization.code,
+                    "temporal_context": self.observed_at,
+                    "ooi": self.ooi_id,
+                },
+            ),
             True,
             **dict(json="true", **self.request.GET),
         )
         context["report_download_pdf_url"] = url_with_querystring(
-            reverse("view_report_pdf", kwargs={"organization_code": self.organization.code}), True, **self.request.GET
+            reverse(
+                "view_report_pdf",
+                kwargs={
+                    "organization_code": self.organization.code,
+                    "temporal_context": self.observed_at,
+                    "ooi": self.ooi_id,
+                },
+            ),
+            True,
+            **self.request.GET,
         )
 
         return context
@@ -758,10 +781,8 @@ class ViewReportPDFView(ViewReportView, WeasyTemplateResponseMixin):
     pdf_options = {"pdf_variant": "pdf/ua-1"}
 
     def get_template_names(self):
-        if self.report_ooi.report_type and issubclass(get_report_by_id(self.report_ooi.report_type), AggregateReport):
+        if self.report_type and issubclass(self.report_type, AggregateReport):
             return ["aggregate_report_pdf.html"]
-        if self.report_ooi.report_type and issubclass(
-            get_report_by_id(self.report_ooi.report_type), MultiOrganizationReport
-        ):
+        if self.report_type and issubclass(self.report_type, MultiOrganizationReport):
             return ["multi_report_pdf.html"]
         return ["generate_report_pdf.html"]

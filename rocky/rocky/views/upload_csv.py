@@ -1,6 +1,6 @@
 import csv
 import io
-from datetime import datetime, timezone
+import ipaddress
 from typing import Any, ClassVar
 from uuid import uuid4
 
@@ -8,19 +8,20 @@ from account.mixins import OrganizationPermissionRequiredMixin, OrganizationView
 from django.contrib import messages
 from django.shortcuts import redirect
 from django.urls import reverse
-from django.urls.base import reverse_lazy
 from django.utils.translation import gettext as _
 from django.views.generic.edit import FormView
 from httpx import HTTPError
 from pydantic import ValidationError
 from tools.forms.upload_csv import CSV_ERRORS
 from tools.forms.upload_oois import UploadOOICSVForm
+from tools.view_helpers import Breadcrumb, BreadcrumbsMixin
 
 from octopoes.api.models import Declaration
 from octopoes.models import OOI, Reference
 from octopoes.models.ooi.dns.zone import Hostname
 from octopoes.models.ooi.network import IPAddressV4, IPAddressV6, Network
 from octopoes.models.ooi.web import URL
+from rocky.views.mixins import ObservedAtMixin
 
 CSV_CRITERIA = [
     _("Add column titles. Followed by each object on a new line."),
@@ -45,7 +46,7 @@ CSV_CRITERIA = [
 CLEARANCE_VALUES = ["0", "1", "2", "3", "4"]
 
 
-class UploadCSV(OrganizationPermissionRequiredMixin, OrganizationView, FormView):
+class UploadCSV(OrganizationPermissionRequiredMixin, BreadcrumbsMixin, ObservedAtMixin, OrganizationView, FormView):
     template_name = "upload_csv.html"
     form_class = UploadOOICSVForm
     permission_required = "tools.can_scan_organization"
@@ -64,18 +65,18 @@ class UploadCSV(OrganizationPermissionRequiredMixin, OrganizationView, FormView)
         if not self.organization:
             self.add_error_notification(CSV_ERRORS["no_org"])
 
+    def build_breadcrumbs(self) -> list[Breadcrumb]:
+        kwargs = {"organization_code": self.organization.code, "temporal_context": self.kwargs.get("temporal_context")}
+        return [
+            {"url": reverse("ooi_list", kwargs=kwargs), "text": _("Objects")},
+            {"url": reverse("upload_csv", kwargs=kwargs), "text": _("Upload CSV")},
+        ]
+
     def get_success_url(self):
-        return reverse_lazy("ooi_list", kwargs={"organization_code": self.organization.code})
+        return self.build_breadcrumbs()[0]["url"]
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context["breadcrumbs"] = [
-            {"url": reverse("ooi_list", kwargs={"organization_code": self.organization.code}), "text": _("Objects")},
-            {
-                "url": reverse("upload_csv", kwargs={"organization_code": self.organization.code}),
-                "text": _("Upload CSV"),
-            },
-        ]
         context["criteria"] = CSV_CRITERIA
         return context
 
@@ -100,10 +101,27 @@ class UploadCSV(OrganizationPermissionRequiredMixin, OrganizationView, FormView)
 
         return ooi
 
+    def _resolve_ooi_type(self, ooi_type_name: str, values: dict[str, str]) -> type[OOI]:
+        """Resolve the concrete OOI class for a CSV row.
+
+        ``IPAddress`` is a convenience type that autodetects IPv4 or IPv6 per
+        row, so a single CSV file may contain both address families. Any other
+        type is looked up directly in :attr:`ooi_types`.
+        """
+        if ooi_type_name == "IPAddress":
+            address = values.get("address")
+            try:
+                return IPAddressV6 if ipaddress.ip_address(address or "").version == 6 else IPAddressV4
+            except ValueError:
+                # Let pydantic raise the validation error for this row.
+                return IPAddressV4
+
+        return self.ooi_types[ooi_type_name]["type"]
+
     def get_ooi_from_csv(self, ooi_type_name: str, values: dict[str, str]) -> tuple[OOI, int | None, list[Declaration]]:
         key = "clearance"
         level = int(values[key]) if key in values and values[key] in CLEARANCE_VALUES else None
-        ooi_type = self.ooi_types[ooi_type_name]["type"]
+        ooi_type = self._resolve_ooi_type(ooi_type_name, values)
         ooi_fields = [
             (field, model_field.annotation == Reference, model_field.is_required())
             for field, model_field in ooi_type.model_fields.items()
@@ -116,7 +134,7 @@ class UploadCSV(OrganizationPermissionRequiredMixin, OrganizationView, FormView)
             if is_reference and required:
                 try:
                     referenced_ooi = self.get_or_create_reference(field, values.get(field))
-                    declarations.append(Declaration(ooi=referenced_ooi, valid_time=datetime.now(timezone.utc)))
+                    declarations.append(Declaration(ooi=referenced_ooi, valid_time=self.observed_at))
                     kwargs[field] = referenced_ooi.reference
                 except IndexError:
                     if required:
@@ -133,7 +151,7 @@ class UploadCSV(OrganizationPermissionRequiredMixin, OrganizationView, FormView)
 
     def form_valid(self, form):
         if not self.process_csv(form):
-            return redirect("upload_csv", organization_code=self.organization.code)
+            return redirect(self.build_breadcrumbs()[1]["url"])
         return super().form_valid(form)
 
     def add_error_notification(self, error_message):
@@ -151,11 +169,11 @@ class UploadCSV(OrganizationPermissionRequiredMixin, OrganizationView, FormView)
         csv_raw_data = csv_file.read()
 
         task_id = uuid4()
-        self.bytes_client.add_manual_proof(task_id, csv_raw_data, manual_mime_types={"manual/csv"})
 
         csv_data = io.StringIO(csv_raw_data.decode("UTF-8"))
         rows_with_error = []
         oois = []
+        skipped_clearance_levels = False
         try:
             for row_number, row in enumerate(csv.DictReader(csv_data, delimiter=",", quotechar='"'), start=1):
                 if not row:
@@ -164,19 +182,29 @@ class UploadCSV(OrganizationPermissionRequiredMixin, OrganizationView, FormView)
                     ooi, level, declarations = self.get_ooi_from_csv(object_type, row)
                     if declarations:
                         oois.extend(declarations)
-                    oois.append(Declaration(ooi=ooi, valid_time=datetime.now(timezone.utc), task_id=task_id))
-                    if isinstance(level, int):
+                    oois.append(Declaration(ooi=ooi, valid_time=self.observed_at, task_id=task_id))
+                    if isinstance(level, int) and not self.is_temporal_view:
                         self.raise_clearance_level(ooi.reference, level)
+                    if isinstance(level, int) and self.is_temporal_view:
+                        skipped_clearance_levels = True
                 except ValidationError:
                     rows_with_error.append(row_number)
-
             if rows_with_error:
                 message = _("Object(s) could not be created for row number(s): ") + ", ".join(map(str, rows_with_error))
                 return self.add_error_notification(message)
+            if skipped_clearance_levels:
+                temporal_type = _("historic") if self.is_historic_view else _("future")
+                self.add_error_notification(
+                    _(f"Clearance levels could not be set, due to {temporal_type} date selected.")
+                )
 
             self.add_success_notification(_("Object(s) successfully added."))
         except (csv.Error, IndexError):
             return self.add_error_notification(CSV_ERRORS["csv_error"])
+
+        # Only store the raw proof after validation succeeds, so failed
+        # uploads don't trigger normalizers that create duplicate objects (#3781)
+        self.bytes_client.add_manual_proof(task_id, csv_raw_data, manual_mime_types={"manual/csv"})
 
         try:
             self.octopoes_api_connector.save_many_declarations(oois, sync=True)

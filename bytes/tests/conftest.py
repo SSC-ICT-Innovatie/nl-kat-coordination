@@ -5,6 +5,7 @@ from pathlib import Path
 import alembic.config
 import pytest
 from pydantic import ValidationError
+from sqlalchemy import text
 from sqlalchemy.orm import sessionmaker
 from starlette.testclient import TestClient
 
@@ -42,7 +43,8 @@ def settings(tmpdir):
 
 @pytest.fixture
 def test_client(settings: Settings) -> TestClient:
-    from bytes.api import app  # import creates a Settings object requiring proper env variables
+    # import creates a Settings object requiring proper env variables
+    from bytes.api import app  # noqa: PLC0415
 
     return TestClient(app)
 
@@ -79,9 +81,8 @@ def meta_repository(
 
     session.commit()
 
-    sessionmaker(bind=engine, autocommit=True)().execute(
-        ";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables])
-    )
+    with engine.begin() as connection:
+        connection.execute(text(";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables])))
 
 
 @pytest.fixture
@@ -94,9 +95,8 @@ def bytes_api_client(settings) -> Iterator[BytesAPIClient]:
 
     yield client
 
-    sessionmaker(
-        bind=get_engine(str(settings.db_uri), pool_size=settings.db_connection_pool_size), autocommit=True
-    )().execute(";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables]))
+    with get_engine(str(settings.db_uri), pool_size=settings.db_connection_pool_size).begin() as connection:
+        connection.execute(text(";".join([f"TRUNCATE TABLE {t} CASCADE" for t in SQL_BASE.metadata.tables])))
 
 
 @pytest.fixture

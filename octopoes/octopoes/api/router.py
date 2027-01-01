@@ -34,7 +34,7 @@ from octopoes.models.tree import ReferenceTree
 from octopoes.models.types import type_by_name
 from octopoes.repositories.origin_repository import XTDBOriginRepository
 from octopoes.xtdb.client import Operation, OperationType, XTDBSession
-from octopoes.xtdb.exceptions import XTDBException
+from octopoes.xtdb.exceptions import NodeNotFound, XTDBException
 from octopoes.xtdb.query import Aliased
 from octopoes.xtdb.query import Query as XTDBQuery
 
@@ -446,7 +446,10 @@ def get_scan_profile_inheritance(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="OOI does not have a scanprofile")
 
     start = InheritanceSection(
-        reference=ooi.reference, level=ooi.scan_profile.level, scan_profile_type=ooi.scan_profile.scan_profile_type
+        reference=ooi.reference,
+        level=ooi.scan_profile.level,
+        inherited_level=None,
+        scan_profile_type=ooi.scan_profile.scan_profile_type,
     )
     if ooi.scan_profile.scan_profile_type == ScanProfileType.DECLARED.value:
         return [start]
@@ -457,6 +460,7 @@ def get_scan_profile_inheritance(
 def list_findings(
     exclude_muted: bool = True,
     only_muted: bool = False,
+    only_muted_kind: Literal["muted", "false_positive", "accepted"] | None = None,
     offset: int = DEFAULT_OFFSET,
     limit: int = DEFAULT_LIMIT,
     octopoes: OctopoesService = Depends(octopoes_service),
@@ -467,7 +471,16 @@ def list_findings(
     asc_desc: Literal["asc", "desc"] = "desc",
 ) -> Paginated[Finding]:
     return octopoes.ooi_repository.list_findings(
-        severities, valid_time, exclude_muted, only_muted, offset, limit, search_string, order_by, asc_desc
+        severities,
+        valid_time,
+        exclude_muted,
+        only_muted,
+        offset,
+        limit,
+        search_string,
+        order_by,
+        asc_desc,
+        only_muted_kind,
     )
 
 
@@ -512,6 +525,10 @@ def delete_node(xtdb_session_: XTDBSession = Depends(xtdb_session)) -> None:
     try:
         xtdb_session_.client.delete_node()
         xtdb_session_.commit()
+    except NodeNotFound:
+        # NodeNotFound is an XTDBException: let the app's handler answer 404 "Node not found", which Rocky treats as
+        # an already deleted node, instead of a 500.
+        raise
     except XTDBException as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Deleting node failed") from e
 
