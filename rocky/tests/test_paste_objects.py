@@ -421,10 +421,11 @@ def test_paste_objects_client_cannot_declare_clearance(
     )
     response = PasteObjects.as_view()(request, organization_code=client_member.organization.code, temporal_context=None)
 
-    # The posted level is not even a valid choice for a client member,
-    # so the form re-renders (back at step 1) and nothing is declared.
+    # The posted level is not even a valid choice for a client member, so
+    # the review step re-renders with the error and nothing is declared.
     assert response.status_code == 200
-    assertNotContains(response, "Step 2 of 2")
+    assertContains(response, "Step 2 of 2")
+    assertContains(response, "Select a valid choice")
     mock_organization_view_octopoes().save_many_scan_profiles.assert_not_called()
     mock_organization_view_octopoes().save_many_declarations.assert_not_called()
 
@@ -478,7 +479,9 @@ def test_paste_objects_bytes_failure(rf, redteam_member, mock_organization_view_
     assert response.status_code == 302
     mock_organization_view_octopoes().save_many_declarations.assert_called_once()
     messages = list(request._messages)
-    assert "Failed to save data" in messages[0].message
+    # The objects were saved before Bytes failed: the message must not claim otherwise.
+    assert "The objects were added, but the pasted text could not be stored as evidence" in messages[0].message
+    assert "Failed to save data" not in messages[0].message
 
 
 def test_paste_objects_no_evidence_for_failed_save(
@@ -521,3 +524,45 @@ def test_paste_objects_clearance_failure_message(
     assert response.status_code == 302
     messages = list(request._messages)
     assert "Could not set the requested clearance level." in messages[0].message
+
+
+def test_paste_objects_review_counts_unique_objects(rf, redteam_member, mock_organization_view_octopoes):
+    """The review page counts what will be added, like the success message:
+    duplicates (also differing only in case) are one object (#5597)."""
+    request = paste_request(
+        rf,
+        redteam_member,
+        "Dup.example.com\ndup.example.com\ndup.example.com\nok.example.com",
+        mock_organization_view_octopoes=mock_organization_view_octopoes,
+    )
+    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+
+    assert response.status_code == 200
+    assertContains(response, "Objects — 2 objects will be added:")
+    assert len(response.context_data["parsed"]) == 2
+
+
+def test_paste_objects_invalid_clearance_shows_error_at_review_step(
+    rf, redteam_member, mock_organization_view_octopoes, mock_bytes_client
+):
+    """A clearance level above the member's maximum, posted at step 2, re-renders
+    the review step with the error instead of silently returning to step 1 (#5597)."""
+    redteam_member.acknowledged_clearance_level = 1
+    redteam_member.trusted_clearance_level = 1
+    redteam_member.save()
+
+    request = paste_request(
+        rf,
+        redteam_member,
+        "example.com",
+        step="2",
+        clearance_level="3",
+        mock_organization_view_octopoes=mock_organization_view_octopoes,
+    )
+    response = PasteObjects.as_view()(request, organization_code=redteam_member.organization.code)
+
+    assert response.status_code == 200
+    assertContains(response, "Step 2 of 2")
+    assertContains(response, "Select a valid choice")
+    mock_organization_view_octopoes().save_many_declarations.assert_not_called()
+    mock_bytes_client().add_manual_proof.assert_not_called()

@@ -7906,6 +7906,13 @@ msgid "Failed to save data from the pasted objects"
 msgstr ""
 
 #: rocky/views/paste_objects.py
+msgid ""
+"The objects were added, but the pasted text could not be stored as evidence, "
+"so no clearance level was declared. Submitting the same objects again is "
+"safe."
+msgstr ""
+
+#: rocky/views/paste_objects.py
 msgid "Object(s) successfully added: "
 msgstr ""
 
