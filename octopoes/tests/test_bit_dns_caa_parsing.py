@@ -59,3 +59,28 @@ def test_caa_issue_multiple_accounturi_yields_finding():
     findings = [r for r in results if isinstance(r, Finding)]
     assert len(findings) == 1
     assert findings[0].finding_type == Reference.from_str("KATFindingType|KAT-CAA-ACCOUNTURI")
+
+
+@pytest.mark.parametrize("value", ["mailto:security@exa mple.com", "https://exa mple.com/", "https://[::1/caa"])
+def test_caa_iodef_invalid_value_yields_finding(value):
+    """A record value that fails validation is a malformed record: a finding, no OOIs."""
+    results = list(run(_caa(CAATAGS.IODEF, value), [], {}))
+
+    findings = [r for r in results if isinstance(r, Finding)]
+    assert len(findings) == 1
+    assert findings[0].finding_type == Reference.from_str("KATFindingType|KAT-CAA-IODEF")
+    assert not [r for r in results if r.object_type in ("Hostname", "EmailAddress", "URL")]
+
+
+def test_caa_iodef_model_error_is_not_turned_into_a_finding(monkeypatch):
+    """A programming error in building the OOIs must surface, not become a
+    KAT-CAA-IODEF finding for every valid record (as in the #5564 review, where
+    EmailAddress was built with a wrong field name)."""
+    import bits.dns_caa_parsing.dns_caa_parsing as bit_module
+    from pydantic import ValidationError
+
+    real_email_address = bit_module.EmailAddress
+    monkeypatch.setattr(bit_module, "EmailAddress", lambda **kwargs: real_email_address(localpart=kwargs["localpart"]))
+
+    with pytest.raises(ValidationError):
+        list(run(_caa(CAATAGS.IODEF, "mailto:security@example.com"), [], {}))

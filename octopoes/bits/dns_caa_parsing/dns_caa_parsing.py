@@ -31,10 +31,17 @@ def run(record: DNSCAARecord, additional_oois: list[OOI], config: dict[str, Any]
     if record.tag == CAATAGS.IODEF:
         value = record.value.strip()
         network = Network(name=record.hostname.tokenized.network.name).reference
+        # Only the steps that validate the untrusted record value are guarded:
+        # an error there is a malformed record and becomes a finding. Model
+        # construction on values that already passed validation is not
+        # guarded, so a programming error crashes instead of turning every
+        # record into a false KAT-CAA-IODEF finding.
         try:
             parsed = urlsplit(value)
             scheme = parsed.scheme.lower()
-
+        except ValueError as exc:
+            findings.append(("KAT-CAA-IODEF", f"Invalid iodef URI in CAA record: {exc}"))
+        else:
             if scheme == "mailto":
                 address = parsed.path
 
@@ -46,24 +53,30 @@ def run(record: DNSCAARecord, additional_oois: list[OOI], config: dict[str, Any]
                     if not localpart or not hostname:
                         findings.append(("KAT-CAA-IODEF", "Missing localpart or hostname in CAA iodef mailto URI."))
                     else:
-                        hostnameobj = Hostname(name=hostname.lower(), network=network)
-                        emailaddress = EmailAddress(localpart=localpart, domain=hostnameobj.reference)
+                        try:
+                            hostnameobj = Hostname(name=hostname.lower(), network=network)
+                        except ValidationError as exc:
+                            findings.append(("KAT-CAA-IODEF", f"Invalid iodef URI in CAA record: {exc}"))
+                        else:
+                            emailaddress = EmailAddress(localpart=localpart, domain=hostnameobj.reference)
 
-                        yield hostnameobj
-                        yield emailaddress
-                        yield EmailAddressInstance(emailaddress=emailaddress.reference, location=record.reference)
+                            yield hostnameobj
+                            yield emailaddress
+                            yield EmailAddressInstance(emailaddress=emailaddress.reference, location=record.reference)
 
             elif scheme in ("http", "https"):
-                if not parsed.netloc or not parsed.hostname:
-                    findings.append(("KAT-CAA-IODEF", "Malformed HTTP(S) URI in CAA iodef record."))
+                try:
+                    url = URL(network=network, raw=value) if parsed.netloc and parsed.hostname else None
+                except (ValueError, ValidationError) as exc:
+                    findings.append(("KAT-CAA-IODEF", f"Invalid iodef URI in CAA record: {exc}"))
                 else:
-                    yield URL(network=network, raw=value)
+                    if url is None:
+                        findings.append(("KAT-CAA-IODEF", "Malformed HTTP(S) URI in CAA iodef record."))
+                    else:
+                        yield url
 
             else:
                 findings.append(("KAT-CAA-IODEF", f"Unsupported URI scheme '{scheme}' in CAA iodef record."))
-
-        except (ValueError, ValidationError) as exc:
-            findings.append(("KAT-CAA-IODEF", f"Invalid iodef URI in CAA record: {exc}"))
 
     elif record.tag in (CAATAGS.ISSUE, CAATAGS.ISSUEWILD):
         parameters = parse_caa_parameters(record.value)
