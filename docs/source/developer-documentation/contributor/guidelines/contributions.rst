@@ -104,8 +104,8 @@ Actively enforcing these guidelines makes that the entire project benefits in qu
 
 Code of Conduct
 ===============
-See the `Code of Conduct of the Ministry of Health, Welfare, and Sport <https://github.com/minvws/.github/blob/main/CODE_OF_CONDUCT.md>`_.
+See the `Contributor guidelines <https://docs.openkat.nl/developer-documentation/contributor/guidelines/contributions.html#code-of-conduct>`_ of this project.
 
 Security
 ========
-See the `Responsible Disclosure Statement of the Ministry of Health, Welfare, and Sport <https://github.com/minvws/.github/blob/main/SECURITY.md>`_.
+See the `Responsible Disclosure Statement <https://github.com/SSC-ICT-Innovatie/nl-kat-coordination/blob/main/SECURITY.md>`_ of this project.
