@@ -1,4 +1,5 @@
 from enum import Enum
+from functools import cache
 from typing import Literal
 
 from pydantic import AnyUrl, ValidationError
@@ -8,7 +9,7 @@ from octopoes.models.ooi.certificate import X509Certificate
 from octopoes.models.ooi.dns.zone import Hostname
 from octopoes.models.ooi.network import IPAddress, Network
 from octopoes.models.ooi.service import IPService
-from octopoes.models.persistence import ReferenceField
+from octopoes.models.persistence import ReferenceField, ScanLevelRule
 
 
 def format_web_url_token(token: PrimaryKeyToken) -> str:
@@ -198,11 +199,51 @@ class URL(OOI):
         return f"{reference.tokenized.raw} @{reference.tokenized.network.name}"
 
 
+@cache
+def _domain_extractor():
+    # Imported here because not every service that loads the models has tldextract installed
+    import tldextract  # noqa: PLC0415
+
+    # The private section of the public suffix list keeps customers of a shared platform
+    # apart: a.github.io and b.github.io have different owners.
+    return tldextract.TLDExtract(include_psl_private_domains=True)
+
+
+def registrable_domain(hostname: str) -> str:
+    return _domain_extractor()(hostname).top_domain_under_public_suffix
+
+
+def header_url_scan_level(header_url: OOI) -> int:
+    """Level 2 for a redirect within the same registrable domain, level 1 for every other URL in a header.
+
+    Level 2 is what it takes to scan the page behind the redirect. The header comes from the
+    scanned server, so it must not be able to clear a URL that belongs to someone else.
+    """
+    t = header_url.reference.tokenized
+    if t.header.key.lower() != "location":
+        return 1
+
+    # An IP address has no registrable domain, so it never matches
+    netloc = t.header.resource.web_url.netloc.root
+    source = registrable_domain(netloc.get("name") or netloc.get("address") or "")
+    target = registrable_domain(AnyUrl(t.url.raw).host or "")
+
+    return 2 if source and source == target else 1
+
+
 class HTTPHeaderURL(OOI):
     object_type: Literal["HTTPHeaderURL"] = "HTTPHeaderURL"
 
-    header: Reference = ReferenceField(HTTPHeader, max_issue_scan_level=0, max_inherit_scan_level=1)
-    url: Reference = ReferenceField(URL, max_issue_scan_level=1, max_inherit_scan_level=0)
+    header: Reference = ReferenceField(
+        HTTPHeader,
+        max_issue_scan_level=0,
+        max_inherit_scan_level=ScanLevelRule(2, lambda header, header_url: header_url_scan_level(header_url)),
+    )
+    url: Reference = ReferenceField(
+        URL,
+        max_issue_scan_level=ScanLevelRule(2, lambda header_url, url: header_url_scan_level(header_url)),
+        max_inherit_scan_level=0,
+    )
 
     _natural_key_attrs = ["header", "url"]
     _reverse_relation_names = {"header": "urls", "url": "headers_containing_url"}

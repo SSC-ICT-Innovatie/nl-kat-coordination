@@ -1,4 +1,6 @@
 import inspect
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from pydantic import Field
@@ -15,11 +17,34 @@ _ALLOWED_FIELD_KWARGS = {
 }
 
 
+@dataclass(frozen=True)
+class ScanLevelRule:
+    """A maximum scan level that depends on the two objects involved.
+
+    `level` receives the object that gives the level and the object that receives it. Its
+    result never exceeds `maximum`, which is also the value shown in the JSON schema.
+    """
+
+    maximum: int
+    level: Callable[[OOI, OOI], int]
+
+    def __call__(self, giving: OOI, receiving: OOI) -> int:
+        return min(self.maximum, self.level(giving, receiving))
+
+
+@dataclass(frozen=True)
+class ScanLevelRules:
+    """Field metadata: functions do not fit in `json_schema_extra`, which has to be serializable."""
+
+    issue: ScanLevelRule | None = None
+    inherit: ScanLevelRule | None = None
+
+
 def ReferenceField(
     object_type: str | type[OOI],
     *,
-    max_issue_scan_level: int | None = None,
-    max_inherit_scan_level: int | None = None,
+    max_issue_scan_level: int | ScanLevelRule | None = None,
+    max_inherit_scan_level: int | ScanLevelRule | None = None,
     **kwargs: Any,
 ) -> FieldInfo:
     if not isinstance(object_type, str):
@@ -33,6 +58,17 @@ def ReferenceField(
     # Always inject your metadata
     json_schema_extra["object_type"] = object_type
 
+    rules = ScanLevelRules(
+        issue=max_issue_scan_level if isinstance(max_issue_scan_level, ScanLevelRule) else None,
+        inherit=max_inherit_scan_level if isinstance(max_inherit_scan_level, ScanLevelRule) else None,
+    )
+
+    if rules.issue is not None:
+        max_issue_scan_level = rules.issue.maximum
+
+    if rules.inherit is not None:
+        max_inherit_scan_level = rules.inherit.maximum
+
     if max_issue_scan_level is not None:
         json_schema_extra["max_issue_scan_level"] = max_issue_scan_level
 
@@ -45,4 +81,8 @@ def ReferenceField(
         elif value is not None:
             json_schema_extra[key] = value
 
-    return Field(**field_kwargs, json_schema_extra=json_schema_extra)
+    field = Field(**field_kwargs, json_schema_extra=json_schema_extra)
+    if rules.issue is not None or rules.inherit is not None:
+        field.metadata.append(rules)
+
+    return field

@@ -32,11 +32,13 @@ from octopoes.models.ooi.config import Config
 from octopoes.models.origin import Origin, OriginParameter, OriginType
 from octopoes.models.pagination import Paginated
 from octopoes.models.path import (
+    Direction,
     Path,
     Segment,
     get_max_scan_level_inheritance,
     get_max_scan_level_issuance,
     get_paths_to_neighbours,
+    get_scan_level_rule,
 )
 from octopoes.models.transaction import TransactionRecord
 from octopoes.models.tree import ReferenceTree
@@ -273,6 +275,30 @@ class OctopoesService:
     def check_path_level(path_level: int | None, current_level: int) -> bool:
         return path_level is not None and path_level >= current_level
 
+    def _list_neighbours_by_rule(self, oois: set[OOI], path: Path, level: int, valid_time: datetime) -> set[OOI]:
+        """Return the neighbours over this path that may receive `level` from at least one of the given objects."""
+        segment = path.segments[0]
+        rule = get_scan_level_rule(segment)
+        if rule is None:
+            raise ValueError(f"Path {path} has no scan level rule")
+
+        givers: dict[Reference, list[OOI]] = {}
+        for ooi in oois:
+            key = ooi.reference if segment.direction == Direction.INCOMING else getattr(ooi, segment.property_name)
+            givers.setdefault(key, []).append(ooi)
+
+        allowed = set()
+        for neighbour in self.ooi_repository.list_neighbours({ooi.reference for ooi in oois}, {path}, valid_time):
+            key = (
+                getattr(neighbour, segment.property_name)
+                if segment.direction == Direction.INCOMING
+                else neighbour.reference
+            )
+            if any(rule(giver, neighbour) >= level for giver in givers.get(key, [])):
+                allowed.add(neighbour)
+
+        return allowed
+
     def recalculate_scan_profiles(self, valid_time: datetime) -> None:
         # fetch all scan profiles
         all_scan_profiles = self.scan_profile_repository.list_scan_profiles(None, valid_time=valid_time)
@@ -321,7 +347,14 @@ class OctopoesService:
 
                     # find all neighbours
                     references = {ooi.reference for ooi in current_ooi_set}
-                    next_level = self.ooi_repository.list_neighbours(references, paths, valid_time)
+                    paths_with_rule = {path for path in paths if get_scan_level_rule(path.segments[0]) is not None}
+                    next_level = set()
+                    if paths - paths_with_rule:
+                        next_level |= self.ooi_repository.list_neighbours(
+                            references, paths - paths_with_rule, valid_time
+                        )
+                    for path in paths_with_rule:
+                        next_level |= self._list_neighbours_by_rule(current_ooi_set, path, current_level, valid_time)
 
                     # assign scan levels to newly found oois and add to next iteration
                     for ooi in next_level:
@@ -588,11 +621,19 @@ class OctopoesService:
             if max_inheritance_level is None or max_inheritance_level < required_level:
                 continue
 
+            # Rules are defined from the giving object, which is the neighbour here
+            rule = get_scan_level_rule(segment.reverse())
+            receiving_ooi = self.get_ooi(reference, valid_time) if rule is not None else None
+
             for neighbour in neighbours:
                 if neighbour.reference in visited:
                     continue
 
-                eligible_edges.append((segment, neighbour, max_inheritance_level))
+                level = max_inheritance_level
+                if rule is not None and receiving_ooi is not None:
+                    level = rule(neighbour, receiving_ooi)
+
+                eligible_edges.append((segment, neighbour, level))
 
         if not eligible_edges:
             return inheritance_chain
