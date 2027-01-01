@@ -364,3 +364,22 @@ def test_expired_intermediate_fires_on_the_intermediate(trust_store):
     expired = finding_types(output)["KATFindingType|KAT-CERTIFICATE-EXPIRED"]
 
     assert [str(f.ooi) for f in expired] == [f"X509CertificateV2|{intermediate.fingerprint(SHA256()).hex()}"]
+
+
+def test_trust_anchors_skip_a_certificate_that_cannot_be_parsed(monkeypatch, caplog):
+    """One anchor that cryptography refuses must not empty the trust store:
+    the others are still loaded and the bad one is skipped with a warning."""
+    good, _ = make_cert("Good Root CA")
+    unparsable = b"\x30\x03\x02\x01\x00"
+
+    class StubContext:
+        def get_ca_certs(self, binary_form=False):
+            return [good.public_bytes(serialization.Encoding.DER), unparsable]
+
+    monkeypatch.setattr(normalize.ssl, "create_default_context", StubContext)
+
+    with caplog.at_level("WARNING"):
+        anchors = normalize._trust_anchors.__wrapped__()
+
+    assert anchors == (good,)
+    assert any("cannot be parsed" in record.message for record in caplog.records)
