@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from io import BytesIO
 
 from pytest_django.asserts import assertContains
@@ -26,10 +26,7 @@ def test_upload_empty(rf, redteam_member, mock_organization_view_octopoes, mock_
     example_file = BytesIO(b"")
 
     request = setup_request(
-        rf.post(
-            "upload_raw",
-            {"mime_types": "Hostname", "raw_file": example_file, "ooi_id": network, "date": datetime.now(timezone.utc)},
-        ),
+        rf.post("upload_raw", {"mime_types": "Hostname", "raw_file": example_file, "ooi_id": network}),
         redteam_member.user,
     )
     response = UploadRaw.as_view()(request, organization_code=redteam_member.organization.code)
@@ -43,13 +40,13 @@ def test_upload_raw(rf, redteam_member, mock_organization_view_octopoes, mock_by
     example_file = BytesIO(b"abc")
     example_file.name = "test"
 
-    date = datetime.now(timezone.utc)
+    date = datetime.now(UTC)
 
     request = setup_request(
-        rf.post("upload_raw", {"mime_types": "abc/def,ghi", "raw_file": example_file, "ooi_id": network, "date": date}),
+        rf.post("upload_raw", {"mime_types": "abc/def,ghi", "raw_file": example_file, "ooi_id": network}),
         redteam_member.user,
     )
-    response = UploadRaw.as_view()(request, organization_code=redteam_member.organization.code)
+    response = UploadRaw.as_view()(request, organization_code=redteam_member.organization.code, temporal_context=date)
 
     assert response.status_code == 302
 
@@ -69,13 +66,13 @@ def test_upload_raw_empty_mime_types(rf, redteam_member, mock_bytes_client, mock
     example_file = BytesIO(b"abc")
     example_file.name = "test"
 
-    date = datetime.now(timezone.utc)
+    date = datetime.now(UTC)
 
     request = setup_request(
-        rf.post("upload_raw", {"mime_types": "abc,,,,", "raw_file": example_file, "ooi_id": network, "date": date}),
+        rf.post("upload_raw", {"mime_types": "abc,,,,", "raw_file": example_file, "ooi_id": network}),
         redteam_member.user,
     )
-    response = UploadRaw.as_view()(request, organization_code=redteam_member.organization.code)
+    response = UploadRaw.as_view()(request, organization_code=redteam_member.organization.code, temporal_context=date)
 
     assert response.status_code == 302
     mock_bytes_client().upload_raw.assert_called_once_with(

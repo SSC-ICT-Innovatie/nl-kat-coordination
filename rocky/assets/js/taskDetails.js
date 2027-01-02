@@ -25,7 +25,7 @@ task_buttons.forEach((button) => {
   const expando_row = button.closest("tr").nextElementSibling;
   var json_url = "";
 
-  if (task_status == "failed" || task_status == "completed") {
+  if (["completed", "failed", "timeout"].includes(task_status)) {
     if (task_type == "boefje") {
       json_url =
         "/" +
@@ -142,10 +142,11 @@ task_buttons.forEach((button) => {
             data["timestamp"] + asyncoffset * 1000,
           )
             .toISOString()
-            .substring(0, 19); // strip milliseconds
+            .replace(/[-:]/g, "")
+            .replace(/\.\d{3}Z$/, "Z"); // strip milliseconds
           // Build HTML snippet for every yielded object.
           data["oois"].forEach((object) => {
-            object_list += `<li><a href='${url}/objects/detail/?observed_at=${data["valid_time_async"]}&ooi_id=${escapeHTMLEntities(encodeURIComponent(object))}'>${escapeHTMLEntities(object)}</a></li>`;
+            object_list += `<li><a href='${url}/at-${data["valid_time_async"]}/objects/details/${escapeHTMLEntities(encodeURIComponent(object))}'>${escapeHTMLEntities(object)}</a></li>`;
           });
           yielded_objects_element.innerHTML = `<ul>${object_list}</ul>`;
         } else if (task_type == "normalizer") {
@@ -167,7 +168,7 @@ task_buttons.forEach((button) => {
             let rawdata = atob(rawfile["raw_file"]);
             let rawfile_container = document.createElement("div");
             let signed = rawfile["signing_provider_url"]
-              ? `, signed by <a href="${escapeHTMLEntities(rawfile["signing_provider_url"])}">${escapeHTMLEntities(rawfile["signing_provider_url"])}</a>`
+              ? `, signed by <a rel="noreferrer" href="${escapeHTMLEntities(rawfile["signing_provider_url"])}">${escapeHTMLEntities(rawfile["signing_provider_url"])}</a>`
               : "";
             if (rawfile["raw_file"].length > 0) {
               rawfile_container.innerHTML = `<h3 id="raw-file-${rawfile["id"]}">File id: ${rawfile["id"]} (${rawfile["raw_file"].length} bytes)</h3>

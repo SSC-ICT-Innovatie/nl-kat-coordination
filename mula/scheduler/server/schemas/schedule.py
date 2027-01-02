@@ -34,3 +34,13 @@ class SchedulePatch(BaseModel):
     enabled: bool | None = None
     schedule: str | None = None
     deadline_at: datetime | None = None
+
+
+class ScheduleDeschedule(BaseModel):
+    """Request to deschedule the schedule for a given task hash: the
+    schedule (if any) is disabled and its pending tasks are cancelled. See
+    issue #5667."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    hash: str = Field(max_length=32)

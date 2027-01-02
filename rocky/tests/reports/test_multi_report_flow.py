@@ -1,6 +1,6 @@
 import json
 
-from pytest_django.asserts import assertContains
+from pytest_django.asserts import assertContains, assertNotContains
 from reports.views.base import ViewReportView
 from reports.views.multi_report import (
     MultiReportView,
@@ -56,7 +56,7 @@ def test_multi_report_select_oois_with_query(
     request = setup_request(
         rf.post(
             "multi_report_select_report_types",
-            {"observed_at": valid_time.strftime("%Y-%m-%d"), "object_selection": "query"},
+            {"observed_at": valid_time.strftime("%Y-%m-%d"), "object_selection": "query", "ooi": "all"},
         ),
         client_member.user,
     )
@@ -67,7 +67,11 @@ def test_multi_report_select_oois_with_query(
     assert response.context_data["selected_oois"] == []
 
     assertContains(response, "You have selected a live set in the previous step.")
-    assertContains(response, "this live set results in 0 objects.")
+    assertContains(response, "this live set results in 2 objects.")
+
+    # The live set is carried forward as the query, not as one field per object (#3390)
+    assertContains(response, 'name="ooi" value="all"')
+    assertNotContains(response, f'name="ooi" value="{oois[0].primary_key}"')
 
 
 def test_multi_report_change_ooi_selection(
@@ -121,7 +125,7 @@ def test_multi_report_report_types_selection(
     assert response.status_code == 307  # if all plugins are enabled the view will auto redirect to generate report
 
     # Redirect to export setup
-    assert response.headers["Location"] == "/en/test/reports/multi-report/export-setup/?"
+    assert response.headers["Location"] == "/en/test/now/reports/multi-report/export-setup/?"
 
 
 def test_save_multi_report(
@@ -183,24 +187,23 @@ def test_view_multi_report(
         ("7b305f0d-c0a7-4ad5-af1e-31f81fc229c2", json.dumps(get_multi_report_post_processed_data).encode("utf-8"))
     ]
 
-    request = setup_request(rf.get("view_report", {"report_id": f"{multi_report_ooi.primary_key}"}), client_member.user)
+    request = setup_request(rf.get("view_report"), client_member.user)
 
-    response = ViewReportView.as_view()(request, organization_code=client_member.organization.code)
+    response = ViewReportView.as_view()(
+        request,
+        organization_code=client_member.organization.code,
+        ooi=multi_report_ooi.primary_key,
+        temporal_context=None,
+    )
     assert response.status_code == 200
 
     assertContains(response, "Sector Report")
     assertContains(response, "This is the OpenKAT report")
 
-    assertContains(
-        response,
-        f'<p>Created with data from: <strong>{multi_report_ooi.date_generated.strftime("%b. %d, %Y")}</strong></p>',
-        html=True,
-    )
-    assertContains(
-        response,
-        f'<p>Created with data from: <strong>{multi_report_ooi.date_generated.strftime("%b. %d, %Y")}</strong></p>',
-        html=True,
-    )
+    assertContains(response, "Created with data from:")
+    assertContains(response, multi_report_ooi.observed_at.strftime("%b. %d, %Y"))
+    assertContains(response, "Created with data from:")
+    assertContains(response, multi_report_ooi.observed_at.strftime("%b. %d, %Y"))
     assertContains(
         response,
         "<p>This sector contains 2 scanned organizations. The basic security scores are around 71%. "

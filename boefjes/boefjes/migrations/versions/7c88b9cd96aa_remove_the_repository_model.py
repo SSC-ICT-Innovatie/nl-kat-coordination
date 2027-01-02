@@ -73,13 +73,12 @@ def downgrade() -> None:
     )
 
     conn = op.get_bind()
-    with conn.begin():
-        conn.execute(
-            sa.text(
-                "INSERT INTO repository (pk, id, name, base_url) values (1, 'LOCAL', 'Local Plugin Repository', 'http://dev/null')"
-            )
+    conn.execute(
+        sa.text(
+            "INSERT INTO repository (pk, id, name, base_url) values (1, 'LOCAL', 'Local Plugin Repository', 'http://dev/null')"
         )
-        conn.execute(sa.text("UPDATE plugin_state set repository_pk = 1"))
+    )
+    conn.execute(sa.text("UPDATE plugin_state set repository_pk = 1"))
 
     op.alter_column("plugin_state", "repository_pk", nullable=False)
     op.drop_constraint("unique_plugin_id_per_org", "plugin_state", type_="unique")

@@ -46,9 +46,8 @@ class FindingsReport(Report):
             total_by_severity[severity] = 0
             total_by_severity_per_finding_type[severity] = 0
 
-        # list_findings_by_ooi collects findings on the input OOI *and its descendants* (e.g. a CVE on
-        # an HTTPHeader); get_tree(types={Finding}) dropped those after #5088 (see #5202). The response
-        # bundles the associated finding types, so we no longer list all finding types separately.
+        # Collects the findings on the input OOI and its descendants (#5202). The response bundles the finding
+        # types of exactly these findings, so none are missed through a page limit (#5628).
         findings_by_ooi = self.octopoes_api_connector.list_findings_by_ooi(reference, valid_time, depth=TREE_DEPTH)
         findings = findings_by_ooi.findings
         finding_types_by_id = {finding_type.id: finding_type for finding_type in findings_by_ooi.finding_types}

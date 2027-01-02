@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from account.mixins import OrganizationAPIMixin
@@ -46,10 +46,15 @@ class ReportViewSet(OrganizationAPIMixin, viewsets.ReadOnlyModelViewSet):
         report_ooi_id = f"Report|{pk}"
 
         url = url_with_querystring(
-            reverse("view_report_pdf", kwargs={"organization_code": self.organization.code}),
+            reverse(
+                "view_report_pdf",
+                kwargs={
+                    "organization_code": self.organization.code,
+                    "ooi": report_ooi_id,
+                    "temporal_context": self.valid_time,
+                },
+            ),
             True,
-            report_id=report_ooi_id,
-            observed_at=self.valid_time.isoformat(),
         )
 
         return HttpResponseRedirect(redirect_to=url)
@@ -145,7 +150,7 @@ class ReportRecipeViewSet(OrganizationAPIMixin, viewsets.ModelViewSet):
             ).model_dump()
 
             if not deadline_at:
-                deadline_at = datetime.now(timezone.utc).date().isoformat()
+                deadline_at = datetime.now(UTC).date().isoformat()
 
             schedule_request = ScheduleRequest(
                 scheduler_id="report",
@@ -165,7 +170,7 @@ class ReportRecipeViewSet(OrganizationAPIMixin, viewsets.ModelViewSet):
         if not schedule_id:
             raise APIException("Schedule for recipe does not exist")
 
-        deadline_at = serializer.validated_data.pop("start_date", datetime.now(timezone.utc).date().isoformat())
+        deadline_at = serializer.validated_data.pop("start_date", datetime.now(UTC).date().isoformat())
         report_recipe = ReportRecipe.model_validate({"recipe_id": self.kwargs["pk"], **serializer.validated_data})
 
         create_ooi(
